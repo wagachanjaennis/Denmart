@@ -285,6 +285,8 @@ def _get_or_create_pos_sale(order):
         discount=Decimal("0.00"),
         tax=Decimal("0.00"),
         total=total,
+        customer_name=(order.paid_name or order.customer_name or None),
+        customer_phone=(order.paid_phone or order.customer_phone or None),
         status="COMPLETED",
         completed_at=now(),
     )

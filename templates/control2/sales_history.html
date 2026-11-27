@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block body_class %}admin-page control2-page{% endblock %}{% block chrome %}{% endblock %}{% block content %}
+<div class="control-shell control2-shell">
+  <aside class="control-sidebar">
+    <a class="control-brand" href="/control2/"><span class="brand-mark">DM</span><div><strong>{{business_name}}</strong><small>Control 2 · Manager</small></div></a>
+    <nav aria-label="Manager navigation">
+      <a href="/control2/">Overview</a><a href="/control2/sales-history" class="active">Sales history</a><a href="/control2/payments">Payments & orders</a><a href="/control2/cash-sales">POS cash approvals</a><a href="/control2/stock">Add stock</a><a href="/control2/staff">Staff</a>
+    </nav>
+    <div class="control-bottom"><span>RESTRICTED MANAGER</span><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button type="submit">Sign out</button></form></div>
+  </aside>
+  <main class="control-main history-manager-main">
+    <header class="control-header"><div><span class="eyebrow">BUSINESS TRANSACTION RECORDS</span><h1>Sales history</h1><p>Find a transaction when a customer asks about a purchase. Records include till sales and online orders from every store in this business.</p></div></header>
+    <section class="admin-panel history-manager-panel" data-history-endpoint="/control2/api/sales-history">
+      <div class="history-toolbar">
+        <label>Search records<input id="historySearch" type="search" placeholder="Buyer, phone, item, receipt or payment code"></label>
+        <label>Period<select id="historyPeriod"><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="all">All dates</option></select></label>
+        <label>Status<select id="historyStatus"><option value="all">All statuses</option><option value="completed">Completed / paid</option><option value="pending">Awaiting approval / payment</option><option value="rejected">Rejected / expired</option></select></label>
+        <button class="admin-action history-refresh" id="historyRefresh" type="button">Refresh</button>
+      </div>
+      <div id="historyCount" class="history-count" aria-live="polite">Loading recent transactions…</div>
+      <div id="salesHistoryList" class="sales-history-list"><div class="history-empty">Loading sales history…</div></div>
+      <button id="loadOlderSales" class="admin-action history-more" type="button" hidden>Load older records</button>
+    </section>
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{url_for('static',filename='js/sales-history.js')}}?v=20261127-merchant-history"></script>{% endblock %}
