@@ -4,6 +4,8 @@ Control 2 intentionally has no delete routes. The master admin controls whether
 managers may approve payments or cash sales; that capability is disabled by default.
 """
 from decimal import Decimal, InvalidOperation
+from datetime import timezone
+from zoneinfo import ZoneInfo
 from functools import wraps
 
 from flask import Blueprint, flash, redirect, render_template, request, jsonify
@@ -58,9 +60,10 @@ def manager_manifest():
 @bp.get("/control2/sw.js")
 def manager_service_worker():
     from flask import Response
-    js = r"""const CACHE='denmart-control2-offline-v3';
+    js = r"""const CACHE='denmart-control2-offline-v4-history-scroll';
+const PREFIX='denmart-control2-offline-';
 const STATIC=CACHE+'-static', PAGES=CACHE+'-pages', IMAGES=CACHE+'-images', DB='denmart-device-v2', STORE='records';
-const ASSETS=['/static/css/app.css','/static/js/app.js','/static/js/offline-core.js','/static/pwa/icon.svg','/control2/manifest.webmanifest','/control2/offline-login'];
+const ASSETS=['/static/css/app.css?v=20261127-merchant-history-scroll-v2','/static/js/app.js?v=20261127-merchant-history-scroll-v2','/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2','/static/js/sales-history.js?v=20261127-merchant-history','/static/pwa/icon.svg','/control2/manifest.webmanifest','/control2/offline-login','/control2/sales-history'];
 async function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'key'});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function readLocal(key){try{const db=await openDB();return await new Promise((resolve,reject)=>{const r=db.transaction(STORE,'readonly').objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result?.value);r.onerror=()=>reject(r.error);});}catch(_){return null;}}
 async function writeLocal(key,value){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({key,value,updatedAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);});}catch(_){}}
@@ -68,8 +71,19 @@ async function allowedOffline(){const session=await readLocal('offline:session:c
 async function cachePage(request,response){try{if(!response.ok||response.redirected||new URL(response.url).pathname!==new URL(request.url).pathname)return;const body=await response.clone().text();if(!body.includes('<html')&&!body.includes('<!doctype'))return;if(!body.includes('name="offline-access-portal" content="control2"'))return;const match=body.match(/<meta name="offline-access-user" content="([^"]+)"/);if(!match||!match[1])return;const username=match[1].trim().toLocaleLowerCase();const cred=await readLocal('offline:credential:control2:'+username);const pending=await readLocal('offline:pending-credential:control2:'+username);if(!(cred&&cred.verified)&&!(pending&&pending.createdAt&&Date.now()-Number(pending.createdAt)<10*60*1000))return;const owner=await readLocal('offline:cache-owner:control2');const pageCache=await caches.open(PAGES);if(owner&&owner.username&&owner.username!==username){for(const key of await pageCache.keys())await pageCache.delete(key);}await pageCache.put(request,response.clone());}catch(_){}}
 async function offlinePage(request){const url=new URL(request.url),path=url.pathname;if(path==='/control2/offline-login')return (await caches.match('/control2/offline-login'))||new Response('Offline. Sign in online once to enable this device.',{status:503});if(await allowedOffline()){const c=await caches.open(PAGES);const hit=await c.match(request)||await c.match(url.origin+path);if(hit)return hit;const home=await c.match('/control2/');if(home)return home;}return (await caches.match('/control2/offline-login'))||new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><h1>Control 2 offline</h1><p>Connect and sign in once to enable offline access.</p>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});}
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(STATIC);await Promise.all(ASSETS.map(async u=>{try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r);}catch(_){}}));await self.skipWaiting();})()));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('denmart-control2-')&&k!==STATIC&&k!==PAGES&&k!==IMAGES).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET')return;if(req.destination==='image'){e.respondWith((async()=>{const c=await caches.open(IMAGES);const old=await c.match(req);const refresh=fetch(req).then(async r=>{if(r.ok||r.type==='opaque'){try{await c.put(req,r.clone());}catch(_){}}return r;}).catch(()=>null);if(old){e.waitUntil(refresh);return old;}return await refresh||new Response('',{status:504});})());return;}if(u.origin!==location.origin)return;const asset=req.destination==='style'||req.destination==='script'||req.destination==='font'||['/static/css/app.css','/static/js/app.js','/static/js/offline-core.js','/static/pwa/icon.svg','/control2/manifest.webmanifest'].includes(u.pathname);if(asset){e.respondWith((async()=>{const c=await caches.open(STATIC);try{const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r;}catch(_){return await c.match(req,{ignoreSearch:true})||new Response('',{status:503});}})());return;}if(u.pathname==='/control2/offline-login'||u.pathname==='/control2'||u.pathname.startsWith('/control2/')){if(u.pathname==='/control2/sw.js')return;e.respondWith((async()=>{try{const r=await fetch(req);if(req.mode==='navigate')await cachePage(req,r);return r;}catch(_){if(req.mode==='navigate')return offlinePage(req);return new Response('Offline. This action needs a connection; entered form data is saved locally as a draft.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());}});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const keys=await caches.keys();
+  for(const oldKey of keys){
+    if(!oldKey.startsWith(PREFIX)||oldKey.startsWith(CACHE))continue;
+    const suffix=['-static','-pages','-images'].find(value=>oldKey.endsWith(value));
+    if(!suffix)continue;
+    const destination=suffix==='-static'?STATIC:suffix==='-pages'?PAGES:IMAGES;
+    try{const oldCache=await caches.open(oldKey),newCache=await caches.open(destination);for(const request of await oldCache.keys()){if(await newCache.match(request))continue;const response=await oldCache.match(request);if(response){try{await newCache.put(request,response);}catch(_){}}}}catch(_){}
+  }
+  for(const key of keys){if(key.startsWith(PREFIX)&&!key.startsWith(CACHE))await caches.delete(key);}
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET')return;if(req.destination==='image'){e.respondWith((async()=>{const c=await caches.open(IMAGES);const old=await c.match(req);const refresh=fetch(req).then(async r=>{if(r.ok||r.type==='opaque'){try{await c.put(req,r.clone());}catch(_){}}return r;}).catch(()=>null);if(old){e.waitUntil(refresh);return old;}return await refresh||new Response('',{status:504});})());return;}if(u.origin!==location.origin)return;const asset=req.destination==='style'||req.destination==='script'||req.destination==='font'||['/static/css/app.css','/static/js/app.js','/static/js/offline-core.js','/static/js/sales-history.js','/static/pwa/icon.svg','/control2/manifest.webmanifest'].includes(u.pathname);if(asset){e.respondWith((async()=>{const c=await caches.open(STATIC);try{const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r;}catch(_){return await c.match(req,{ignoreSearch:true})||new Response('',{status:503});}})());return;}if(u.pathname==='/control2/offline-login'||u.pathname==='/control2'||u.pathname.startsWith('/control2/')){if(u.pathname==='/control2/sw.js')return;e.respondWith((async()=>{try{const r=await fetch(req);if(req.mode==='navigate')await cachePage(req,r);return r;}catch(_){if(req.mode==='navigate')return offlinePage(req);return new Response('Offline. This action needs a connection; entered form data is saved locally as a draft.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());}});
 """
     return Response(js, mimetype="application/javascript", headers={"Service-Worker-Allowed": "/control2", "Cache-Control": "no-cache"})
 @bp.get("/control2/")
@@ -85,6 +99,26 @@ def dashboard():
     return render_template("control2/dashboard.html", payments=payments, cash_sales=cash_sales,
                            low_stock=low_stock, active_staff=active_staff,
                            approvals_enabled=approvals_enabled(business_id))
+
+
+@bp.get("/control2/sales-history")
+@manager_required
+def sales_history():
+    return render_template("control2/sales_history.html", title="Sales history")
+
+
+@bp.get("/control2/receipt/<receipt_number>")
+@manager_required
+def manager_receipt(receipt_number):
+    sale = Sale.query.filter_by(receipt_number=receipt_number, business_id=current_user.business_id).first_or_404()
+    if sale.status != "COMPLETED":
+        return "This sale has not been approved and completed yet. No receipt is available until approval.", 409
+    items = SaleItem.query.filter_by(sale_id=sale.id).all()
+    sale_stamp = sale.completed_at or sale.created_at
+    if sale_stamp.tzinfo is None:
+        sale_stamp = sale_stamp.replace(tzinfo=timezone.utc)
+    sale_time = sale_stamp.astimezone(ZoneInfo("Africa/Nairobi")).strftime("%d %b %Y, %H:%M")
+    return render_template("pos/receipt.html", sale=sale, items=items, sale_time=sale_time, title="Receipt")
 
 
 @bp.get("/control2/payments")

@@ -371,8 +371,8 @@ def pos_create_payment():
         _expire(active_order)
         if active_order.payment_status in {"PENDING", "MANUAL_REVIEW"}:
             return jsonify(error=f"Payment {active_order.reference} is already awaiting a receipt or administrator review. Resolve it before starting another PAY request."), 409
-    name = str(data.get("customer_name") or "").strip()
-    phone = str(data.get("customer_phone") or "").strip()
+    name = str(data.get("customer_name") or "").strip()[:160]
+    phone = str(data.get("customer_phone") or "").strip()[:40]
     items = data.get("items") or []
     if not isinstance(items, list) or not items:
         return jsonify(error="cart_empty"), 400

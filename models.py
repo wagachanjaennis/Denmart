@@ -309,6 +309,9 @@ class Sale(db.Model):
     discount = db.Column(db.Numeric(14, 2), default=0)
     tax = db.Column(db.Numeric(14, 2), default=0)
     total = db.Column(db.Numeric(14, 2), nullable=False)
+    # Optional buyer details support complaint follow-up without blocking anonymous walk-in sales.
+    customer_name = db.Column(db.String(160))
+    customer_phone = db.Column(db.String(40))
     status = db.Column(db.String(40), default="COMPLETED", nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False)
     completed_at = db.Column(db.DateTime(timezone=True))

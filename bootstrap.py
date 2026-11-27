@@ -65,6 +65,33 @@ def _ensure_payment_columns():
     db.session.commit()
 
 
+def _ensure_sale_customer_columns():
+    """Add optional buyer contact fields to existing sales tables without replacing data."""
+    inspector = inspect(db.engine)
+    if "sales" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("sales")}
+    additions = {"customer_name": "VARCHAR(160)", "customer_phone": "VARCHAR(40)"}
+    dialect = db.engine.url.get_backend_name()
+    try:
+        for column, sql_type in additions.items():
+            if column in columns:
+                continue
+            if dialect == "postgresql":
+                db.session.execute(text(f'ALTER TABLE sales ADD COLUMN IF NOT EXISTS "{column}" {sql_type}'))
+            else:
+                db.session.execute(text(f'ALTER TABLE sales ADD COLUMN "{column}" {sql_type}'))
+        db.session.commit()
+    except Exception:
+        # Multiple Render workers may run bootstrap together; accept only the exact
+        # race where another worker has added both expected columns.
+        db.session.rollback()
+        refreshed = inspect(db.engine)
+        refreshed_columns = {column["name"] for column in refreshed.get_columns("sales")}
+        if not set(additions).issubset(refreshed_columns):
+            raise
+
+
 def _ensure_storefront_order_column():
     """Add the per-mart storefront order to existing databases safely."""
     inspector = inspect(db.engine)
@@ -94,6 +121,7 @@ def _ensure_storefront_order_column():
 def bootstrap_database():
     db.create_all()
     _ensure_payment_columns()
+    _ensure_sale_customer_columns()
     _ensure_storefront_order_column()
     _ensure_gateway_secret()
     try:

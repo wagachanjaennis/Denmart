@@ -724,7 +724,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v28-advert-offline";
+    js = r'''const CACHE_VERSION = "denmart-public-v29-pwa-scroll-history";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -732,9 +732,9 @@ const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const AD_JSON_CACHE = `${CACHE_VERSION}-ad-json`;
 const AD_MEDIA_CACHE = `${CACHE_VERSION}-ad-media`;
 const STATIC_ASSETS = [
-  "/static/css/app.css",
-  "/static/js/app.js",
-  "/static/js/offline-core.js",
+  "/static/css/app.css?v=20261127-merchant-history-scroll-v2",
+  "/static/js/app.js?v=20261127-merchant-history-scroll-v2",
+  "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
   "/static/css/advert-player.css?v=20261023-studio-v3",
   "/static/js/advert-player.js?v=20261023-studio-v3",
   "/shop/manifest.webmanifest",
