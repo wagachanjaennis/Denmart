@@ -407,3 +407,91 @@ body.pwa-standalone{overscroll-behavior-y:contain!important}
   .product-grid,.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
   .denmart-home-v2 .shop-home-main .home-grid,.shop-home-main .home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
 }
+
+
+/* 27 Nov 2026: transaction history and installed-PWA scroll stability. */
+.history-panel{overflow:visible!important;min-width:0}
+.history-panel .panel-heading{align-items:flex-start;gap:12px}
+.history-panel .panel-heading p{margin:6px 0 0;max-width:720px;font-size:.75rem;line-height:1.45;color:#6d7c83}
+.history-toolbar{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(145px,.7fr) minmax(175px,.8fr);gap:9px;padding:14px;border-bottom:1px solid #e7ecef}
+.history-toolbar label{display:grid;gap:5px;font-size:.66rem;font-weight:850;color:#596973}
+.history-toolbar input,.history-toolbar select{width:100%;min-width:0;min-height:40px;border:1px solid #d9e2e6;border-radius:9px;background:#fff;padding:8px 10px;color:#1d3039}
+.history-count{padding:10px 14px;font-size:.68rem;color:#697981}
+.sales-history-list{display:grid;gap:10px;padding:0 14px 14px;min-width:0}
+.history-record{min-width:0;border:1px solid #e0e8eb;border-radius:12px;padding:12px;background:#fff}
+.history-record-head,.history-reference,.history-record-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.history-record-head h3{margin:3px 0 2px;font-size:.9rem;overflow-wrap:anywhere}
+.history-channel{font-size:.57rem;font-weight:950;letter-spacing:.1em;color:#a6530a}
+.history-meta{font-size:.65rem;color:#73818a;line-height:1.45;overflow-wrap:anywhere}
+.history-status{flex:0 0 auto;padding:5px 8px;border-radius:999px;background:#f3f5f6;color:#64727a;font-size:.57rem;font-weight:900;text-transform:uppercase;max-width:52%;overflow-wrap:anywhere;text-align:center}
+.history-status.completed{background:#e9f5ee;color:#26734d}
+.history-status.pending{background:#fff4df;color:#95631f}
+.history-status.rejected{background:#fbeceb;color:#a33b35}
+.history-reference{padding:9px 0;margin-top:7px;border-top:1px solid #eef1f2;border-bottom:1px solid #eef1f2;font-size:.65rem;flex-wrap:wrap}
+.history-reference b{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.history-items{display:grid;gap:0;padding:3px 0}
+.history-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px dashed #edf0f1;font-size:.72rem}
+.history-item:last-child{border-bottom:0}
+.history-item strong,.history-item small{display:block;overflow-wrap:anywhere}
+.history-item small{margin-top:3px;color:#74818a;font-size:.63rem}
+.history-item>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.history-record-foot{align-items:flex-end;padding-top:8px;border-top:1px solid #edf0f1}
+.history-foot-meta{display:grid;gap:4px;font-size:.61rem;color:#697981;overflow-wrap:anywhere}
+.history-total{display:grid;text-align:right;flex:0 0 auto}
+.history-total small{font-size:.59rem;color:#75828a}
+.history-total strong{font-size:1rem;color:#162a33;font-variant-numeric:tabular-nums}
+.history-receipt-link{display:inline-flex;margin-top:9px;color:#9d4e08;font-size:.68rem;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.history-empty{padding:20px 14px;text-align:center;color:#73818a;font-size:.72rem;line-height:1.5}
+.history-more{display:block;margin:0 14px 14px}
+.pos-buyer-details{margin:8px 0;padding:9px 10px;border:1px solid #e2e8eb;border-radius:10px;background:#fbfcfc}
+.pos-buyer-details summary{cursor:pointer;font-size:.69rem;font-weight:850;color:#415761}
+.pos-buyer-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.pos-buyer-fields label{display:grid;gap:4px;font-size:.62rem;font-weight:800;color:#61717a}
+.pos-buyer-fields input{width:100%;min-width:0;border:1px solid #dbe3e6;border-radius:8px;padding:8px;background:#fff}
+.pos-buyer-details>small{display:block;margin-top:7px;color:#75828a;font-size:.59rem;line-height:1.45}
+.receipt{max-width:620px;margin:20px auto;padding:22px;background:#fff;border:1px solid #e1e7e9;border-radius:12px}
+.receipt h1{margin-top:0}.receipt .row{padding:9px 0;border-bottom:1px solid #edf0f1;gap:12px}.receipt small{display:block;color:#71808a;font-size:.67rem;margin-top:3px}
+@media(max-width:700px){
+  .history-toolbar{grid-template-columns:1fr 1fr}
+  .history-toolbar label:first-child{grid-column:1/-1}
+  .history-record{padding:10px}
+  .history-record-head,.history-record-foot{gap:8px}
+  .history-record-head h3{font-size:.82rem}
+  .history-status{font-size:.52rem;padding:4px 6px}
+  .history-total strong{font-size:.9rem}
+  .pos-buyer-fields{grid-template-columns:1fr}
+}
+/* Installed mode must use the document as the scroll container. Older till
+   layouts used a fixed 100vh shell with overflow hidden, which clips content in
+   standalone windows on some Android/iOS viewport sizes. */
+html.pwa-standalone{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-behavior:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:auto!important}
+body.pwa-standalone{height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:visible!important;overscroll-behavior-y:auto!important;touch-action:auto!important;position:relative!important}
+body.agent-page.pwa-standalone{overflow:visible!important}
+body.agent-page.pwa-standalone .page{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+body.agent-page.pwa-standalone .public-footer{display:none!important}
+body.agent-page.pwa-standalone .agent-shell{height:auto!important;min-height:100dvh!important;overflow:visible!important}
+body.agent-page.pwa-standalone .agent-main{height:auto!important;min-height:100dvh!important;overflow:visible!important;display:block!important}
+body.agent-page.pwa-standalone .agent-topbar{position:sticky;top:0;z-index:35}
+body.agent-page.pwa-standalone .agent-view{height:auto!important;min-height:0!important;overflow:visible!important}
+body.agent-page.pwa-standalone .agent-sale-layout{height:auto!important;min-height:0!important}
+@media(min-width:901px){
+  body.agent-page.pwa-standalone .agent-shell{display:grid!important;grid-template-columns:220px minmax(0,1fr)!important;align-items:start!important}
+  body.agent-page.pwa-standalone .agent-sidebar{position:sticky;top:0;height:100dvh;overflow:auto}
+  body.agent-page.pwa-standalone .agent-main{min-width:0}
+  body.agent-page.pwa-standalone .agent-view{padding:14px;}
+  body.agent-page.pwa-standalone .agent-sale-layout{grid-template-columns:minmax(0,1fr) 360px!important}
+  body.agent-page.pwa-standalone .agent-workcard{overflow:visible!important}
+  body.agent-page.pwa-standalone .agent-basket{align-self:start}
+}
+
+/* Manager history uses the shared transaction cards while remaining comfortable in standalone mode. */
+.history-manager-panel{overflow:visible!important;padding:0;min-width:0;background:#fff!important;border-color:#dce7df!important;color:#1b3026!important}
+.history-manager-panel .history-toolbar{grid-template-columns:minmax(220px,1.5fr) minmax(145px,.7fr) minmax(185px,.9fr) auto;align-items:end;border-bottom:1px solid #e2e9e4}
+.history-manager-panel .history-toolbar label{color:#50655a}
+.history-manager-panel .history-toolbar input,.history-manager-panel .history-toolbar select{border-color:#cbd9d0;background:#fff;color:#1d3327}
+.history-manager-panel .history-count{color:#65766c}
+.history-manager-panel .history-record{border-color:#e0e8e2;background:#fff;color:#1b3026}
+.history-manager-panel .history-more{margin:0 14px 14px}
+.history-refresh{min-height:40px}
+@media(max-width:760px){.history-manager-panel .history-toolbar{grid-template-columns:1fr 1fr}.history-manager-panel .history-toolbar label:first-child{grid-column:1/-1}.history-manager-panel .history-refresh{grid-column:1/-1;width:100%}}
+@media(max-width:760px){.control2-page.pwa-standalone .control-sidebar{max-height:none!important;overflow:visible!important}.control2-page.pwa-standalone .control-main{overflow:visible!important}.control2-page.pwa-standalone .control-shell{min-height:0!important}}
