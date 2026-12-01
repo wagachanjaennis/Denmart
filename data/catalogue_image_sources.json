@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-11-image-sources-denmart-neutral-v2",
+  "version": "2026-12-01-missing-only-verified-additions-v2",
   "by_product_id": {
     "bd6c8982-1202-42dd-a165-46d14df43221": "https://cdn.mafrservices.com/sys-master-root/hb4/h24/12681202991134/82690_main.jpg?im=Resize%3D376",
     "8f829733-1d3f-41fd-9a5a-e8733b59c115": "https://cdn.mafrservices.com/sys-master-root/hb4/h24/12681202991134/82690_main.jpg?im=Resize%3D376",
@@ -260,6 +260,22 @@
     "290948052720": "https://cdn.mafrservices.com/sys-master-root/h05/h10/62003535642654/14163_main.jpg?im=Resize%3D480",
     "290526554379": "https://cdn.mafrservices.com/sys-master-root/h05/h10/62003535642654/14163_main.jpg?im=Resize%3D480",
     "290363326458": "https://cdn.mafrservices.com/sys-master-root/h05/h10/62003535642654/14163_main.jpg?im=Resize%3D480",
-    "290878601379": "https://cdn.mafrservices.com/sys-master-root/h05/h10/62003535642654/14163_main.jpg?im=Resize%3D480"
+    "290878601379": "https://cdn.mafrservices.com/sys-master-root/h05/h10/62003535642654/14163_main.jpg?im=Resize%3D480",
+    "6161113940417": "https://cdn.mafrservices.com/sys-master-root/h13/h43/49128560590878/156853_main.jpg?im=Resize%3D480",
+    "290563572592": "https://media.edgexm.co.ke/photos/products/41662_main.jpg",
+    "290556157593": "https://cdn.mafrservices.com/pim-content/KEN/media/product/41663/1777302600/41663_main.jpg",
+    "290398223953": "https://businessclaud.co.ke/client/app/uploads/products/fresh_fri_cooking_oil_5ltr.jpg",
+    "290464063197": "https://cdn.mafrservices.com/sys-master-root/h34/h64/30877413998622/32022_main.jpg",
+    "6162000048551": "https://greenspoon.co.ke/wp-content/uploads/2024/09/Greenspoon-zesta-mayoaise-2-of-1.jpg",
+    "61611100912922": "https://cdn.mafrservices.com/pim-content/KEN/media/product/32109/1742392804/32109_main.jpg",
+    "290957749998": "https://cdn.mafrservices.com/sys-master-root/hae/h5f/16871890452510/120049_main.jpg?im=Resize%3D480",
+    "290151739569": "https://cdn.mafrservices.com/sys-master-root/h22/he8/26798560346142/120048_main.jpg?im=Resize%3D480",
+    "290549027043": "https://mybigorder.com/public/uploads/products/photos/ry8COGRFTQBjbLfo4Va4gkq3J91wHT2K0c3B50ik.jpeg",
+    "290260230518": "https://adeeg.com/cdn/shop/products/012000108037.png?v=1673159357",
+    "290144233853": "https://cdn.mafrservices.com/pim-content/KEN/media/product/4/1757008803/4_main.jpg",
+    "290175506244": "https://cdn.mafrservices.com/pim-content/KEN/media/product/44313/1757008803/44313_main.jpg",
+    "290325077461": "https://i0.wp.com/www.kenyandiasporamarket.com/wp-content/uploads/2022/05/unga-soko-1kg.jpg?fit=680%2C680&ssl=1",
+    "290940640471": "https://cdn.mafrservices.com/pim-content/KEN/media/product/227340/1773068400/227340_main.jpg",
+    "290309127323": "https://greenspoon.co.ke/wp-content/uploads/2024/09/Greenspoon-soko-maize-2-of-1.jpg"
   }
 }
