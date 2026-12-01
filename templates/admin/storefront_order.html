@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block body_class %}admin-page{% endblock %}{% block chrome %}{% endblock %}{% block content %}
-<link rel="stylesheet" href="{{url_for('static', filename='css/admin-storefront-order.css')}}?v=20261201-full-catalogue-editor-v2">
+<link rel="stylesheet" href="{{url_for('static', filename='css/admin-storefront-order.css')}}?v=20261201-full-catalogue-editor-v3">
 <div class="control-shell">{% set admin_sidebar_class = 'control-sidebar' %}{% include 'admin/_nav.html' %}
 <main class="control-main">
   <header class="control-header storefront-compact-header"><div><span class="eyebrow">CATALOGUE</span><h1>Online shop order & photos</h1><p>Edit products, prices, stock and photos for the selected mart.</p></div><div class="control-user">{{rows|length}} items<small>in this mart</small></div></header>
@@ -15,7 +15,7 @@
     {% if arrival_photos %}<section class="storefront-photo-library" id="storefrontPhotoLibrary" hidden><div class="storefront-photo-library-heading"><strong>Denmart photo library</strong><span>{{arrival_photos|length}} real photos already included in this project · drag the correct product photo onto its matching card</span></div><div class="storefront-photo-library-grid">{% for photo in arrival_photos %}<button type="button" class="storefront-library-photo" draggable="true" data-library-photo="/static/catalogue/new-arrivals/{{photo}}" title="Drag this photo to the matching product"><img src="/static/catalogue/new-arrivals/{{photo}}" alt="Denmart uploaded product photo" loading="lazy"><small>{{photo}}</small></button>{% endfor %}</div></section>{% endif %}
     <div class="storefront-editor-filter"><label for="storefrontProductFilter">Find a product</label><input id="storefrontProductFilter" type="search" placeholder="Search product name or brand…" autocomplete="off"><small id="storefrontFilterCount" aria-live="polite">Showing all {{rows|length}} catalogue items</small></div>
     <div id="storefrontOrderGrid" class="storefront-order-grid" aria-label="Reorder and edit all products assigned to this mart">
-      {% for row in rows %}{% set image = product_image_url(row.product) %}<article class="storefront-order-card" data-product-id="{{row.id}}" data-product-search="{{(row.product.name ~ ' ' ~ (row.product.brand or ''))|lower}}" data-has-image="{{ '1' if image else '0' }}" draggable="false">
+      {% for row in rows %}{% set image = product_image_url(row.product) %}<article class="storefront-order-card" data-product-id="{{row.id}}" data-product-search="{{(row.product.name ~ ' ' ~ (row.product.brand or '') ~ ' ' ~ (row.product.sku or '') ~ ' ' ~ (row.product.barcode or ''))|lower}}" data-has-image="{{ '1' if image else '0' }}" draggable="false">
         <button class="storefront-drag-handle" type="button" aria-label="Drag {{row.product.name}} to reposition" title="Drag to reposition"><span>⠿</span></button>
         <div class="storefront-photo-drop" data-photo-target tabindex="0" aria-label="Drop a replacement photo for {{row.product.name}}">
           {% if image %}<img class="storefront-product-preview" src="{{image}}" alt="{{row.product.name}}" loading="lazy" referrerpolicy="no-referrer">{% else %}<div class="storefront-order-no-image">No photo</div>{% endif %}
@@ -37,4 +37,4 @@
     {% endif %}
   </section>
 </main></div>
-{% endblock %}{% block scripts %}<script src="{{url_for('static',filename='js/admin-storefront-order.js')}}?v=20261201-full-catalogue-editor-v2"></script>{% endblock %}
+{% endblock %}{% block scripts %}<script src="{{url_for('static',filename='js/admin-storefront-order.js')}}?v=20261201-full-catalogue-editor-v3"></script>{% endblock %}

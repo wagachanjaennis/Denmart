@@ -16,7 +16,7 @@
   window.cartRemove=function(i){const c=read();c.splice(i,1);save(c);renderCartPage();updateCounts();};
   const reportClientError=(message,source='',line=0,column=0,code='CLIENT_ERROR')=>{try{const body=JSON.stringify({message:String(message||'Browser error').slice(0,900),source:String(source||'').slice(0,280),line,column,code});const url='/api/client-errors';if(navigator.sendBeacon)navigator.sendBeacon(url,new Blob([body],{type:'application/json'}));else fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});}catch(_e){}};
   window.addEventListener('error',event=>reportClientError(event.message,event.filename,event.lineno,event.colno,'WINDOW_ERROR'));
-  window.addEventListener('unhandledrejection',event=>reportClientError(event.reason?.message||String(event.reason||'Unhandled promise rejection'),'','','','UNHANDLED_REJECTION'));
+  window.addEventListener('unhandledrejection',event=>{const reason=event.reason;const detail=reason?.message||String(reason||'Unhandled promise rejection');const stack=reason?.stack||reason?.sourceURL||'';reportClientError(detail,stack,reason?.lineNumber||0,reason?.columnNumber||0,'UNHANDLED_REJECTION');});
   const displayMode=window.matchMedia?.('(display-mode: standalone)');
   const isStandalone=()=>!!displayMode?.matches||window.navigator.standalone===true; const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
   const installPrompt=document.getElementById('pwaInstallPrompt'),installButton=document.getElementById('pwaInstallButton'),installLink=document.getElementById('pwaInstallLink'),installDismiss=document.getElementById('pwaInstallDismiss'); let deferredInstallPrompt=null;
@@ -76,8 +76,9 @@
     if(!input||!dropdown)return;
     let timer=null, requestId=0, controller=null;
     const isShopForm=form.id==='shopLiveSearch';
-    const grid=isShopForm?document.getElementById('liveShopGrid'):null;
-    const feedback=isShopForm?document.getElementById('liveSearchFeedback'):null;
+    const isHomeForm=form.id==='homeLiveSearch';
+    const grid=isShopForm?document.getElementById('liveShopGrid'):(isHomeForm?document.getElementById('homeProductGrid'):null);
+    const feedback=isShopForm?document.getElementById('liveSearchFeedback'):(isHomeForm?document.getElementById('homeSearchFeedback'):null);
     const originalGrid=grid?grid.innerHTML:'';
     const storeId=form.dataset.storeId||'';
     const storeCode=form.dataset.storeCode||'';
@@ -86,34 +87,73 @@
     const productUrl=item=>'/product/'+encodeURIComponent(item.slug||'')+(storeCode?'?store='+encodeURIComponent(storeCode):'');
     const renderSuggestions=items=>{
       dropdown.innerHTML='';
+      dropdown.classList.add('live-search-results');
       if(!items.length){const empty=document.createElement('div');empty.className='live-search-empty';empty.textContent='No matching products. Try another name, brand or barcode.';dropdown.appendChild(empty);dropdown.hidden=false;return;}
       items.slice(0,9).forEach(item=>{
+        const price=Number(item.price||0), canAdd=Number.isFinite(price)&&price>0&&item.in_stock===true;
         const option=document.createElement('button');option.type='button';option.className='live-search-option';option.setAttribute('role','option');
-        const title=document.createElement('span');title.className='live-search-option-name';title.textContent=item.name||'Product';
-        const meta=document.createElement('small');meta.textContent=(item.brand?item.brand+' · ':'')+'KES '+searchMoney(item.price);
-        option.append(title,meta);option.addEventListener('click',()=>{window.location.href=productUrl(item)});dropdown.appendChild(option);
+        const media=document.createElement('span');media.className='live-search-option-image';
+        if(item.image_url){const image=document.createElement('img');image.src=item.image_url;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>media.classList.add('is-empty'),{once:true});media.appendChild(image)}else media.classList.add('is-empty');
+        const copy=document.createElement('span');copy.className='live-search-option-copy';
+        const title=document.createElement('strong');title.className='live-search-option-name';title.textContent=item.name||'Product';
+        const subtitle=document.createElement('small');subtitle.className='live-search-option-brand';subtitle.textContent=item.brand||'Everyday essentials';
+        copy.append(title,subtitle);
+        const meta=document.createElement('span');meta.className='live-search-option-meta';
+        const priceText=document.createElement('strong');priceText.textContent=price>0?'KES '+searchMoney(price):'Price pending';
+        const stockText=document.createElement('small');stockText.textContent=canAdd?'Available':'Unavailable';stockText.classList.add(canAdd?'is-available':'is-unavailable');
+        meta.append(priceText,stockText);
+        option.append(media,copy,meta);
+        option.addEventListener('click',()=>{window.location.href=productUrl(item)});
+        dropdown.appendChild(option);
       });
       dropdown.hidden=false;
     };
     const renderShopGrid=items=>{
       if(!grid)return;
+      grid.dataset.liveSearchActive='true';
       grid.innerHTML='';
       if(!items.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<strong>No matching products.</strong><span>Try another product name, brand, SKU or barcode.</span>';grid.appendChild(empty);return;}
       items.forEach(item=>{
-        const article=document.createElement('article');article.className='product-card';
-        const link=document.createElement('a');link.className='product-image product-image-clean';link.href=productUrl(item);
-        if(item.image_url){const image=document.createElement('img');image.loading='lazy';image.src=item.image_url;image.alt=item.name||'Product';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{image.remove();link.classList.add('image-unavailable');const label=document.createElement('span');label.className='image-unavailable-label';label.textContent='Image unavailable';link.appendChild(label)},{once:true});link.appendChild(image)}else{link.classList.add('image-unavailable');const label=document.createElement('span');label.className='image-unavailable-label';label.textContent='Image unavailable';link.appendChild(label)}
+        const priceValue=Number(item.price||0),hasPrice=Number.isFinite(priceValue)&&priceValue>0;
+        const inStock=hasPrice&&item.in_stock===true;
+        const href=productUrl(item),article=document.createElement('article');article.className='product-card'+(item.image_url?'':' no-product-photo');
+        article.dataset.productId=String(item.id||'');article.dataset.productName=item.name||'';article.dataset.productPrice=String(hasPrice?priceValue:0);article.dataset.productSlug=item.slug||'';article.dataset.productBrand=item.brand||'';article.dataset.productCategory=item.category_id||'';article.dataset.productImage=item.image_url||'';article.dataset.productInStock=inStock?'true':'false';
+        const link=document.createElement('a');link.className='product-image product-image-clean';link.href=href;
+        const label=document.createElement('span');label.className='image-unavailable-label';label.textContent='Photo being added';
+        if(item.image_url){const image=document.createElement('img');image.loading='lazy';image.src=item.image_url;image.alt=item.name||'Product';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{image.remove();link.classList.add('image-unavailable')},{once:true});link.append(image,label)}else{link.classList.add('image-unavailable');link.appendChild(label)}
         const info=document.createElement('div');info.className='product-info';
         const brand=document.createElement('span');brand.className='product-brand';brand.textContent=item.brand||'Everyday';
-        const title=document.createElement('a');title.className='product-title';title.href=productUrl(item);title.textContent=item.name||'Product';
-        const bottom=document.createElement('div');bottom.className='product-bottom';const price=document.createElement('strong');price.textContent='KES '+searchMoney(item.price);
-        const inStock=item.in_stock!==false;const add=document.createElement('button');add.type='button';add.textContent=inStock?'Add':'Unavailable';add.disabled=!inStock;add.setAttribute('aria-label',inStock?'Add '+(item.name||'product')+' to basket':'Out of stock');if(inStock)add.addEventListener('click',()=>window.addToCart(String(item.id),item.name||'Product',Number(item.price||0)));if(!inStock){const stock=document.createElement('span');stock.className='product-stock-status';stock.textContent='Out of stock';info.append(brand,title,stock)}else info.append(brand,title);
-        bottom.append(price,add);addShareMenu(bottom,item.name||'Denmart product',productUrl(item));info.append(bottom);article.append(link,info);grid.appendChild(article);
+        const title=document.createElement('a');title.className='product-title';title.href=href;title.textContent=item.name||'Product';
+        info.append(brand,title);
+        if(!inStock){const stock=document.createElement('span');stock.className='product-stock-status';stock.textContent=hasPrice?'Out of stock':'Price being verified';info.appendChild(stock)}
+        const bottom=document.createElement('div');bottom.className='product-bottom';const price=document.createElement('strong');price.textContent=hasPrice?'KES '+searchMoney(priceValue):'Price being verified';
+        const add=document.createElement('button');add.type='button';add.textContent=inStock?'Add':'Unavailable';add.disabled=!inStock;add.setAttribute('aria-label',inStock?'Add '+(item.name||'product')+' to basket':(hasPrice?'Out of stock':'Price being verified'));if(inStock)add.addEventListener('click',()=>window.addToCart(String(item.id),item.name||'Product',priceValue));
+        bottom.append(price,add);addShareMenu(bottom,item.name||'Denmart product',href);info.append(bottom);article.append(link,info);grid.appendChild(article);
       });
     };
     const search=async()=>{
       const q=input.value.trim();
-      if(q.length<2){hide();if(isShopForm){if(q===''){grid.innerHTML=originalGrid;if(feedback)feedback.textContent='Showing the catalogue. Start typing to filter products instantly.'}else{grid.innerHTML='<div class="empty-state"><strong>Keep typing…</strong><span>Enter at least two characters to search the catalogue.</span></div>';if(feedback)feedback.textContent='Enter at least two characters to search.'}}return;}
+      if(q.length<2){
+        hide();
+        if(grid){
+          if(isShopForm&&q===''&&new URLSearchParams(location.search).has('q')){
+            const cleanUrl=new URL('/shop',location.origin);
+            if(storeCode)cleanUrl.searchParams.set('store',storeCode);
+            if(categoryId)cleanUrl.searchParams.set('category',categoryId);
+            window.location.assign(cleanUrl.toString());
+            return;
+          }
+          grid.innerHTML=originalGrid;
+          delete grid.dataset.liveSearchActive;
+          window.DenmartCatalogueReset?.();
+        }
+        if(feedback){
+          feedback.hidden=false;
+          feedback.textContent=q.length===1?'Keep typing to search by product, brand, SKU or barcode.':(isShopForm?'Showing the catalogue. Start typing to filter products instantly.':'Showing the full catalogue. Start typing to find a product.');
+          if(isHomeForm&&q==='')feedback.hidden=true;
+        }
+        return;
+      }
       const id=++requestId;if(controller)controller.abort();controller=new AbortController();
       const params=new URLSearchParams({q});if(storeId)params.set('store_id',storeId);else if(storeCode)params.set('store',storeCode);if(categoryId)params.set('category_id',categoryId);
       try{
@@ -123,8 +163,9 @@
         const items=Array.isArray(data.items)?data.items:[];
         const catalogueKey=publicCatalogueKey(storeId,storeCode);try{await window.DenmartOffline?.mergeCatalogue(items.map(x=>({...x,price:Number(x.price||0)})),catalogueKey,12000)}catch(_e){}
         renderSuggestions(items);
-        if(isShopForm){renderShopGrid(items);if(feedback)feedback.textContent=items.length?`${items.length} relevant match${items.length===1?'':'es'} for “${q}”`:`No matches for “${q}”. Try another name, brand or barcode.`;}
-      }catch(error){if(error.name==='AbortError')return;if(id!==requestId)return;try{const cached=await window.DenmartOffline?.searchCatalogue(q,publicCatalogueKey(storeId,storeCode),80)||[];const filtered=categoryId?cached.filter(x=>String(x.category||'')===String(categoryId)):cached;if(filtered.length){renderSuggestions(filtered);if(isShopForm)renderShopGrid(filtered);if(feedback)feedback.textContent='Offline results from this device’s saved catalogue. Prices and availability must be confirmed online.';return;}}catch(_e){}hide();if(feedback)feedback.textContent='Search could not connect. Opened products and your basket remain saved on this device.';}
+        if(grid)renderShopGrid(items);
+        if(feedback){feedback.hidden=false;feedback.textContent=items.length?`${items.length} matching products for “${q}”. Select a product to view details.`:`No matches for “${q}”. Try another name, brand or barcode.`;}
+      }catch(error){if(error.name==='AbortError')return;if(id!==requestId)return;try{const cached=await window.DenmartOffline?.searchCatalogue(q,publicCatalogueKey(storeId,storeCode),80)||[];const filtered=categoryId?cached.filter(x=>String(x.category||'')===String(categoryId)):cached;if(filtered.length){renderSuggestions(filtered);if(grid)renderShopGrid(filtered);if(feedback){feedback.hidden=false;feedback.textContent='Saved matches on this device. Confirm prices and availability when online.';}return;}}catch(_e){}hide();if(feedback){feedback.hidden=false;feedback.textContent='Search could not connect. Please try again.';}}
     };
     input.addEventListener('input',()=>{clearTimeout(timer);requestId++;if(controller)controller.abort();timer=setTimeout(search,110)});
     input.addEventListener('focus',()=>{if(input.value.trim().length>=2){clearTimeout(timer);timer=setTimeout(search,30)}});

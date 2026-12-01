@@ -18,8 +18,9 @@ def safe_product_payload(r, include_stock=False):
     from services.catalogue_feeder import online_barcode
     data = {"id": r.id, "product_id": r.product_id, "name": r.product.name, "brand": r.product.brand, "barcode": online_barcode(r.product),
             "sku": r.product.sku, "price": str(r.selling_price), "image_url": public_product_image(r.product), "slug": r.product.slug, "category_id": r.product.category_id}
-    in_stock = float(r.stock_quantity or 0) > float(r.reserved_quantity or 0)
-    data["in_stock"] = bool(in_stock)
+    price = float(r.selling_price or 0)
+    has_available_stock = float(r.stock_quantity or 0) > float(r.reserved_quantity or 0)
+    data["in_stock"] = bool(price > 0 and has_available_stock)
     if include_stock:
         data["stock"] = str(r.stock_quantity)
     return data

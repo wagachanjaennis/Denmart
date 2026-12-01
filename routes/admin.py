@@ -454,9 +454,12 @@ def storefront_order():
                         _set_product_image(product, photo_url, source_type="ADMIN_GALLERY")
                     # Online selling requires an active product, positive price and
                     # counted stock above reservations. Leave POS availability untouched.
-                    can_sell_online = (product.status == "ACTIVE" and new_price > 0
+                    product_is_active = str(product.status or "").upper() == "ACTIVE"
+                    can_sell_online = (product_is_active and new_price > 0
                                        and new_stock > Decimal(str(row.reserved_quantity or 0)))
-                    row.is_available = bool(can_sell_online)
+                    # Keep the general active flag separate from the online channel:
+                    # this edit must not silently switch off an otherwise enabled POS item.
+                    row.is_available = bool(product_is_active)
                     row.available_online = bool(can_sell_online)
                     has_change = (new_price != old_price or new_min != old_min or new_max != old_max
                                   or new_stock != old_stock or bool((upload and upload.filename) or photo_url))

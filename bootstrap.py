@@ -300,7 +300,7 @@ def _ensure_denmart_active_catalogue_sellable():
     from services.market_price_estimates import estimate_market_retail_price
 
     for business in businesses:
-        marker_key = "denmart_active_catalogue_sellable_20261201_v1"
+        marker_key = "denmart_active_catalogue_sellable_20261201_v2"
         if SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first():
             continue
 

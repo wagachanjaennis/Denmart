@@ -53,3 +53,7 @@
 .storefront-library-photo small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#566a5e}
 .storefront-photo-edit{font-size:11px}
 @media(max-width:650px){.storefront-order-grid.universal-edit-active{grid-template-columns:repeat(2,minmax(0,1fr))}.storefront-order-card .storefront-photo-drop{min-height:108px}.storefront-order-card .storefront-product-preview{height:112px}.storefront-photo-library-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Full catalogue editor quick filter. */
+.storefront-editor-filter{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;max-width:560px;margin:14px 0;padding:12px;border:1px solid var(--border,#dce5e1);border-radius:12px;background:#fbfcfb}.storefront-editor-filter label{font-size:12px;font-weight:850;color:#42544a}.storefront-editor-filter input{width:100%;min-height:42px;padding:9px 12px;border:1px solid #d5dfd9;border-radius:9px;background:#fff;color:#183a2a;font:inherit}.storefront-editor-filter small{color:#68786e;font-size:11px}.storefront-order-card[hidden]{display:none!important}

@@ -22,12 +22,13 @@
 
   <div class="shop-home-main">
     <section class="home-search-panel denmart-search-horizon" aria-label="Search Denmart Supermarket">
-      <form class="home-main-search live-search-form" action="/shop" method="get" data-store-id="{{store.id if store else ''}}" data-store-code="{{store.code if store else ''}}">
+      <form id="homeLiveSearch" class="home-main-search live-search-form" action="/shop" method="get" data-store-id="{{store.id if store else ''}}" data-store-code="{{store.code if store else ''}}">
         <span class="denmart-search-mark" aria-hidden="true">⌕</span>
         <input name="q" placeholder="Search products, brands or barcode…" autocomplete="off" inputmode="search" aria-label="Search supermarket products">
         <button type="submit">Search</button>
         <div class="live-search-dropdown" hidden role="listbox" aria-label="Product matches"></div>
       </form>
+      <div class="live-search-feedback home-search-feedback" id="homeSearchFeedback" aria-live="polite" hidden></div>
       <a class="home-advertise-link" href="/advertisement?view=advertise">Advertise with Denmart</a>
     </section>
 
@@ -85,5 +86,5 @@
 </div>
 {% if branch_schema %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@graph':branch_schema}|tojson }}</script>{% endif %}
 <script>try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (_) {}</script>
-<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261201-subtle-photo-shuffle-v2"></script>
+<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261201-catalogue-scroll-v4"></script>
 {% endblock %}

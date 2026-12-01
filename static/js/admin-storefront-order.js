@@ -3,10 +3,26 @@
   const grid=document.getElementById("storefrontOrderGrid"),form=document.getElementById("storefrontOrderForm"),output=document.getElementById("orderedProductIds");
   if(!grid||!form||!output)return;
   const status=document.getElementById("storefrontOrderStatus"),photoSummary=document.getElementById("storefrontPhotoSummary"),editButton=document.querySelector("[data-enable-universal-edit]"),library=document.getElementById("storefrontPhotoLibrary"),editHelp=document.getElementById("universalEditHelp"),editFlag=document.getElementById("universalEditSave");
+  const filterInput=document.getElementById("storefrontProductFilter"),filterCount=document.getElementById("storefrontFilterCount");
   const cards=()=>Array.from(grid.querySelectorAll(":scope > .storefront-order-card")),hasImage=c=>c.dataset.hasImage==="1",originalOrder=cards().slice();
   const initial=new Map();let photoFirstMode=false,editMode=false;
   const sync=()=>{const current=cards(),photoCount=current.filter(hasImage).length,noPhotoCount=current.length-photoCount;output.value=JSON.stringify(current.map(c=>c.dataset.productId));if(photoSummary)photoSummary.textContent=`${photoCount.toLocaleString()} with photos · ${noPhotoCount.toLocaleString()} without photos · no-photo section starts at ${(photoCount+1).toLocaleString()}`;};
   const announce=m=>{if(status)status.textContent=m;};
+  const applyProductFilter=()=>{
+    const needle=String(filterInput?.value||"").trim().toLocaleLowerCase();
+    let visible=0;
+    const all=cards();
+    all.forEach(card=>{
+      const haystack=String(card.dataset.productSearch||card.textContent||"").toLocaleLowerCase();
+      const match=!needle||haystack.includes(needle);
+      card.hidden=!match;
+      if(match)visible++;
+    });
+    if(filterCount)filterCount.textContent=needle
+      ? `Showing ${visible.toLocaleString()} of ${all.length.toLocaleString()} catalogue items`
+      : `Showing all ${all.length.toLocaleString()} catalogue items`;
+  };
+  filterInput?.addEventListener("input",applyProductFilter);
   const setEditMode=on=>{editMode=!!on;grid.classList.toggle("universal-edit-active",editMode);if(editButton){editButton.setAttribute("aria-pressed",editMode?"true":"false");editButton.textContent=editMode?"Disable universal edit mode":"Enable universal edit mode";}if(library)library.hidden=!editMode;if(editHelp)editHelp.hidden=!editMode;grid.querySelectorAll(".storefront-universal-fields input,.storefront-photo-file,.storefront-photo-url").forEach(el=>{el.disabled=!editMode;});editFlag.value=editMode?"1":"0";announce(editMode?"Universal mode enabled. Edit any product without opening a separate page; drop a library photo or upload a replacement, then click Save display order once.":"Universal edit mode is off. Reordering and photo-first sorting remain available.");};
   cards().forEach(card=>{const vals={};card.querySelectorAll(".storefront-universal-fields input").forEach(i=>vals[i.name]=i.value);const img=card.querySelector(".storefront-product-preview");initial.set(card,{vals,img:img?.src||"",hadImage:!!img,url:card.querySelector(".storefront-photo-url")?.value||""});});
   const placeCards=list=>{const f=document.createDocumentFragment();list.forEach(c=>f.appendChild(c));grid.appendChild(f);sync();};
@@ -33,4 +49,5 @@
   document.addEventListener("pointerup",e=>{if(dragged&&e.pointerId===pointerId)finishDrag();});document.addEventListener("pointercancel",e=>{if(dragged&&e.pointerId===pointerId)finishDrag();});window.addEventListener("blur",finishDrag);
   grid.addEventListener("error",e=>{const img=e.target;if(!(img instanceof HTMLImageElement)||!img.closest(".storefront-order-card"))return;const card=img.closest(".storefront-order-card");card.dataset.hasImage="0";img.replaceWith(Object.assign(document.createElement("div"),{className:"storefront-order-no-image",textContent:"Photo unavailable"}));if(photoFirstMode){const c=cards();placeCards([...c.filter(hasImage),...c.filter(x=>!hasImage(x))]);}else sync();},true);
   sync();
+  applyProductFilter();
 })();
