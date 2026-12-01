@@ -310,11 +310,113 @@ def persist_photo(product, image_rows, image_bytes, final_url, source_url, sourc
             durable.thumbnail_url = cached
 
 
+
+def usable_existing_photo(value: str) -> bool:
+    value = clean(value)
+    if not value or value == "__DENMART_IMAGE_REMOVED__":
+        return False
+    if is_data_image_url(value):
+        return True
+    if value.startswith(("https://", "http://")):
+        return True
+    if value.startswith("/static/"):
+        return static_path(value) is not None
+    return False
+
+
+def prepare_only_missing_products(priority_ids: list[str], products, image_rows, static_manifest: dict, workers: int) -> dict:
+    """Apply only verified photos discovered for products that had no image.
+
+    Existing direct images, gallery images, uploads, data-URL caches, static photos and
+    exact curated fallbacks are skipped. This is an additive fill pass, not a refresh.
+    """
+    product_by_id = {str(product.id): product for product in products}
+    stats = {"queued": len(priority_ids), "photo_added": 0, "existing_photo_skipped": 0,
+             "not_found_in_database": 0, "no_verified_file": 0, "errors": []}
+    root_manifest = {"version": "2026-12-01-missing-photo-additions-v1", "products": {}}
+
+    for pid in priority_ids:
+        product = product_by_id.get(str(pid))
+        if product is None:
+            stats["not_found_in_database"] += 1
+            continue
+        rows = image_rows.get(str(pid), [])
+        # The current build's static manifest already contains the newly discovered
+        # photo, so do not call has_public_product_image() here: it would mistake this
+        # just-created queue entry for a pre-existing photo and skip the insertion.
+        # The queue builder performed that fallback check before discovery began.
+        has_image = usable_existing_photo(product.image_url) or any(usable_existing_photo(row.image_url) for row in rows)
+        if has_image:
+            stats["existing_photo_skipped"] += 1
+            continue
+
+        entry = (static_manifest.get("products") or {}).get(str(pid), {})
+        if not isinstance(entry, dict) or entry.get("type") != "photo":
+            stats["no_verified_file"] += 1
+            continue
+        url = clean(entry.get("url"))
+        if not url.startswith("/static/") and entry.get("file"):
+            url = "/static/catalogue/products/" + clean(entry.get("file")).lstrip("/")
+        path = static_path(url)
+        if not path:
+            stats["no_verified_file"] += 1
+            continue
+        try:
+            image_bytes = norm_photo(path.read_bytes())
+            if not image_bytes:
+                stats["no_verified_file"] += 1
+                continue
+            final_url = write_local_photo(product, image_bytes)
+            source_url = clean(entry.get("source_url"))
+            source_kind = clean(entry.get("source_kind") or "VERIFIED_CATALOGUE_PHOTO")
+
+            # This product had no usable image, so establish one new primary photo.
+            # Invalid/stale gallery references are retained but are no longer primary.
+            for old_row in rows:
+                if old_row.is_primary:
+                    old_row.is_primary = False
+            primary = ProductImage(
+                product_id=product.id, image_url=final_url, thumbnail_url=final_url,
+                alt_text=clean(product.name)[:240], source_type="VERIFIED_CATALOGUE_PHOTO",
+                license_info=source_url or "Verified product image source", sort_order=0, is_primary=True,
+            )
+            db.session.add(primary)
+            product.image_url = final_url
+
+            # Keep a small durable image copy in PostgreSQL so the item keeps its photo
+            # after Render rotates build instances. This is a new row; old gallery rows
+            # and existing photo bytes are not replaced.
+            if len(image_bytes) <= MAX_DATABASE_COPY_BYTES:
+                cached = "data:image/webp;base64," + base64.b64encode(image_bytes).decode("ascii")
+                db.session.add(ProductImage(
+                    product_id=product.id, image_url=cached, thumbnail_url=cached,
+                    alt_text=clean(product.name)[:220] + " · saved product photo",
+                    source_type="denmart-offline-cache",
+                    license_info=source_url or "Cached verified catalogue photo",
+                    sort_order=1000, is_primary=False,
+                ))
+
+            root_manifest["products"][str(pid)] = {
+                "name": clean(product.name), "brand": clean(product.brand),
+                "barcode": clean(product.barcode), "url": final_url, "type": "photo",
+                "source_url": source_url, "source_kind": source_kind,
+            }
+            stats["photo_added"] += 1
+        except Exception as exc:
+            stats["errors"].append({"product_id": str(pid), "name": clean(product.name),
+                                   "error": str(exc)[:240]})
+
+    db.session.commit()
+    ROOT_MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    ROOT_MANIFEST_PATH.write_text(json.dumps(root_manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    return stats
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--discover", action="store_true", help="compatibility flag; active discovery occurs in the prioritized photo-cache script")
     parser.add_argument("--download-limit", type=int, default=int(os.getenv("PRODUCT_IMAGE_BUILD_DOWNLOAD_LIMIT", "250")), help="maximum external URLs fetched during this build")
     parser.add_argument("--workers", type=int, default=MAX_WORKERS)
+    parser.add_argument("--missing-only", action="store_true", help="Apply only new photos for currently image-less products; never refresh existing image rows")
     args = parser.parse_args()
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -331,6 +433,14 @@ def main():
         image_rows = defaultdict(list)
         for row in rows_all:
             image_rows[str(row.product_id)].append(row)
+
+        if args.missing_only:
+            priority_doc = load_json(PRIORITY_PATH, {"priority_products": []})
+            priority_ids = [str(item.get("product_id")) for item in priority_doc.get("priority_products", [])
+                            if item.get("product_id")]
+            result = prepare_only_missing_products(priority_ids, products, image_rows, static_manifest, args.workers)
+            print(json.dumps(result, indent=2))
+            return
 
         # Count URLs across all DB records so one shared product photo cannot silently
         # be assigned to several differently sized/ flavoured products.

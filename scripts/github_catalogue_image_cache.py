@@ -115,13 +115,52 @@ def exact_identity_ok(product: dict, text: str) -> bool:
 
 
 def normalize_photo(data: bytes) -> bytes:
-    with Image.open(BytesIO(data)) as src:
-        src = ImageOps.exif_transpose(src).convert("RGBA")
-        if src.width < 80 or src.height < 80:
-            raise ValueError("image too small")
-        src.thumbnail((720, 720), Image.Resampling.LANCZOS)
+    """Accept clean, sufficiently sharp packshots and normalize to a white square.
+
+    Low-resolution thumbnails, wide banners, collages and dark/lifestyle backgrounds are
+    rejected so the storefront does not fill missing slots with poor or unrelated imagery.
+    """
+    with Image.open(BytesIO(data)) as source:
+        source = ImageOps.exif_transpose(source)
+        if getattr(source, "is_animated", False):
+            source.seek(0)
+        rgba = source.convert("RGBA")
+        width, height = rgba.size
+        if width < 200 or height < 200:
+            raise ValueError("photo resolution below 200px")
+        ratio = width / max(1, height)
+        if ratio < 0.52 or ratio > 1.92:
+            raise ValueError("image shape is not a product packshot")
+
+        sample = rgba.resize((80, 80), Image.Resampling.LANCZOS)
+        px = sample.load()
+        corner_ok = 0
+        corner_sets = [
+            [(x, y) for x in range(0, 8) for y in range(0, 8)],
+            [(x, y) for x in range(72, 80) for y in range(0, 8)],
+            [(x, y) for x in range(0, 8) for y in range(72, 80)],
+            [(x, y) for x in range(72, 80) for y in range(72, 80)],
+        ]
+        for coords in corner_sets:
+            pixels = [px[x, y] for x, y in coords]
+            visible = [v for v in pixels if v[3] >= 24]
+            if not visible:
+                corner_ok += 1
+                continue
+            light = 0
+            for r, g, b, a in visible:
+                brightness = (r + g + b) / 765.0
+                saturation = (max(r, g, b) - min(r, g, b)) / max(1, max(r, g, b))
+                if brightness >= 0.70 and saturation <= 0.30:
+                    light += 1
+            if light / len(visible) >= 0.55:
+                corner_ok += 1
+        if corner_ok < 2:
+            raise ValueError("background is not clean enough for a catalogue packshot")
+
+        rgba.thumbnail((720, 720), Image.Resampling.LANCZOS)
         canvas = Image.new("RGBA", (800, 800), (255, 255, 255, 255))
-        canvas.alpha_composite(src, ((800 - src.width) // 2, (800 - src.height) // 2))
+        canvas.alpha_composite(rgba, ((800 - rgba.width) // 2, (800 - rgba.height) // 2))
         out = BytesIO()
         canvas.convert("RGB").save(out, format="WEBP", quality=90, method=6)
         return out.getvalue()
@@ -162,8 +201,40 @@ def unwrap_search_url(href: str) -> str:
 
 
 def retailer_search_urls(product: dict) -> list[tuple[str, str]]:
-    """Retailer-page crawling is disabled; use exact public product-facts sources."""
-    return []
+    """Find exact product pages from a short allowlist of Kenyan retailers.
+
+    This does not use arbitrary image-search thumbnails. It opens retailer product pages,
+    verifies the displayed product identity and then extracts the page's own product image.
+    """
+    terms = " ".join(x for x in (product.get("brand"), product.get("name"), product.get("pack_size")) if x)
+    if not terms.strip():
+        return []
+    query = f'("{terms}" OR "{product.get("name", "")}") (site:carrefour.ke OR site:naivas.online OR site:greenspoon.co.ke OR site:mzitosupermarket.co.ke)'
+    try:
+        response = http_get(
+            "https://html.duckduckgo.com/html/?q=" + quote_plus(query),
+            accept="text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+        )
+        html = response.text
+    except Exception:
+        return []
+    urls = []
+    seen = set()
+    for href in re.findall(r'<a[^>]+class=["\']result__a["\'][^>]+href=["\']([^"\']+)', html, re.I):
+        url = unwrap_search_url(href)
+        parsed = urlparse(url)
+        host = (parsed.netloc or "").lower()
+        if host.startswith("www."):
+            host = host[4:]
+        allowed = ("carrefour.ke", "naivas.online", "greenspoon.co.ke", "mzitosupermarket.co.ke")
+        if not any(host == domain or host.endswith("." + domain) for domain in allowed):
+            continue
+        if url not in seen:
+            seen.add(url)
+            urls.append((url, host))
+        if len(urls) >= 4:
+            break
+    return urls
 
 
 def extract_page_images(page_url: str, product: dict) -> list[tuple[str, float, dict]]:
@@ -171,6 +242,11 @@ def extract_page_images(page_url: str, product: dict) -> list[tuple[str, float, 
     html = r.text
     page_text = norm(re.sub(r"<[^>]+>", " ", html))
     if not exact_identity_ok(product, page_text):
+        return []
+    identity_score = product_score(product, page_text)
+    product_sizes = size_tokens(product.get("name")) | size_tokens(product.get("pack_size"))
+    page_sizes = size_tokens(page_text)
+    if identity_score < 0.70 or (product_sizes and page_sizes and not (product_sizes & page_sizes)):
         return []
     candidates: list[str] = []
     patterns = [
@@ -344,9 +420,14 @@ def main() -> int:
     def one(idx,p):
         batch=f"{(idx//BATCH_SIZE)+1:03d}"
         barcode=str(p.get("barcode") or "").strip()
-        if not barcode:
-            return idx,p,batch,None,None,[],"missing barcode"
-        dest=CACHE/batch/f"{barcode}.webp"
+        # Some genuine retail products do not carry a scannable barcode in the POS
+        # catalogue. They can still be matched by exact name/brand/pack size; use a
+        # stable product-ID key instead of silently excluding them.
+        cache_key=str(p.get("cache_key") or barcode or p.get("product_id") or "").strip()
+        cache_key=re.sub(r"[^A-Za-z0-9_-]", "", cache_key)
+        if not cache_key:
+            return idx,p,batch,None,None,[],"missing stable product key"
+        dest=CACHE/batch/f"{cache_key}.webp"
         candidates=source_candidates(p,sources,curated_owner)
         last_errors=[]
         for url,sc,meta in candidates:
@@ -414,8 +495,8 @@ def main() -> int:
         entry={
             "name":p.get("name",""),"brand":p.get("brand","") or "","barcode":str(p.get("barcode") or ""),
             "priority_rank":int(p.get("rank",idx)),"batch":batch,
-            "url":f"/static/catalogue/products/{batch}/{dest.name if dest else (str(p.get('barcode') or 'unknown')+'.webp')}?v={hashlib.sha256(photo).hexdigest()[:10]}" if src and photo else f"/static/catalogue/products/{batch}/{dest.name if dest else (str(p.get('barcode') or 'unknown')+'.webp')}",
-            "file":f"{batch}/{dest.name if dest else (str(p.get('barcode') or 'unknown')+'.webp')}",
+            "url":f"/static/catalogue/products/{batch}/{dest.name if dest else (str(p.get('cache_key') or p.get('barcode') or p.get('product_id') or 'unknown')+'.webp')}?v={hashlib.sha256(photo).hexdigest()[:10]}" if src and photo else f"/static/catalogue/products/{batch}/{dest.name if dest else (str(p.get('cache_key') or p.get('barcode') or p.get('product_id') or 'unknown')+'.webp')}",
+            "file":f"{batch}/{dest.name if dest else (str(p.get('cache_key') or p.get('barcode') or p.get('product_id') or 'unknown')+'.webp')}",
         }
         if src and photo:
             url,sc,meta=src

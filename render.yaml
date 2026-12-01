@@ -3,7 +3,7 @@ services:
     name: real-mart
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python init_db.py && (PRODUCT_IMAGE_BUILD_TIMEOUT=5 python scripts/github_catalogue_image_cache.py --limit 350 --workers 8 || echo "Prioritised real-photo discovery skipped; existing photo records retained") && (PRODUCT_IMAGE_BUILD_TIMEOUT=5 PRODUCT_IMAGE_BUILD_DOWNLOAD_LIMIT=250 PRODUCT_IMAGE_BUILD_WORKERS=8 python scripts/prepare_catalogue_images.py || echo "Catalogue photo caching skipped; durable database photos retained")
+    buildCommand: pip install -r requirements.txt && python init_db.py && python scripts/rebuild_missing_catalogue_photo_queue.py --limit 350 && (PRODUCT_IMAGE_BUILD_TIMEOUT=8 python scripts/github_catalogue_image_cache.py --limit 350 --workers 8 || echo "Missing-photo discovery skipped; existing photos left untouched") && (PRODUCT_IMAGE_BUILD_TIMEOUT=8 PRODUCT_IMAGE_BUILD_DOWNLOAD_LIMIT=0 PRODUCT_IMAGE_BUILD_WORKERS=8 python scripts/prepare_catalogue_images.py --missing-only || echo "Missing-photo application skipped; existing photos left untouched")
     startCommand: python init_db.py && gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
     envVars:
       - key: PYTHON_VERSION

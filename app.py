@@ -135,7 +135,7 @@ def create_app():
         # separate database round trips on every rendered page.
         setting_keys = {"footer_text", "brand_name", "storefront_announcement",
                         "storefront_sidebar_ad_title", "storefront_sidebar_ad_body",
-                        "storefront_sidebar_ad_link"}
+                        "storefront_sidebar_ad_link", "social_facebook", "social_instagram", "social_tiktok", "social_whatsapp"}
         setting_rows = (SystemSetting.query.filter(
             SystemSetting.business_id == business.id, SystemSetting.key.in_(setting_keys)
         ).all() if business else [])
@@ -159,10 +159,11 @@ def create_app():
             "business_logo": business.logo_url if business else "",
             "currency": app.config["CURRENCY"],
             "footer_text": footer,
-            "storefront_announcement": (brand_display_copy(announcement_setting.value, display_name) if announcement_setting else f"{display_name} online delivery service will be available from 27 October 2026."),
+            "storefront_announcement": (brand_display_copy(announcement_setting.value, display_name) if announcement_setting else f"{display_name}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"),
             "sidebar_ad_title": brand_display_copy(sidebar_ad_title_setting.value, display_name) if sidebar_ad_title_setting and sidebar_ad_title_setting.value else "",
             "sidebar_ad_body": brand_display_copy(sidebar_ad_body_setting.value, display_name) if sidebar_ad_body_setting and sidebar_ad_body_setting.value else "",
             "sidebar_ad_link": sidebar_ad_link_setting.value if sidebar_ad_link_setting and sidebar_ad_link_setting.value else "/shop",
+            "social_links": {key.replace("social_", ""): settings[key].value for key in ("social_facebook", "social_instagram", "social_tiktok", "social_whatsapp") if key in settings and settings[key].value and str(settings[key].value).startswith(("https://", "http://"))},
             "pending_pos_approvals": pending_pos_approvals,
             "pending_pay_approvals": pending_pay_approvals,
             "title": None,
