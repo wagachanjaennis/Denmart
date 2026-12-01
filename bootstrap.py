@@ -1,9 +1,11 @@
 """Production-safe first-boot database bootstrap."""
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
+from decimal import Decimal
 from extensions import db
 from seed import seed_defaults
-from models import Business, Store, SystemSetting, StoreProduct, InventoryTransaction, PaySettings
+from models import (Business, Store, SystemSetting, StoreProduct, InventoryTransaction, PaySettings,
+                    Product, Category, PriceHistory)
 import secrets
 
 
@@ -210,13 +212,329 @@ def _ensure_denmart_zero_price_guard():
         ))
     db.session.commit()
 
+
+def _ensure_denmart_two_branch_setup():
+    """Expose both Denmart branches and editable product rows without inventing stock."""
+    businesses = Business.query.order_by(Business.created_at).all()
+    if not businesses:
+        return
+    business = businesses[0]
+    marker_key = "denmart_two_branch_setup_20261201"
+    if SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first():
+        return
+
+    brand = SystemSetting.query.filter_by(business_id=business.id, key="brand_name").first()
+    if not brand or not str(brand.value or "").strip() or str(brand.value).strip().casefold() in {"denmart", "denmart online", "toror mart"}:
+        brand = brand or SystemSetting(business_id=business.id, key="brand_name")
+        brand.value = "Denmart Supermarket"
+        db.session.add(brand)
+
+    main_store = Store.query.filter_by(business_id=business.id, code="MAIN").first()
+    if not main_store:
+        main_store = Store.query.filter_by(business_id=business.id).order_by(Store.created_at).first()
+    if main_store:
+        if str(main_store.name or "").strip().casefold() in {"main branch", "denmart", "denmart supermarket"}:
+            main_store.name = "Toll Branch"
+        if not str(main_store.address or "").strip() or "address to be added" in str(main_store.address).casefold():
+            main_store.address = "Toll area, Kimbo, Juja, Kiambu County, Kenya — from Exit 13 towards Toll, last road inside."
+
+    kimbo = Store.query.filter_by(business_id=business.id, code="KIMBO").first()
+    if not kimbo:
+        kimbo = Store(business_id=business.id, name="Ebenezer Centre, Kimbo", code="KIMBO",
+                      address="Ebenezer Centre, Kimbo, Juja, Kiambu County, Kenya — opposite the butchery.",
+                      is_active=True)
+        db.session.add(kimbo)
+        db.session.flush()
+    else:
+        current_kimbo_name = str(kimbo.name or "").strip().casefold()
+        if not current_kimbo_name or ("ebenezer" in current_kimbo_name and "kimbo" in current_kimbo_name):
+            kimbo.name = "Ebenezer Centre, Kimbo"
+        if (not str(kimbo.address or "").strip()
+                or "opposite the butchery marked" in str(kimbo.address).casefold()):
+            kimbo.address = "Ebenezer Centre, Kimbo, Juja, Kiambu County, Kenya — opposite the butchery listed on Google Maps."
+        kimbo.is_active = True
+
+    # Give the second mart the same product catalogue and starting price list, but
+    # zero stock and disabled sales until that branch's physical inventory is counted.
+    if main_store and kimbo:
+        main_rows = StoreProduct.query.filter_by(store_id=main_store.id).all()
+        existing_product_ids = {row.product_id for row in StoreProduct.query.filter_by(store_id=kimbo.id).all()}
+        additions = []
+        for source in main_rows:
+            if source.product_id in existing_product_ids:
+                continue
+            additions.append(StoreProduct(
+                store_id=kimbo.id, product_id=source.product_id,
+                cost_price=source.cost_price or 0,
+                selling_price=source.selling_price or 0,
+                minimum_price=source.minimum_price or 0,
+                maximum_price=source.maximum_price,
+                stock_quantity=0, reserved_quantity=0, reorder_level=0,
+                is_available=False, available_online=False, available_pos=False,
+            ))
+        if additions:
+            db.session.add_all(additions)
+
+    pay = PaySettings.query.filter_by(business_id=business.id).first()
+    if pay and str(pay.display_name or "").strip().casefold() in {"denmart", "denmart online"}:
+        pay.display_name = "Denmart Supermarket"
+
+    db.session.add(SystemSetting(
+        business_id=business.id, key=marker_key,
+        value="Toll and Ebenezer branches configured; second-branch catalogue rows seeded with zero stock and disabled availability.",
+    ))
+    db.session.commit()
+
+
+def _ensure_denmart_active_catalogue_sellable():
+    """Restore the active, identifiable catalogue as online-purchasable in both marts.
+
+    Existing owner prices are preserved. Missing prices receive traceable Kenyan
+    retail starter estimates (never supplier-cost claims). Broken barcode-only
+    scan artifacts remain unavailable for identity correction.
+    """
+    businesses = Business.query.order_by(Business.created_at).all()
+    if not businesses:
+        return
+
+    from services.market_price_estimates import estimate_market_retail_price
+
+    for business in businesses:
+        marker_key = "denmart_active_catalogue_sellable_20261201_v1"
+        if SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first():
+            continue
+
+        stores = Store.query.filter_by(business_id=business.id, is_active=True).all()
+        if not stores:
+            continue
+        main_store = next((store for store in stores if str(store.code or "").upper() == "MAIN"), None)
+        if not main_store:
+            main_store = min(stores, key=lambda store: store.created_at)
+        kimbo_store = next((store for store in stores if str(store.code or "").upper() == "KIMBO"), None)
+        if kimbo_store is None:
+            kimbo_store = Store(
+                business_id=business.id, name="Ebenezer Centre, Kimbo", code="KIMBO",
+                address="Ebenezer Centre, Kimbo, Juja, Kiambu County, Kenya — opposite the butchery.",
+                is_active=True,
+            )
+            db.session.add(kimbo_store)
+            db.session.flush()
+
+        # Keep the branch identities and default ordering stable.
+        main_store.name = "Toll Branch"
+        main_store.is_active = True
+        if not str(main_store.address or "").strip() or "address to be added" in str(main_store.address).casefold():
+            main_store.address = "Toll area, Kimbo, Juja, Kiambu County, Kenya — from Exit 13 towards Toll, last road inside."
+        kimbo_store.name = "Ebenezer Centre, Kimbo"
+        kimbo_store.is_active = True
+        if not str(kimbo_store.address or "").strip():
+            kimbo_store.address = "Ebenezer Centre, Kimbo, Juja, Kiambu County, Kenya — opposite the butchery."
+
+        categories = {item.id: item.name for item in Category.query.filter_by(business_id=business.id).all()}
+        main_rows = StoreProduct.query.filter_by(store_id=main_store.id).all()
+        main_by_product = {row.product_id: row for row in main_rows}
+
+        # Load latest non-zero recorded price history in one query. Explicitly
+        # quarantined scan prices are never treated as valid retail prices.
+        main_ids = [row.id for row in main_rows]
+        latest_history = {}
+        if main_ids:
+            histories = (PriceHistory.query.filter(PriceHistory.store_product_id.in_(main_ids))
+                         .order_by(PriceHistory.created_at.desc()).all())
+            for history in histories:
+                latest_history.setdefault(history.store_product_id, history)
+
+        def add_stock_ledger(row, delta, note):
+            if delta <= 0:
+                return
+            db.session.add(InventoryTransaction(
+                store_id=row.store_id, product_id=row.product_id,
+                transaction_type="OWNER_CATALOGUE_BASELINE", quantity=delta,
+                unit_cost=row.cost_price or 0, reference_type="CATALOGUE_SELLABLE_UPGRADE",
+                reference_id=row.id, notes=note,
+            ))
+
+        def valid_identity(product):
+            name = str(product.name or "").strip()
+            # Barcode-only names and concatenated scans are not saleable product names.
+            return bool(name and not name.isdigit())
+
+        priced_count = 0
+        estimated_count = 0
+        restored_count = 0
+        quarantined_count = 0
+        enabled_count = 0
+
+        for row in main_rows:
+            product = row.product
+            if not product or str(product.status or "").upper() != "ACTIVE":
+                continue
+            if not valid_identity(product):
+                # These five records are barcode-only or concatenated scanner captures,
+                # not independently identifiable sellable products. Keep their records
+                # for owner review, but archive them instead of publishing fake products.
+                product.status = "ARCHIVED"
+                row.is_available = False
+                row.available_online = False
+                row.available_pos = False
+                quarantined_count += 1
+                continue
+
+            current_price = Decimal(str(row.selling_price or 0))
+            if current_price > 0:
+                final_price = current_price
+                price_source = None
+            else:
+                history = latest_history.get(row.id)
+                final_price = None
+                if history is not None:
+                    history_price = Decimal(str(history.new_price or 0))
+                    history_source = str(history.source or "").upper()
+                    history_reason = str(history.reason or "").casefold()
+                    if (history_price > 0 and history_price < Decimal("50000")
+                            and history_source != "DATA_QUALITY_QUARANTINE"
+                            and "unverified" not in history_reason
+                            and "quarantine" not in history_reason):
+                        final_price = history_price
+                        price_source = "PRICE_HISTORY_RESTORE"
+                        restored_count += 1
+                if final_price is None:
+                    suggested, method = estimate_market_retail_price(
+                        product, categories.get(product.category_id, "")
+                    )
+                    if suggested is None or Decimal(str(suggested)) <= 0:
+                        row.is_available = False
+                        row.available_online = False
+                        row.available_pos = False
+                        quarantined_count += 1
+                        continue
+                    final_price = Decimal(str(suggested))
+                    price_source = "MARKET_STARTER_ESTIMATE_2026-12-01"
+                    price_reason = (f"{method}; KES retail starter estimate, not supplier cost. "
+                                    "Check purchase cost and shelf price before fulfilment.")[:240]
+                    estimated_count += 1
+
+                # Never put an item below its recorded cost when a real cost is present.
+                recorded_cost = Decimal(str(row.cost_price or 0))
+                if recorded_cost > 0 and final_price < recorded_cost * Decimal("1.15"):
+                    floor = recorded_cost * Decimal("1.15")
+                    final_price = (floor / Decimal("5")).to_integral_value(rounding=__import__("decimal").ROUND_UP) * Decimal("5")
+                    price_source = "COST_FLOOR_ADJUSTMENT"
+                    price_reason = "Adjusted to at least 15% above recorded cost; verify purchase cost and shelf price."
+                if price_source in {"MARKET_STARTER_ESTIMATE_2026-12-01", "COST_FLOOR_ADJUSTMENT"}:
+                    db.session.add(PriceHistory(
+                        store_product_id=row.id, old_price=current_price,
+                        new_price=final_price, reason=price_reason[:240],
+                        source=price_source,
+                    ))
+                row.selling_price = final_price
+
+            # The owner explicitly requested a 50-unit launch baseline. Preserve
+            # larger values and reservations, and ledger every increase. These are
+            # catalogue starting quantities, not a physical stocktake.
+            old_stock = Decimal(str(row.stock_quantity or 0))
+            reserved = Decimal(str(row.reserved_quantity or 0))
+            target_stock = max(Decimal("50"), reserved + Decimal("1"))
+            if old_stock < target_stock:
+                row.stock_quantity = target_stock
+                add_stock_ledger(
+                    row, target_stock - old_stock,
+                    "Owner-requested 50-unit catalogue baseline for online launch; confirm physical stock before fulfilment.",
+                )
+
+            row.is_available = True
+            row.available_online = True
+            row.available_pos = True
+            priced_count += 1
+            enabled_count += 1
+
+        # The second mart must have the same active sellable catalogue, not a
+        # blank editor or zero-online state. Apply the owner-requested baseline
+        # independently to that store and ledger each stock increase.
+        kimbo_rows = StoreProduct.query.filter_by(store_id=kimbo_store.id).all()
+        kimbo_by_product = {row.product_id: row for row in kimbo_rows}
+        all_products = Product.query.all()
+        for product in all_products:
+            source = main_by_product.get(product.id)
+            target = kimbo_by_product.get(product.id)
+            if target is None:
+                target = StoreProduct(
+                    store_id=kimbo_store.id, product_id=product.id,
+                    cost_price=(source.cost_price if source else 0) or 0,
+                    selling_price=(source.selling_price if source else 0) or 0,
+                    minimum_price=(source.minimum_price if source else 0) or 0,
+                    maximum_price=source.maximum_price if source else None,
+                    stock_quantity=0, reserved_quantity=0, reorder_level=0,
+                    is_available=False, available_online=False, available_pos=False,
+                )
+                db.session.add(target)
+                db.session.flush()
+                kimbo_by_product[product.id] = target
+
+            if str(product.status or "").upper() != "ACTIVE" or not valid_identity(product):
+                target.is_available = False
+                target.available_online = False
+                target.available_pos = False
+                continue
+            if source is None or Decimal(str(source.selling_price or 0)) <= 0:
+                target.is_available = False
+                target.available_online = False
+                target.available_pos = False
+                continue
+
+            if Decimal(str(target.selling_price or 0)) <= 0:
+                target.selling_price = source.selling_price
+                target.minimum_price = source.minimum_price or 0
+                target.maximum_price = source.maximum_price
+                db.session.add(PriceHistory(
+                    store_product_id=target.id,
+                    old_price=Decimal("0"), new_price=Decimal(str(target.selling_price)),
+                    reason="Copied active Toll catalogue retail price to Ebenezer branch; review branch margin.",
+                    source="BRANCH_CATALOGUE_PRICE_COPY",
+                ))
+            if Decimal(str(target.cost_price or 0)) <= 0 and Decimal(str(source.cost_price or 0)) > 0:
+                target.cost_price = source.cost_price
+            old_stock = Decimal(str(target.stock_quantity or 0))
+            reserved = Decimal(str(target.reserved_quantity or 0))
+            target_stock = max(Decimal("50"), reserved + Decimal("1"))
+            if old_stock < target_stock:
+                target.stock_quantity = target_stock
+                add_stock_ledger(
+                    target, target_stock - old_stock,
+                    "Owner-requested 50-unit catalogue baseline at Ebenezer branch; confirm physical stock before fulfilment.",
+                )
+            target.is_available = True
+            target.available_online = True
+            target.available_pos = True
+
+        # Keep branding and payment display name consistent at bootstrap.
+        brand = SystemSetting.query.filter_by(business_id=business.id, key="brand_name").first()
+        if not brand or str(brand.value or "").strip().casefold() in {"", "denmart", "denmart online"}:
+            brand = brand or SystemSetting(business_id=business.id, key="brand_name")
+            brand.value = "Denmart Supermarket"
+            db.session.add(brand)
+        pay = PaySettings.query.filter_by(business_id=business.id).first()
+        if pay and str(pay.display_name or "").strip().casefold() in {"", "denmart", "denmart online"}:
+            pay.display_name = "Denmart Supermarket"
+
+        db.session.add(SystemSetting(
+            business_id=business.id, key=marker_key,
+            value=(f"Toll and Ebenezer active catalogue enabled; {enabled_count} Toll records priced and enabled; "
+                   f"{estimated_count} market estimates; {restored_count} historical prices restored; "
+                   f"{quarantined_count} malformed barcode-only/combined scan records archived for review; "
+                   "50-unit catalogue baseline applied to both branches; confirm physical quantities before fulfilment."),
+        ))
+        db.session.commit()
+
+
 def bootstrap_database():
     db.create_all()
     _ensure_payment_columns()
     _ensure_sale_customer_columns()
     _ensure_storefront_order_column()
     _ensure_denmart_storefront_upgrade()
-    _ensure_denmart_zero_price_guard()
+    _ensure_denmart_two_branch_setup()
+    _ensure_denmart_active_catalogue_sellable()
     _ensure_gateway_secret()
     try:
         seed_defaults()

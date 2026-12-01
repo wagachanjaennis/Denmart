@@ -13,7 +13,7 @@ from functools import wraps, lru_cache
 import requests
 from flask import Blueprint, flash, redirect, render_template, request, url_for, Response, current_app, session, send_file, jsonify, after_this_request
 from flask_login import current_user, login_required
-from sqlalchemy import or_, tuple_
+from sqlalchemy import or_, tuple_, case
 from extensions import db
 from services.branding import brand_display_name, brand_display_copy
 from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryTransaction, User,
@@ -359,7 +359,8 @@ def products():
 @admin_required("products.edit")
 def storefront_order():
     """Preview the live online catalogue and save its per-mart drag/drop order."""
-    stores = Store.query.filter_by(business_id=current_user.business_id, is_active=True).order_by(Store.name).all()
+    stores = (Store.query.filter_by(business_id=current_user.business_id, is_active=True)
+              .order_by(case((Store.code == "MAIN", 0), (Store.code == "KIMBO", 1), else_=2), Store.name).all())
     store_id = (request.form.get("store_id") if request.method == "POST" else request.args.get("store_id")) or ""
     store = next((item for item in stores if item.id == store_id), None) or (stores[0] if stores else None)
     if not store:
@@ -368,14 +369,13 @@ def storefront_order():
 
     from routes.shop import (_storefront_catalogue_order, _has_custom_storefront_order,
                              _attach_saved_product_images, _interleave_catalogue)
-    base_query = (StoreProduct.query.join(Product)
-                  .filter(StoreProduct.store_id == store.id, StoreProduct.is_available.is_(True),
-                          StoreProduct.available_online.is_(True), Product.status == "ACTIVE"))
+    # Include drafts, inactive products and unpriced records so the owner can edit them.
+    base_query = StoreProduct.query.join(Product).filter(StoreProduct.store_id == store.id)
 
     if request.method == "POST":
         try:
             submitted = json.loads(request.form.get("ordered_ids", "[]"))
-            if not isinstance(submitted, list) or len(submitted) > 2000 or any(not isinstance(value, str) for value in submitted):
+            if not isinstance(submitted, list) or len(submitted) > 6000 or any(not isinstance(value, str) for value in submitted):
                 raise ValueError
         except (ValueError, TypeError, json.JSONDecodeError):
             flash("The new catalogue order could not be read. Please arrange the cards again.", "error")
@@ -452,10 +452,12 @@ def storefront_order():
                         if not image_path.is_file():
                             raise ValueError(f"The selected photo for {product.name} is no longer available.")
                         _set_product_image(product, photo_url, source_type="ADMIN_GALLERY")
-                    if product.status == "ACTIVE":
-                        row.is_available = True
-                        row.available_online = True
-                        row.available_pos = True
+                    # Online selling requires an active product, positive price and
+                    # counted stock above reservations. Leave POS availability untouched.
+                    can_sell_online = (product.status == "ACTIVE" and new_price > 0
+                                       and new_stock > Decimal(str(row.reserved_quantity or 0)))
+                    row.is_available = bool(can_sell_online)
+                    row.available_online = bool(can_sell_online)
                     has_change = (new_price != old_price or new_min != old_min or new_max != old_max
                                   or new_stock != old_stock or bool((upload and upload.filename) or photo_url))
                     edited += int(has_change)
@@ -472,7 +474,7 @@ def storefront_order():
         flash(message, "success")
         return redirect(url_for("admin.storefront_order", store_id=store.id))
 
-    rows = _storefront_catalogue_order(base_query, store=store).limit(2000).all()
+    rows = _storefront_catalogue_order(base_query, store=store).limit(6000).all()
     # Resolve the same saved gallery images and feeder image overrides used by the
     # public catalogue even when a custom order already exists. The visual editor's
     # photo-first automation must not classify a product as imageless merely because
