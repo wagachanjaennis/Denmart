@@ -1,4 +1,5 @@
 import os
+import json
 from datetime import datetime, timezone
 from flask import Flask, Blueprint, jsonify, redirect, url_for, request, render_template, current_app, session
 from flask_login import current_user
@@ -135,7 +136,7 @@ def create_app():
         # separate database round trips on every rendered page.
         setting_keys = {"footer_text", "brand_name", "storefront_announcement",
                         "storefront_sidebar_ad_title", "storefront_sidebar_ad_body",
-                        "storefront_sidebar_ad_link", "social_facebook", "social_instagram", "social_tiktok", "social_whatsapp"}
+                        "storefront_sidebar_ad_link", "storefront_gateway_links"}
         setting_rows = (SystemSetting.query.filter(
             SystemSetting.business_id == business.id, SystemSetting.key.in_(setting_keys)
         ).all() if business else [])
@@ -146,6 +147,7 @@ def create_app():
         sidebar_ad_title_setting = settings.get("storefront_sidebar_ad_title")
         sidebar_ad_body_setting = settings.get("storefront_sidebar_ad_body")
         sidebar_ad_link_setting = settings.get("storefront_sidebar_ad_link")
+        gateway_setting = settings.get("storefront_gateway_links")
         display_name = brand_display_name(brand_setting.value if brand_setting else "")
         footer = brand_display_copy(footer_setting.value, display_name) if footer_setting else f"All rights reserved · {display_name} Merchants"
         pending_pos_approvals = pending_pay_approvals = 0
@@ -154,21 +156,43 @@ def create_app():
             pending_pay_approvals = PayOrder.query.filter(PayOrder.business_id==current_user.business_id,
                 PayOrder.payment_status.in_(["PENDING", "MANUAL_REVIEW"])).count()
         from services.product_images import public_product_image, has_public_product_image
+        default_gateways = [
+            {"name":"Denmart Property","description":"Homes, rentals & land","url":"https://trorinovationstech.co.ke/","symbol":"P"},
+            {"name":"Denmart Schools","description":"Schools & institutions","url":"https://kenyanschools.co.ke/","symbol":"S"},
+            {"name":"Denmart Travels","description":"Travel, tickets & events","url":"https://travel.trorinovationstech.co.ke/","symbol":"T"},
+            {"name":"Denmart Furniture","description":"Furniture enquiries","url":"mailto:tororinnovations@gmail.com?subject=Denmart%20Furniture%20enquiry","symbol":"F"},
+            {"name":"Cakes & Bakery","description":"Sell cakes and baked goods","url":"mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart","symbol":"B"},
+            {"name":"Sell with us","description":"Become a Denmart partner","url":"mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart","symbol":"+"},
+        ]
+        if gateway_setting is None:
+            gateway_links = default_gateways
+        else:
+            try:
+                parsed = json.loads(gateway_setting.value or "[]")
+                gateway_links = [item for item in parsed if isinstance(item, dict) and item.get("name") and item.get("url")][:12]
+            except Exception:
+                gateway_links = default_gateways
+        announcement_text = (brand_display_copy(announcement_setting.value, display_name)
+                             if announcement_setting else "")
+        old_announcement = "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"
+        if not announcement_text or announcement_text.strip().upper() == old_announcement.upper():
+            announcement_text = f"{display_name}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE"
         return {
             "business_name": display_name,
             "business_logo": business.logo_url if business else "",
             "currency": app.config["CURRENCY"],
             "footer_text": footer,
-            "storefront_announcement": (brand_display_copy(announcement_setting.value, display_name) if announcement_setting else f"{display_name}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"),
+            "storefront_announcement": announcement_text,
             "sidebar_ad_title": brand_display_copy(sidebar_ad_title_setting.value, display_name) if sidebar_ad_title_setting and sidebar_ad_title_setting.value else "",
             "sidebar_ad_body": brand_display_copy(sidebar_ad_body_setting.value, display_name) if sidebar_ad_body_setting and sidebar_ad_body_setting.value else "",
             "sidebar_ad_link": sidebar_ad_link_setting.value if sidebar_ad_link_setting and sidebar_ad_link_setting.value else "/shop",
-            "social_links": {key.replace("social_", ""): settings[key].value for key in ("social_facebook", "social_instagram", "social_tiktok", "social_whatsapp") if key in settings and settings[key].value and str(settings[key].value).startswith(("https://", "http://"))},
             "pending_pos_approvals": pending_pos_approvals,
             "pending_pay_approvals": pending_pay_approvals,
             "title": None,
             "product_image_url": public_product_image,
             "has_product_image": has_public_product_image,
+            "gateway_links": gateway_links,
+            "meta_description": f"{display_name} — your neighbourhood supermarket in Toll and Ebenezer Centre, Kimbo, Juja. Shop everyday essentials, fresh food, household care and personal care online in Kenya.",
         }
 
     @app.get("/healthz")

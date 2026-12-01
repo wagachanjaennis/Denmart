@@ -84,7 +84,11 @@
       let added = 0;
       items.forEach((item) => {
         const id = String(item.id || ''); if (!id || seen.has(id)) return;
-        seen.add(id); grid.appendChild(makeCard(item)); added += 1; loaded += 1;
+        seen.add(id);
+        const card = makeCard(item);
+        const firstTextOnly = grid.querySelector('.product-card.no-product-photo');
+        if (product.image && firstTextOnly) grid.insertBefore(card, firstTextOnly); else grid.appendChild(card);
+        added += 1; loaded += 1;
       });
       page += 1;
       ended = !data.has_more || !items.length || loaded >= Number(data.total || 0);
@@ -105,6 +109,37 @@
       sentinel.classList.add('load-error');
     } finally { loading = false; sentinel.classList.remove('loading'); }
   }
+  // A quiet playlist-like rotation: only cards with working product photos move.
+  // Text-only products stay after the photo catalogue. A FLIP transition keeps
+  // cards in place visually instead of abruptly jumping while the customer reads.
+  function shufflePhotoCards() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const photoCards = [...grid.querySelectorAll('.product-card:not(.no-product-photo)')]
+      .filter(card => card.querySelector('.product-image img'));
+    if (photoCards.length < 8) return;
+    const before = new Map(photoCards.map(card => [card, card.getBoundingClientRect()]));
+    for (let i = photoCards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [photoCards[i], photoCards[j]] = [photoCards[j], photoCards[i]];
+    }
+    const fragment = document.createDocumentFragment();
+    photoCards.forEach(card => fragment.appendChild(card));
+    const firstTextOnly = grid.querySelector('.product-card.no-product-photo');
+    if (firstTextOnly) grid.insertBefore(fragment, firstTextOnly); else grid.appendChild(fragment);
+    photoCards.forEach(card => {
+      const oldBox = before.get(card);
+      const newBox = card.getBoundingClientRect();
+      if (!oldBox || !card.animate) return;
+      const dx = oldBox.left - newBox.left, dy = oldBox.top - newBox.top;
+      if (Math.abs(dx) + Math.abs(dy) < 2) return;
+      card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: 760, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    });
+  }
+  // Rotate slowly after the first paint, then at a relaxed interval.
+  window.setTimeout(shufflePhotoCards, 65000);
+  window.setInterval(shufflePhotoCards, 150000);
+
   const observer = new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting)) loadMore();
   }, { rootMargin: '900px 0px', threshold: 0 });

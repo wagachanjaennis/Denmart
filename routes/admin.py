@@ -2486,6 +2486,18 @@ def settings():
     advertising_phone_setting=SystemSetting.query.filter_by(business_id=business_id,key="advertising_contact_phone").first()
     advertising_email_setting=SystemSetting.query.filter_by(business_id=business_id,key="advertising_contact_email").first()
     social_settings = {name: SystemSetting.query.filter_by(business_id=business_id, key="social_" + name).first() for name in ("facebook", "instagram", "tiktok", "whatsapp")}
+    gateway_setting = SystemSetting.query.filter_by(business_id=business_id,key="storefront_gateway_links").first()
+    default_gateway_text = "\n".join([
+        "Denmart Property | Homes, rentals & land | https://trorinovationstech.co.ke/ | P",
+        "Denmart Schools | Schools & institutions | https://kenyanschools.co.ke/ | S",
+        "Denmart Travels | Travel, tickets & events | https://travel.trorinovationstech.co.ke/ | T",
+        "Denmart Furniture | Furniture enquiries | mailto:tororinnovations@gmail.com?subject=Denmart%20Furniture%20enquiry | F",
+        "Cakes & Bakery | Sell cakes and baked goods | mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart | B",
+        "Sell with us | Become a Denmart partner | mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart | +",
+    ])
+    announcement_display = (brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting and announcement_setting.value else f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE")
+    if announcement_display.strip().upper() == "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE":
+        announcement_display = f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE"
     if request.method=="POST":
         name=(request.form.get("business_name") or "").strip()[:200]
         brand_name=(request.form.get("brand_name") or "").strip()[:100]
@@ -2496,6 +2508,17 @@ def settings():
         advertising_phone=(request.form.get("advertising_contact_phone") or "").strip()[:40]
         advertising_email=(request.form.get("advertising_contact_email") or "").strip()[:160]
         social_values = {name: (request.form.get("social_" + name) or "").strip()[:300] for name in social_settings}
+        gateway_lines = (request.form.get("gateway_links") or "").splitlines()
+        gateway_rows = []
+        for line in gateway_lines:
+            bits = [part.strip() for part in line.split("|", 3)]
+            if len(bits) != 4 or not all(bits[:3]):
+                continue
+            gate_name, gate_description, gate_url, gate_symbol = bits
+            if not gate_url.startswith(("https://", "http://", "mailto:")):
+                continue
+            gateway_rows.append({"name":gate_name[:60],"description":gate_description[:90],"url":gate_url[:300],"symbol":(gate_symbol[:2] or gate_name[:1]).upper()})
+        gateway_rows = gateway_rows[:12]
         for name, value in social_values.items():
             if value and not value.startswith(("https://", "http://")):
                 flash(f"Enter a full HTTPS link for {name.title()}.", "error")
@@ -2528,6 +2551,9 @@ def settings():
             row = social_settings[name] or SystemSetting(business_id=business_id, key="social_" + name)
             row.value = value
             db.session.add(row)
+        gateway_setting = gateway_setting or SystemSetting(business_id=business_id,key="storefront_gateway_links")
+        gateway_setting.value = json.dumps(gateway_rows, ensure_ascii=False)
+        db.session.add(gateway_setting)
         footer_setting=footer_setting or SystemSetting(business_id=business_id,key="footer_text")
         footer_setting.value=footer
         try: lp=max(0,int(request.form.get("loyalty_points_per_100","1") or "1"))
@@ -2544,7 +2570,7 @@ def settings():
         flash("Settings saved.","success")
     return render_template("admin/settings.html",business=business,footer_text=brand_display_copy(footer_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if footer_setting else "",
                            brand_name=brand_display_name(brand_setting.value if brand_setting else ""),
-                           storefront_announcement=(brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting else f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"),
+                           storefront_announcement=announcement_display,
                            sidebar_ad_title=brand_display_copy(sidebar_ad_title_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_title_setting else "",
                            sidebar_ad_body=brand_display_copy(sidebar_ad_body_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_body_setting else "",
                            sidebar_ad_link=sidebar_ad_link_setting.value if sidebar_ad_link_setting else "",
@@ -2552,6 +2578,7 @@ def settings():
                            advertising_contact_phone=advertising_phone_setting.value if advertising_phone_setting else "",
                            advertising_contact_email=advertising_email_setting.value if advertising_email_setting else "",
                            social_links={name: (row.value if row else "") for name, row in social_settings.items()},
+                           gateway_links_text=("\n".join(" | ".join([g.get("name",""),g.get("description",""),g.get("url",""),g.get("symbol","")]) for g in (json.loads(gateway_setting.value or "[]") if gateway_setting and gateway_setting.value else [])) if gateway_setting else default_gateway_text),
                            loyalty_points_per_100=loyalty_setting.value if loyalty_setting else "1")
 
 def _reports_payload(days):

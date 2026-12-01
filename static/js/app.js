@@ -17,14 +17,20 @@
   const reportClientError=(message,source='',line=0,column=0,code='CLIENT_ERROR')=>{try{const body=JSON.stringify({message:String(message||'Browser error').slice(0,900),source:String(source||'').slice(0,280),line,column,code});const url='/api/client-errors';if(navigator.sendBeacon)navigator.sendBeacon(url,new Blob([body],{type:'application/json'}));else fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});}catch(_e){}};
   window.addEventListener('error',event=>reportClientError(event.message,event.filename,event.lineno,event.colno,'WINDOW_ERROR'));
   window.addEventListener('unhandledrejection',event=>reportClientError(event.reason?.message||String(event.reason||'Unhandled promise rejection'),'','','','UNHANDLED_REJECTION'));
-  const isStandalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true; const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
+  const displayMode=window.matchMedia?.('(display-mode: standalone)');
+  const isStandalone=()=>!!displayMode?.matches||window.navigator.standalone===true; const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
   const installPrompt=document.getElementById('pwaInstallPrompt'),installButton=document.getElementById('pwaInstallButton'),installLink=document.getElementById('pwaInstallLink'),installDismiss=document.getElementById('pwaInstallDismiss'); let deferredInstallPrompt=null;
-  const hideInstallUi=()=>{if(installPrompt)installPrompt.hidden=true;if(installLink)installLink.hidden=true}; const showInstallUi=()=>{if(!isStandalone()){if(installPrompt)installPrompt.hidden=false;if(installLink)installLink.hidden=false}};
-  if(isStandalone()){document.documentElement.classList.add('pwa-standalone');document.body.classList.add('pwa-standalone');}
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;showInstallUi()}); window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;hideInstallUi();toast('Denmart was installed as an app')});
+  const hideInstallUi=()=>{if(installPrompt)installPrompt.hidden=true;if(installLink)installLink.hidden=true};
+  const syncInstallUi=()=>{if(isStandalone()){document.documentElement.classList.add('pwa-standalone');document.body.classList.add('pwa-standalone');hideInstallUi();return;}if(deferredInstallPrompt){if(installPrompt)installPrompt.hidden=false;if(installLink)installLink.hidden=false;}};
+  syncInstallUi();displayMode?.addEventListener?.('change',syncInstallUi);
+  // Both Denmart branches run daily from 06:00 until 01:00 the following morning.
+  // Use Nairobi time so the status matches local trading hours on every device.
+  const updateBranchHours=()=>{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':');const minutes=(Number(parts[0])||0)*60+(Number(parts[1])||0);const open=minutes>=360||minutes<60;document.querySelectorAll('[data-branch-open-status]').forEach(el=>{el.textContent=open?'Open now · closes at 1:00 a.m.':'Closed now · opens at 6:00 a.m.';el.classList.toggle('is-open',open);el.classList.toggle('is-closed',!open);});};
+  try{updateBranchHours();window.setInterval(updateBranchHours,60000);}catch(_e){document.querySelectorAll('[data-branch-open-status]').forEach(el=>el.textContent='Open daily · 6:00 a.m. – 1:00 a.m.');}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;syncInstallUi()}); window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;hideInstallUi();toast('Denmart Supermarket was installed')});
   const startInstall=async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice.catch(()=>({outcome:'dismissed'}));if(choice.outcome==='accepted')hideInstallUi();deferredInstallPrompt=null;return;}if(isIos&&!isStandalone()){toast('On iPhone/iPad: tap Share, then Add to Home Screen');return;}toast('Use your browser menu and choose Install app or Add to Home Screen.')};
   installButton?.addEventListener('click',startInstall);installLink?.addEventListener('click',startInstall);installDismiss?.addEventListener('click',()=>{if(installPrompt)installPrompt.hidden=true;sessionStorage.setItem('denmart-install-dismissed','1')});
-  if(isIos&&!isStandalone()&&installPrompt&&!sessionStorage.getItem('denmart-install-dismissed'))setTimeout(()=>{installPrompt.hidden=false;installButton.textContent='How to install'},4500);
+  if(isIos&&!isStandalone()&&installPrompt&&!sessionStorage.getItem('denmart-install-dismissed'))setTimeout(()=>{if(!isStandalone()){installPrompt.hidden=false;if(installButton)installButton.textContent='How to install'}},4500);
   // Leave vertical movement to the browser so normal page swiping works in installed mode too.
   // overscroll-behavior-y on the document prevents unwanted pull-to-refresh without cancelling touchmove.
   if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(reg=>reg.update?.().catch(()=>{})).catch(()=>{});
