@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block body_class %}admin-page{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="control-shell">
+  {% set admin_sidebar_class = 'control-sidebar' %}
+{% include 'admin/_nav.html' %}
+
+  <main class="control-main gateway-page">
+    <header class="control-header">
+      <div><span class="eyebrow">M-PESA PHONE LISTENER</span><h1>M-PESA monitor</h1><p>Live incoming Safaricom/M-PESA receipts from the dedicated Android listener. The separate Live messages screen keeps the complete received-SMS telemetry stream.</p></div>
+      <div class="gateway-live"><span class="gateway-dot" id="gatewayPulse"></span><strong id="gatewayLiveText">LIVE</strong><small id="gatewayLast">Waiting for the first message</small></div>
+    </header>
+
+    <section class="gateway-cards">
+      <div class="gateway-card main"><small>RECEIVED TODAY</small><strong id="receivedTotal">KES {{'%.2f'|format(received_total|float)}}</strong><span id="receivedCount">{{received_count}} messages</span></div>
+      <div class="gateway-card"><small>MATCHED</small><strong id="matchedTotal">KES {{'%.2f'|format(matched_total|float)}}</strong><span id="matchedCount">{{matched_count}} payments</span></div>
+      <div class="gateway-card"><small>UNMATCHED</small><strong id="unmatchedTotal">KES {{'%.2f'|format(unmatched_total|float)}}</strong><span id="unmatchedCount">{{unmatched_count}} need attention</span></div>
+    </section>
+
+    <section class="control-panel gateway-setup-panel">
+      <div class="panel-title"><div><span class="eyebrow">ANDROID SETUP</span><h2>One link to paste into the gateway app</h2><p class="muted">The Android app sends its M-PESA messages to this exact URL. Keep the link private.</p></div><span class="admin-badge">HTTPS</span></div>
+      <div class="gateway-url-row">
+        <input id="gatewayUrl" class="admin-input gateway-url-input" readonly value="{{gateway_url}}">
+        <button class="admin-action" type="button" onclick="copyGatewayUrl()">Copy link</button>
+      </div>
+      <div class="gateway-note" style="margin-top:10px">
+        <strong>Keep this link unchanged on the phone.</strong>
+        <span>The Android gateway authenticates with the key inside this URL. Rotating the link disconnects the installed APK until its configuration is updated.</span>
+      </div>
+      <form method="post" action="/control/payment-gateway/rotate" onsubmit="return confirm('Rotate the gateway link? The existing Android app will stop delivering until you paste the new link into it.');" style="margin-top:9px">
+        <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+        <button class="admin-action danger-action" type="submit">Rotate gateway link</button>
+      </form>
+    </section>
+
+    <section class="control-panel">
+      <div class="panel-title"><div><span class="eyebrow">SIM ROUTING</span><h2>Keep every line in its own mart</h2><p class="muted">SIM 1 and SIM 2 are identified by the Android phone. Only incoming Safaricom/M-PESA receipts are eligible; leave a SIM unassigned when it is not a Denmart payment line.</p></div></div>
+      <form method="post" action="/control/payment-gateway/routing" class="gateway-routing-grid">
+        <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+        <label><strong>SIM 1</strong><span>Android slot 0</span><select class="admin-input wide" name="sim_0_store_id"><option value="">Not assigned</option>{% for s in stores %}<option value="{{s.id}}" {% if routes[0]==s.id %}selected{% endif %}>{{s.name}} · {{s.code}}</option>{% endfor %}</select></label>
+        <label><strong>SIM 2</strong><span>Android slot 1</span><select class="admin-input wide" name="sim_1_store_id"><option value="">Not assigned</option>{% for s in stores %}<option value="{{s.id}}" {% if routes[1]==s.id %}selected{% endif %}>{{s.name}} · {{s.code}}</option>{% endfor %}</select></label>
+        <div><button class="admin-action" type="submit">Save SIM routing</button></div>
+      </form>
+    </section>
+
+    <section class="gateway-store-grid" id="storeTotals"></section>
+
+    <section class="control-panel">
+      <div class="panel-title"><div><span class="eyebrow">PAYMENT FEED</span><h2>Incoming M-PESA receipts</h2></div><div><a class="admin-action" href="/control/live-messages">View all received SMS</a></div></div>
+      <div class="table-wrap">
+        <table class="admin-table gateway-table"><thead><tr><th>Time</th><th>Source</th><th>Customer</th><th>Phone</th><th>Transaction</th><th>Amount</th><th>Status / Match</th></tr></thead>
+        <tbody id="gatewayFeed">
+        {% for e in events %}
+        <tr><td>{{e.received_at.strftime('%H:%M:%S') if e.received_at else '—'}}</td><td><strong>{% if e.matched_payment and e.matched_payment.order_id %}ONLINE{% elif e.matched_payment and e.matched_payment.sale_id %}POS{% else %}UNMATCHED{% endif %}</strong><br><small>SIM {{e.sim_slot + 1}}</small></td><td><strong>{{e.customer or 'M-PESA customer'}}</strong></td><td>{{e.customer_phone or '—'}}</td><td><code>{{e.transaction_id}}</code></td><td><strong>KES {{'%.2f'|format(e.amount|float)}}</strong></td><td><span class="admin-badge {% if e.status=='MATCHED' %}gateway-ok{% else %}gateway-warn{% endif %}">{{e.classification or e.status}}</span>{% if e.matched_by %}<br><small>{{e.matched_by}}</small>{% endif %}{% if e.raw_payload and e.raw_payload.get('_reconciliation', {}).get('candidate_payments') %}<br><small>Review candidates: {% for c in e.raw_payload.get('_reconciliation', {}).get('candidate_payments') %}{{c.get('reference', c.get('payment_id'))}}{% if not loop.last %}, {% endif %}{% endfor %}</small>{% endif %}</td></tr>
+        {% else %}
+        <tr><td colspan="7">No M-PESA messages received yet. Make a small test payment to the configured line.</td></tr>
+        {% endfor %}
+        </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="gateway-note">
+      <strong>How matching works</strong>
+      <span>Online Till and POS payments are matched automatically only when one eligible pending payment has the same normalized payer phone and exact outstanding amount. Payer name is supporting information for review only. Zero matches remain PAYMENT_UNMATCHED; multiple exact candidates are PAYMENT_AMBIGUOUS; phone matches with the wrong amount remain UNDERPAYMENT or OVERPAYMENT.</span>
+    </section>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const money = v => 'KES ' + Number(v || 0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const fmtTime = iso => { if(!iso) return '—'; const d=new Date(iso); return d.toLocaleTimeString('en-KE',{hour12:false}); };
+
+  window.copyGatewayUrl = async function(){
+    const input=document.getElementById('gatewayUrl');
+    try { await navigator.clipboard.writeText(input.value); } catch(e) { input.select(); document.execCommand('copy'); }
+    const b=document.querySelector('.gateway-url-row button');
+    const old=b.textContent; b.textContent='Copied '; setTimeout(()=>b.textContent=old,1200);
+  };
+
+  async function refreshGateway(){
+    try{
+      const r=await fetch('/control/api/payment-gateway/monitor',{credentials:'same-origin',cache:'no-store'});
+      if(!r.ok) throw new Error();
+      const d=await r.json();
+      document.getElementById('receivedTotal').textContent=money(d.received_total);
+      document.getElementById('matchedTotal').textContent=money(d.matched_total);
+      document.getElementById('unmatchedTotal').textContent=money(d.unmatched_total);
+      document.getElementById('receivedCount').textContent=d.received_count+' messages';
+      document.getElementById('matchedCount').textContent=d.matched_count+' payments';
+      document.getElementById('unmatchedCount').textContent=d.unmatched_count+' need attention';
+      document.getElementById('gatewayLast').textContent=d.last_received ? 'Last message '+fmtTime(d.last_received) : 'Waiting for the first message';
+      document.getElementById('gatewayPulse').classList.toggle('gateway-dot-active',!!d.last_received);
+
+      document.getElementById('storeTotals').innerHTML=(d.stores||[]).map(s=>`<div class="gateway-store"><small>${esc(s.name)}</small><strong>${money(s.total)}</strong><span>${s.count} messages today</span></div>`).join('');
+
+      const rows=(d.events||[]).map(e=>{
+        const candidates=(e.candidates||[]).map(c=>esc(c.reference||c.payment_id)).join(', ');
+        const match=`<span class="admin-badge ${e.status==='MATCHED'?'gateway-ok':'gateway-warn'}">${esc(e.classification||e.status)}</span>${e.matched_by?`<br><small>${esc(e.matched_by)}</small>`:''}${candidates?`<br><small>Review candidates: ${candidates}</small>`:''}`;
+        return `<tr><td>${esc(fmtTime(e.time))}</td><td><strong>${esc(e.channel||'UNMATCHED')}</strong><br><small>SIM ${esc(e.sim)}</small></td><td><strong>${esc(e.customer)}</strong>${e.order_number?`<br><small>${esc(e.order_number)}</small>`:''}</td><td>${esc(e.phone||'—')}</td><td><code>${esc(e.transaction)}</code></td><td><strong>${money(e.amount)}</strong></td><td>${match}</td></tr>`;
+      }).join('');
+      document.getElementById('gatewayFeed').innerHTML=rows||'<tr><td colspan="7">No M-PESA messages received yet.</td></tr>';
+    }catch(e){
+      document.getElementById('gatewayLast').textContent='Monitor temporarily unavailable';
+      document.getElementById('gatewayPulse').classList.remove('gateway-dot-active');
+    }
+  }
+  refreshGateway();
+  setInterval(refreshGateway,2500);
+})();
+</script>
+{% endblock %}

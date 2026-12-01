@@ -107,9 +107,15 @@ def start_payment():
             if not sp_id or qty <= 0:
                 raise ValueError("Your basket contains an invalid item.")
             sp = StoreProduct.query.filter_by(id=sp_id, store_id=store.id).first()
-            if not sp:
-                raise ValueError("One of the basket items is no longer available.")
-            total += (Decimal(str(sp.selling_price)) * qty).quantize(Decimal("0.01"))
+            if not sp or not sp.is_available or not sp.available_online:
+                raise ValueError("One of the basket items is no longer available online. Refresh your basket and try again.")
+            unit_price = Decimal(str(sp.selling_price or 0))
+            if unit_price <= 0:
+                raise ValueError("One of the basket items has no confirmed price yet and cannot be checked out.")
+            available_quantity = Decimal(str(sp.stock_quantity or 0)) - Decimal(str(sp.reserved_quantity or 0))
+            if qty > available_quantity:
+                raise ValueError("The available quantity for one of your basket items has changed. Update your basket and try again.")
+            total += (unit_price * qty).quantize(Decimal("0.01"))
             clean_items.append({"store_product_id": sp_id, "quantity": str(qty)})
         # Distance is an estimate, not a checkout prerequisite. If the customer
         # cannot grant location access or the mart has no saved coordinates,

@@ -2483,6 +2483,7 @@ def settings():
     control2_approval_setting=SystemSetting.query.filter_by(business_id=business_id,key="control2_can_approve_payments").first()
     advertising_phone_setting=SystemSetting.query.filter_by(business_id=business_id,key="advertising_contact_phone").first()
     advertising_email_setting=SystemSetting.query.filter_by(business_id=business_id,key="advertising_contact_email").first()
+    social_settings = {name: SystemSetting.query.filter_by(business_id=business_id, key="social_" + name).first() for name in ("facebook", "instagram", "tiktok", "whatsapp")}
     if request.method=="POST":
         name=(request.form.get("business_name") or "").strip()[:200]
         brand_name=(request.form.get("brand_name") or "").strip()[:100]
@@ -2492,6 +2493,11 @@ def settings():
         sidebar_ad_link=(request.form.get("sidebar_ad_link") or "").strip()[:300]
         advertising_phone=(request.form.get("advertising_contact_phone") or "").strip()[:40]
         advertising_email=(request.form.get("advertising_contact_email") or "").strip()[:160]
+        social_values = {name: (request.form.get("social_" + name) or "").strip()[:300] for name in social_settings}
+        for name, value in social_values.items():
+            if value and not value.startswith(("https://", "http://")):
+                flash(f"Enter a full HTTPS link for {name.title()}.", "error")
+                return redirect(url_for("admin.settings"))
         if advertising_email and ("@" not in advertising_email or " " in advertising_email):
             flash("Enter a valid advertising contact email address.", "error")
             return redirect(url_for("admin.settings"))
@@ -2501,7 +2507,7 @@ def settings():
         footer=(request.form.get("footer_text") or "").strip()[:500]
         if name: business.name=name
         brand_setting=brand_setting or SystemSetting(business_id=business_id,key="brand_name")
-        brand_setting.value=brand_name or "Denmart"
+        brand_setting.value=brand_name or "Denmart Supermarket"
         announcement_setting=announcement_setting or SystemSetting(business_id=business_id,key="storefront_announcement")
         announcement_setting.value=announcement
         sidebar_ad_title_setting=sidebar_ad_title_setting or SystemSetting(business_id=business_id,key="storefront_sidebar_ad_title")
@@ -2516,6 +2522,10 @@ def settings():
         advertising_phone_setting.value=advertising_phone
         advertising_email_setting=advertising_email_setting or SystemSetting(business_id=business_id,key="advertising_contact_email")
         advertising_email_setting.value=advertising_email
+        for name, value in social_values.items():
+            row = social_settings[name] or SystemSetting(business_id=business_id, key="social_" + name)
+            row.value = value
+            db.session.add(row)
         footer_setting=footer_setting or SystemSetting(business_id=business_id,key="footer_text")
         footer_setting.value=footer
         try: lp=max(0,int(request.form.get("loyalty_points_per_100","1") or "1"))
@@ -2532,13 +2542,14 @@ def settings():
         flash("Settings saved.","success")
     return render_template("admin/settings.html",business=business,footer_text=brand_display_copy(footer_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if footer_setting else "",
                            brand_name=brand_display_name(brand_setting.value if brand_setting else ""),
-                           storefront_announcement=(brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting else f"{brand_display_name(brand_setting.value if brand_setting else '')} online delivery service will be available from 27 October 2026."),
+                           storefront_announcement=(brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting else f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"),
                            sidebar_ad_title=brand_display_copy(sidebar_ad_title_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_title_setting else "",
                            sidebar_ad_body=brand_display_copy(sidebar_ad_body_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_body_setting else "",
                            sidebar_ad_link=sidebar_ad_link_setting.value if sidebar_ad_link_setting else "",
                            control2_can_approve_payments=(control2_approval_setting.value if control2_approval_setting else "0") == "1",
                            advertising_contact_phone=advertising_phone_setting.value if advertising_phone_setting else "",
                            advertising_contact_email=advertising_email_setting.value if advertising_email_setting else "",
+                           social_links={name: (row.value if row else "") for name, row in social_settings.items()},
                            loyalty_points_per_100=loyalty_setting.value if loyalty_setting else "1")
 
 def _reports_payload(days):

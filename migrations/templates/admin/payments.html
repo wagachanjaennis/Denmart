@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block body_class %}admin-page{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="control-shell">
+  {% include 'admin/_nav.html' %}
+  <main class="control-main payment-reconciliation-page">
+    <header class="control-header">
+      <div>
+        <span class="eyebrow">PAYMENT RECONCILIATION</span>
+        <h1>Payments</h1>
+        <p>Live Messages releases exact, unambiguous M-PESA payments automatically. This screen shows status and provides manual approval for exceptions.</p>
+      </div>
+      <div class="control-user">{{current_user.username}}<small>Master administrator</small></div>
+    </header>
+
+    <section class="admin-stat-grid">
+      <div class="admin-stat"><small>OPEN</small><strong>{{pending_count}}</strong><span class="muted">KES {{'%.2f'|format(pending_amount|float)}}</span></div>
+      <div class="admin-stat"><small>ONLINE WAITING</small><strong>{{online_pending}}</strong><span class="muted">Orders</span></div>
+      <div class="admin-stat"><small>POS WAITING</small><strong>{{pos_pending}}</strong><span class="muted">Counter sales</span></div>
+      <div class="admin-stat"><small>AUTO-CONFIRMED TODAY</small><strong>{{auto_today}}</strong><span class="muted">Receipts matched</span></div>
+      <div class="admin-stat"><small>PAID TODAY</small><strong>KES {{'%.2f'|format(paid_today|float)}}</strong><span class="muted">Ledger total</span></div>
+    </section>
+
+    <section class="admin-panel">
+      <div class="toolbar">
+        <div><strong>Live comparison</strong><div class="muted">One payment, one comparison. The Till is intentionally not shown here.</div><div class="payments-auto-note"><span class="payments-auto-dot"></span><span id="paymentsAutoStatus">Auto-reconciling received M-PESA receipts every 2.5 seconds.</span></div></div>
+        <form method="get" class="payment-filter-form">
+          <select class="admin-input" name="source">
+            <option value="">Online + POS</option>
+            <option value="ONLINE" {% if source_filter=='ONLINE' %}selected{% endif %}>Online</option>
+            <option value="POS" {% if source_filter=='POS' %}selected{% endif %}>POS</option>
+          </select>
+          <select class="admin-input" name="status">
+            <option value="">All statuses</option>
+            {% for s in ['PENDING','PENDING_APPROVAL','PARTIALLY_PAID','PAID','FAILED','CLOSED_MANUAL'] %}<option value="{{s}}" {% if status_filter==s %}selected{% endif %}>{{s.replace('_',' ').title()}}</option>{% endfor %}
+          </select>
+          <button class="admin-action">Refresh</button>
+        </form>
+      </div>
+
+      <div class="payment-compare-table-wrap">
+        <table class="admin-table payment-compare-table">
+          <thead>
+            <tr>
+              <th>Expected / order</th>
+              <th>Actual M-PESA receipt</th>
+              <th>Comparison</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for row in reconciliation_rows %}
+            <tr>
+              <td class="payment-side expected-side">
+                <span class="payment-source-tag">{{row.expected.channel}}</span>
+                <strong>{{row.expected.name}}</strong>
+                <small>{{row.expected.phone or 'Phone not captured'}} · {{row.expected.reference}}</small>
+                <div class="payment-side-meta">
+                  <b>KES {{'%.2f'|format(row.expected.amount|float)}}</b>
+                  <span>{{row.expected.time.strftime('%d %b %Y · %H:%M:%S') if row.expected.time else '—'}}</span>
+                </div>
+              </td>
+              <td class="payment-side receipt-side">
+                {% if row.receipt %}
+                  <strong>{{row.receipt.name}}</strong>
+                  <small>{{row.receipt.phone or 'Payer number not visible'}}</small>
+                  <div class="payment-side-meta">
+                    <b>KES {{'%.2f'|format(row.receipt.amount|float)}}</b>
+                    <span>{{row.receipt.time.strftime('%d %b %Y · %H:%M:%S') if row.receipt.time else '—'}}</span>
+                  </div>
+                  <code class="receipt-code">{{row.receipt.code}}</code>
+                {% else %}
+                  <span class="muted">Waiting for M-PESA receipt</span>
+                  <small>The listener has not produced a usable receipt for this payment yet.</small>
+                {% endif %}
+              </td>
+              <td class="payment-result-cell">
+                {% if row.result == 'VALID' %}
+                  <span class="admin-badge gateway-ok">VALID</span>
+                  <small>Auto-confirmed</small>
+                {% elif row.result == 'CHECK' %}
+                  <span class="admin-badge gateway-warn">CHECK</span>
+                  <small>Receipt found, identity/time needs review</small>
+                {% else %}
+                  <span class="admin-badge gateway-warn">WAITING</span>
+                  <small>No usable receipt yet</small>
+                {% endif %}
+                {% if row.receipt %}
+                  <div class="match-breakdown">
+                    {% if row.expected.channel == 'ONLINE' %}<span class="{% if row.comparison.name and row.comparison.name >= 90 %}match-ok{% endif %}">Name {% if row.comparison.name and row.comparison.name >= 90 %}✓{% else %}·{% endif %}</span>{% endif %}
+                    {% if row.expected.phone %}<span class="{% if row.comparison.phone %}match-ok{% endif %}">Number {% if row.comparison.phone %}✓{% else %}·{% endif %}</span>{% endif %}
+                    <span class="{% if row.comparison.amount %}match-ok{% endif %}">Amount {% if row.comparison.amount %}✓{% else %}·{% endif %}</span>
+                    <span class="{% if row.comparison.time_minutes is not none and row.comparison.time_minutes <= 120 %}match-ok{% endif %}">Time {% if row.comparison.time_minutes is not none %}{{row.comparison.time_minutes}}m{% else %}·{% endif %}</span>
+                  </div>
+                {% endif %}
+              </td>
+              <td style="white-space:normal;min-width:180px">
+                {% if row.payment.status in ['PENDING','PENDING_APPROVAL','PARTIALLY_PAID'] and (row.order or row.sale) %}
+                  <form method="post" action="/control/payments/{{row.payment.id}}/approve-manual" onsubmit="return confirm('Confirm the actual M-PESA receipt has been received before approving manually. Continue?');">
+                    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+                    <input type="hidden" name="reason" value="Administrator verified the incoming M-PESA receipt after automatic comparison did not complete.">
+                    <button class="admin-action" type="submit">Approve manually</button>
+                  </form>
+                {% elif row.result == 'VALID' %}
+                  <span class="muted">Released to accounting</span>
+                {% else %}
+                  <span class="muted">Automatic monitoring</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty-payment-state">No payment records match this filter.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if unmatched_count %}
+    <section class="payment-recon-footer">
+      <span><strong>{{unmatched_count}}</strong> M-PESA receipt{{'' if unmatched_count == 1 else 's'}} currently unmatched.</span>
+      <a class="admin-action" href="/control/payment-gateway">View listener status</a>
+    </section>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const csrf = {{ csrf_token()|tojson }};
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const money = v => 'KES ' + Number(v || 0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmt = iso => iso ? new Date(iso).toLocaleString('en-KE',{hour12:false}) : '—';
+  const form = (id, reason) => `<form method="post" action="/control/payments/${esc(id)}/approve-manual"><input type="hidden" name="csrf_token" value="${esc(csrf)}"><input type="hidden" name="reason" value="${esc(reason)}"><button class="admin-action" type="submit">Approve manually</button></form>`;
+
+  function render(d){
+    document.querySelector('.admin-stat-grid .admin-stat:nth-child(1) strong').textContent=d.pending_count ?? 0;
+    document.querySelector('.admin-stat-grid .admin-stat:nth-child(1) .muted').textContent=money(d.pending_amount);
+    document.querySelector('.admin-stat-grid .admin-stat:nth-child(2) strong').textContent=d.online_pending ?? 0;
+    document.querySelector('.admin-stat-grid .admin-stat:nth-child(3) strong').textContent=d.pos_pending ?? 0;
+    document.querySelector('.admin-stat-grid .admin-stat:nth-child(4) strong').textContent=d.auto_today ?? 0;
+    document.querySelector('.admin-stat-grid .admin-stat:nth-child(5) strong').textContent=money(d.paid_today);
+    const rows=(d.rows||[]).map(row=>{
+      const r=row.receipt;
+      const comparison=row.comparison||{};
+      const amountOk=!!comparison.amount;
+      const time=comparison.time_minutes==null?'·':comparison.time_minutes+'m';
+      const name=(row.channel==='ONLINE') ? `<span class="${comparison.name>=90?'match-ok':''}">Name ${comparison.name>=90?'✓':'·'}</span>` : '';
+      const phone=row.phone ? `<span class="${comparison.phone?'match-ok':''}">Number ${comparison.phone?'✓':'·'}</span>` : '';
+      const action=row.can_manual ? form(row.payment_id,'Administrator verified the incoming M-PESA receipt after the live-message auto-approval rules did not complete.') : row.result==='VALID' ? '<span class="muted">Released to accounting</span>' : '<span class="muted">Live-message monitoring</span>';
+      const receipt=r ? `<strong>${esc(r.name)}</strong><small>${esc(r.phone||'Payer number not visible')}</small><div class="payment-side-meta"><b>${money(r.amount)}</b><span>${esc(fmt(r.time))}</span></div><code class="receipt-code">${esc(r.code)}</code>` : '<span class="muted">Waiting for M-PESA receipt</span><small>The listener has not produced a usable receipt for this payment yet.</small>';
+      const result=row.result==='VALID' ? '<span class="admin-badge gateway-ok">VALID</span><small>Auto-confirmed</small>' : row.result==='CHECK' ? '<span class="admin-badge gateway-warn">CHECK</span><small>Receipt found, identity/time needs review</small>' : '<span class="admin-badge gateway-warn">WAITING</span><small>No usable receipt yet</small>';
+      return `<tr><td class="payment-side expected-side"><span class="payment-source-tag">${esc(row.channel)}</span><strong>${esc(row.name)}</strong><small>${esc(row.phone||'Phone not captured')} · ${esc(row.reference)}</small><div class="payment-side-meta"><b>${money(row.amount)}</b><span>${esc(fmt(row.expected_time))}</span></div></td><td class="payment-side receipt-side">${receipt}</td><td class="payment-result-cell">${result}${r?`<div class="match-breakdown">${name}${phone}<span class="${amountOk?'match-ok':''}">Amount ${amountOk?'✓':'·'}</span><span class="${comparison.time_minutes!=null&&comparison.time_minutes<=120?'match-ok':''}">Time ${esc(time)}</span></div>`:''}</td><td style="white-space:normal;min-width:180px">${action}</td></tr>`;
+    }).join('');
+    document.querySelector('.payment-compare-table tbody').innerHTML=rows||'<tr><td colspan="4" class="empty-payment-state">No payment records match this filter.</td></tr>';
+    document.getElementById('paymentsAutoStatus').textContent='Server checked '+new Date().toLocaleTimeString('en-KE',{hour12:false})+' · received receipts are reconciled automatically.';
+  }
+
+  async function refresh(){
+    try{
+      const params=new URLSearchParams({partial:'1'});
+      const source=document.querySelector('select[name="source"]')?.value||'';
+      const status=document.querySelector('select[name="status"]')?.value||'';
+      if(source)params.set('source',source); if(status)params.set('status',status);
+      const r=await fetch('/control/payments?'+params.toString(),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+      if(!r.ok) throw new Error('monitor');
+      render(await r.json());
+    }catch(e){
+      const el=document.getElementById('paymentsAutoStatus'); if(el)el.textContent='Payment monitor temporarily unavailable; retrying automatically.';
+    }
+  }
+  refresh();
+  setInterval(refresh,2500);
+})();
+</script>
+{% endblock %}
