@@ -298,6 +298,21 @@ class Customer(db.Model):
 
 
 
+class ServiceReview(db.Model):
+    """Real customer feedback; public display is restricted to approved records."""
+    __tablename__ = "service_reviews"
+    id = db.Column(db.String(36), primary_key=True, default=uid)
+    business_id = db.Column(db.String(36), db.ForeignKey("businesses.id"), nullable=False, index=True)
+    reviewer_name = db.Column(db.String(120), nullable=False, default="Customer")
+    review_text = db.Column(db.Text, nullable=False)
+    stars = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="PENDING", index=True)
+    source = db.Column(db.String(30), nullable=False, default="CUSTOMER")
+    is_verified = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False, index=True)
+    updated_at = db.Column(db.DateTime(timezone=True), default=now, onupdate=now, nullable=False)
+
+
 class Sale(db.Model):
     __tablename__ = "sales"
     id = db.Column(db.String(36), primary_key=True, default=uid)

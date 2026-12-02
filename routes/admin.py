@@ -13,13 +13,13 @@ from functools import wraps, lru_cache
 import requests
 from flask import Blueprint, flash, redirect, render_template, request, url_for, Response, current_app, session, send_file, jsonify, after_this_request
 from flask_login import current_user, login_required
-from sqlalchemy import or_, tuple_, case
+from sqlalchemy import or_, tuple_
 from extensions import db
 from services.branding import brand_display_name, brand_display_copy
 from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryTransaction, User,
                     AuditLog, Sale, SaleItem, Store, Business, Category, SystemError,
                     Expense, Role, SystemSetting, Permission, Customer, ProductAlias, ProductImage,
-                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, now)
+                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, ServiceReview, now)
 from services.audit import audit
 from services.backup_restore import export_database_json, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
 from services.search import forgiving_rank
@@ -359,8 +359,7 @@ def products():
 @admin_required("products.edit")
 def storefront_order():
     """Preview the live online catalogue and save its per-mart drag/drop order."""
-    stores = (Store.query.filter_by(business_id=current_user.business_id, is_active=True)
-              .order_by(case((Store.code == "MAIN", 0), (Store.code == "KIMBO", 1), else_=2), Store.name).all())
+    stores = Store.query.filter_by(business_id=current_user.business_id, is_active=True).order_by(Store.name).all()
     store_id = (request.form.get("store_id") if request.method == "POST" else request.args.get("store_id")) or ""
     store = next((item for item in stores if item.id == store_id), None) or (stores[0] if stores else None)
     if not store:
@@ -369,13 +368,14 @@ def storefront_order():
 
     from routes.shop import (_storefront_catalogue_order, _has_custom_storefront_order,
                              _attach_saved_product_images, _interleave_catalogue)
-    # Include drafts, inactive products and unpriced records so the owner can edit them.
-    base_query = StoreProduct.query.join(Product).filter(StoreProduct.store_id == store.id)
+    base_query = (StoreProduct.query.join(Product)
+                  .filter(StoreProduct.store_id == store.id, StoreProduct.is_available.is_(True),
+                          StoreProduct.available_online.is_(True), Product.status == "ACTIVE"))
 
     if request.method == "POST":
         try:
             submitted = json.loads(request.form.get("ordered_ids", "[]"))
-            if not isinstance(submitted, list) or len(submitted) > 6000 or any(not isinstance(value, str) for value in submitted):
+            if not isinstance(submitted, list) or len(submitted) > 2000 or any(not isinstance(value, str) for value in submitted):
                 raise ValueError
         except (ValueError, TypeError, json.JSONDecodeError):
             flash("The new catalogue order could not be read. Please arrange the cards again.", "error")
@@ -452,15 +452,10 @@ def storefront_order():
                         if not image_path.is_file():
                             raise ValueError(f"The selected photo for {product.name} is no longer available.")
                         _set_product_image(product, photo_url, source_type="ADMIN_GALLERY")
-                    # Online selling requires an active product, positive price and
-                    # counted stock above reservations. Leave POS availability untouched.
-                    product_is_active = str(product.status or "").upper() == "ACTIVE"
-                    can_sell_online = (product_is_active and new_price > 0
-                                       and new_stock > Decimal(str(row.reserved_quantity or 0)))
-                    # Keep the general active flag separate from the online channel:
-                    # this edit must not silently switch off an otherwise enabled POS item.
-                    row.is_available = bool(product_is_active)
-                    row.available_online = bool(can_sell_online)
+                    if product.status == "ACTIVE":
+                        row.is_available = True
+                        row.available_online = True
+                        row.available_pos = True
                     has_change = (new_price != old_price or new_min != old_min or new_max != old_max
                                   or new_stock != old_stock or bool((upload and upload.filename) or photo_url))
                     edited += int(has_change)
@@ -477,7 +472,7 @@ def storefront_order():
         flash(message, "success")
         return redirect(url_for("admin.storefront_order", store_id=store.id))
 
-    rows = _storefront_catalogue_order(base_query, store=store).limit(6000).all()
+    rows = _storefront_catalogue_order(base_query, store=store).limit(2000).all()
     # Resolve the same saved gallery images and feeder image overrides used by the
     # public catalogue even when a custom order already exists. The visual editor's
     # photo-first automation must not classify a product as imageless merely because
@@ -2488,19 +2483,12 @@ def settings():
     control2_approval_setting=SystemSetting.query.filter_by(business_id=business_id,key="control2_can_approve_payments").first()
     advertising_phone_setting=SystemSetting.query.filter_by(business_id=business_id,key="advertising_contact_phone").first()
     advertising_email_setting=SystemSetting.query.filter_by(business_id=business_id,key="advertising_contact_email").first()
-    social_settings = {name: SystemSetting.query.filter_by(business_id=business_id, key="social_" + name).first() for name in ("facebook", "instagram", "tiktok", "whatsapp")}
-    gateway_setting = SystemSetting.query.filter_by(business_id=business_id,key="storefront_gateway_links").first()
-    default_gateway_text = "\n".join([
-        "Denmart Property | Homes, rentals & land | https://trorinovationstech.co.ke/ | P",
-        "Denmart Schools | Schools & institutions | https://kenyanschools.co.ke/ | S",
-        "Denmart Travels | Travel, tickets & events | https://travel.trorinovationstech.co.ke/ | T",
-        "Denmart Furniture | Furniture enquiries | mailto:tororinnovations@gmail.com?subject=Denmart%20Furniture%20enquiry | F",
-        "Cakes & Bakery | Sell cakes and baked goods | mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart | B",
-        "Sell with us | Become a Denmart partner | mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart | +",
-    ])
-    announcement_display = (brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting and announcement_setting.value else f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE")
-    if announcement_display.strip().upper() == "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE":
-        announcement_display = f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE"
+    visitor_count_setting=SystemSetting.query.filter_by(business_id=business_id,key="storefront_visitor_count_manual").first()
+    external_rating_count_setting=SystemSetting.query.filter_by(business_id=business_id,key="service_rating_external_count").first()
+    external_rating_average_setting=SystemSetting.query.filter_by(business_id=business_id,key="service_rating_external_average").first()
+    portal_schools_setting=SystemSetting.query.filter_by(business_id=business_id,key="portal_schools_url").first()
+    portal_travel_setting=SystemSetting.query.filter_by(business_id=business_id,key="portal_travel_url").first()
+    portal_property_setting=SystemSetting.query.filter_by(business_id=business_id,key="portal_property_url").first()
     if request.method=="POST":
         name=(request.form.get("business_name") or "").strip()[:200]
         brand_name=(request.form.get("brand_name") or "").strip()[:100]
@@ -2510,22 +2498,39 @@ def settings():
         sidebar_ad_link=(request.form.get("sidebar_ad_link") or "").strip()[:300]
         advertising_phone=(request.form.get("advertising_contact_phone") or "").strip()[:40]
         advertising_email=(request.form.get("advertising_contact_email") or "").strip()[:160]
-        social_values = {name: (request.form.get("social_" + name) or "").strip()[:300] for name in social_settings}
-        gateway_lines = (request.form.get("gateway_links") or "").splitlines()
-        gateway_rows = []
-        for line in gateway_lines:
-            bits = [part.strip() for part in line.split("|", 3)]
-            if len(bits) != 4 or not all(bits[:3]):
-                continue
-            gate_name, gate_description, gate_url, gate_symbol = bits
-            if not gate_url.startswith(("https://", "http://", "mailto:")):
-                continue
-            gateway_rows.append({"name":gate_name[:60],"description":gate_description[:90],"url":gate_url[:300],"symbol":(gate_symbol[:2] or gate_name[:1]).upper()})
-        gateway_rows = gateway_rows[:12]
-        for name, value in social_values.items():
-            if value and not value.startswith(("https://", "http://")):
-                flash(f"Enter a full HTTPS link for {name.title()}.", "error")
+        visitor_count_raw=(request.form.get("storefront_visitor_count_manual") or "").strip()
+        external_rating_count_raw=(request.form.get("service_rating_external_count") or "").strip()
+        external_rating_average_raw=(request.form.get("service_rating_external_average") or "").strip()
+        portal_schools_url=(request.form.get("portal_schools_url") or "").strip()[:300]
+        portal_travel_url=(request.form.get("portal_travel_url") or "").strip()[:300]
+        portal_property_url=(request.form.get("portal_property_url") or "").strip()[:300]
+        try:
+            visitor_count_value = int(visitor_count_raw) if visitor_count_raw else None
+            external_rating_count_value = int(external_rating_count_raw) if external_rating_count_raw else None
+            external_rating_average_value = Decimal(external_rating_average_raw) if external_rating_average_raw else None
+            if visitor_count_value is not None and not (0 <= visitor_count_value <= 999999999999):
+                raise ValueError
+            if external_rating_count_value is not None and not (0 <= external_rating_count_value <= 999999999):
+                raise ValueError
+            if external_rating_average_value is not None and not (Decimal("1") <= external_rating_average_value <= Decimal("5")):
+                raise ValueError
+            if (external_rating_count_value or 0) > 0 and external_rating_average_value is None:
+                flash("Enter the average score as well as the external rating count, or leave both blank.", "error")
                 return redirect(url_for("admin.settings"))
+            if external_rating_count_value in (None, 0) and external_rating_average_value is not None:
+                flash("Enter a rating count before entering an external average score.", "error")
+                return redirect(url_for("admin.settings"))
+        except (ValueError, InvalidOperation):
+            flash("Check the visitor and rating numbers. Ratings must be between 1 and 5.", "error")
+            return redirect(url_for("admin.settings"))
+        # Only secure HTTPS destinations are accepted for cross-service links.
+        def clean_portal_url(value):
+            if not value:
+                return ""
+            return value if value.startswith("https://") and " " not in value else ""
+        portal_schools_url=clean_portal_url(portal_schools_url)
+        portal_travel_url=clean_portal_url(portal_travel_url)
+        portal_property_url=clean_portal_url(portal_property_url)
         if advertising_email and ("@" not in advertising_email or " " in advertising_email):
             flash("Enter a valid advertising contact email address.", "error")
             return redirect(url_for("admin.settings"))
@@ -2535,7 +2540,7 @@ def settings():
         footer=(request.form.get("footer_text") or "").strip()[:500]
         if name: business.name=name
         brand_setting=brand_setting or SystemSetting(business_id=business_id,key="brand_name")
-        brand_setting.value=brand_name or "Denmart Supermarket"
+        brand_setting.value=brand_name or "Denmart"
         announcement_setting=announcement_setting or SystemSetting(business_id=business_id,key="storefront_announcement")
         announcement_setting.value=announcement
         sidebar_ad_title_setting=sidebar_ad_title_setting or SystemSetting(business_id=business_id,key="storefront_sidebar_ad_title")
@@ -2550,13 +2555,18 @@ def settings():
         advertising_phone_setting.value=advertising_phone
         advertising_email_setting=advertising_email_setting or SystemSetting(business_id=business_id,key="advertising_contact_email")
         advertising_email_setting.value=advertising_email
-        for name, value in social_values.items():
-            row = social_settings[name] or SystemSetting(business_id=business_id, key="social_" + name)
-            row.value = value
-            db.session.add(row)
-        gateway_setting = gateway_setting or SystemSetting(business_id=business_id,key="storefront_gateway_links")
-        gateway_setting.value = json.dumps(gateway_rows, ensure_ascii=False)
-        db.session.add(gateway_setting)
+        visitor_count_setting=visitor_count_setting or SystemSetting(business_id=business_id,key="storefront_visitor_count_manual")
+        visitor_count_setting.value=str(visitor_count_value) if visitor_count_value is not None else ""
+        external_rating_count_setting=external_rating_count_setting or SystemSetting(business_id=business_id,key="service_rating_external_count")
+        external_rating_count_setting.value=str(external_rating_count_value) if external_rating_count_value is not None else ""
+        external_rating_average_setting=external_rating_average_setting or SystemSetting(business_id=business_id,key="service_rating_external_average")
+        external_rating_average_setting.value=str(external_rating_average_value) if external_rating_average_value is not None else ""
+        portal_schools_setting=portal_schools_setting or SystemSetting(business_id=business_id,key="portal_schools_url")
+        portal_schools_setting.value=portal_schools_url
+        portal_travel_setting=portal_travel_setting or SystemSetting(business_id=business_id,key="portal_travel_url")
+        portal_travel_setting.value=portal_travel_url
+        portal_property_setting=portal_property_setting or SystemSetting(business_id=business_id,key="portal_property_url")
+        portal_property_setting.value=portal_property_url
         footer_setting=footer_setting or SystemSetting(business_id=business_id,key="footer_text")
         footer_setting.value=footer
         try: lp=max(0,int(request.form.get("loyalty_points_per_100","1") or "1"))
@@ -2573,16 +2583,100 @@ def settings():
         flash("Settings saved.","success")
     return render_template("admin/settings.html",business=business,footer_text=brand_display_copy(footer_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if footer_setting else "",
                            brand_name=brand_display_name(brand_setting.value if brand_setting else ""),
-                           storefront_announcement=announcement_display,
+                           storefront_announcement=(brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting else ""),
                            sidebar_ad_title=brand_display_copy(sidebar_ad_title_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_title_setting else "",
                            sidebar_ad_body=brand_display_copy(sidebar_ad_body_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_body_setting else "",
                            sidebar_ad_link=sidebar_ad_link_setting.value if sidebar_ad_link_setting else "",
                            control2_can_approve_payments=(control2_approval_setting.value if control2_approval_setting else "0") == "1",
                            advertising_contact_phone=advertising_phone_setting.value if advertising_phone_setting else "",
                            advertising_contact_email=advertising_email_setting.value if advertising_email_setting else "",
-                           social_links={name: (row.value if row else "") for name, row in social_settings.items()},
-                           gateway_links_text=("\n".join(" | ".join([g.get("name",""),g.get("description",""),g.get("url",""),g.get("symbol","")]) for g in (json.loads(gateway_setting.value or "[]") if gateway_setting and gateway_setting.value else [])) if gateway_setting else default_gateway_text),
+                           storefront_visitor_count_manual=visitor_count_setting.value if visitor_count_setting else "",
+                           service_rating_external_count=external_rating_count_setting.value if external_rating_count_setting else "",
+                           service_rating_external_average=external_rating_average_setting.value if external_rating_average_setting else "",
+                           portal_schools_url=portal_schools_setting.value if portal_schools_setting else "https://kenyanschools.co.ke",
+                           portal_travel_url=portal_travel_setting.value if portal_travel_setting else "",
+                           portal_property_url=portal_property_setting.value if portal_property_setting else "",
                            loyalty_points_per_100=loyalty_setting.value if loyalty_setting else "1")
+
+@bp.route(f"{ADMIN_BASE}/reviews", methods=["GET", "POST"])
+@admin_required()
+def reviews():
+    business_id = current_user.business_id
+    if request.method == "POST":
+        reviewer_name = (request.form.get("reviewer_name") or "Customer").strip()[:120] or "Customer"
+        review_text = (request.form.get("review_text") or "").strip()[:1500]
+        try:
+            stars = int(request.form.get("stars", "5"))
+        except (TypeError, ValueError):
+            stars = 0
+        requested_status = (request.form.get("status") or "PENDING").upper()
+        requested_status = requested_status if requested_status in {"PENDING", "APPROVED"} else "PENDING"
+        confirmed = request.form.get("confirm_genuine") == "1"
+        if not (10 <= len(review_text) <= 1500) or stars not in range(1, 6):
+            flash("Enter a genuine customer review (10–1,500 characters) and a rating from 1 to 5.", "error")
+        elif requested_status == "APPROVED" and not confirmed:
+            flash("Confirm that this is real customer feedback and that the customer agreed to publication before approving it.", "error")
+        else:
+            row = ServiceReview(business_id=business_id, reviewer_name=reviewer_name, review_text=review_text,
+                                stars=stars, status=requested_status, source="ADMIN_ENTERED", is_verified=confirmed)
+            db.session.add(row)
+            db.session.commit()
+            audit("SERVICE_REVIEW_CREATED", "ServiceReview", row.id, new_values={"stars": stars, "status": requested_status})
+            flash("Customer feedback saved.", "success")
+            return redirect(url_for("admin.reviews"))
+    rows = ServiceReview.query.filter_by(business_id=business_id).order_by(ServiceReview.created_at.desc()).limit(250).all()
+    approved_count = ServiceReview.query.filter_by(business_id=business_id, status="APPROVED").count()
+    pending_count = ServiceReview.query.filter_by(business_id=business_id, status="PENDING").count()
+    average = db.session.query(db.func.avg(ServiceReview.stars)).filter(ServiceReview.business_id == business_id, ServiceReview.status == "APPROVED").scalar()
+    return render_template("admin/reviews.html", reviews=rows, approved_count=approved_count,
+                           pending_count=pending_count, average_rating=float(average) if average is not None else None)
+
+
+@bp.route(f"{ADMIN_BASE}/reviews/<review_id>", methods=["GET", "POST"])
+@admin_required()
+def review_edit(review_id):
+    review = ServiceReview.query.filter_by(id=review_id, business_id=current_user.business_id).first_or_404()
+    if request.method == "POST":
+        reviewer_name = (request.form.get("reviewer_name") or "Customer").strip()[:120] or "Customer"
+        review_text = (request.form.get("review_text") or "").strip()[:1500]
+        try:
+            stars = int(request.form.get("stars", "0"))
+        except (TypeError, ValueError):
+            stars = 0
+        status = (request.form.get("status") or "PENDING").upper()
+        if status not in {"PENDING", "APPROVED", "REJECTED"}:
+            status = "PENDING"
+        confirmed = request.form.get("confirm_genuine") == "1"
+        if not (10 <= len(review_text) <= 1500) or stars not in range(1, 6):
+            flash("Check the review text and choose a rating from 1 to 5.", "error")
+        elif status == "APPROVED" and not confirmed:
+            flash("Confirm that this is genuine customer feedback and the customer agreed to publication.", "error")
+        else:
+            old = {"stars": review.stars, "status": review.status, "reviewer_name": review.reviewer_name}
+            review.reviewer_name = reviewer_name
+            review.review_text = review_text
+            review.stars = stars
+            review.status = status
+            review.is_verified = bool(confirmed and status == "APPROVED")
+            review.updated_at = now()
+            db.session.commit()
+            audit("SERVICE_REVIEW_UPDATED", "ServiceReview", review.id, old_values=old,
+                  new_values={"stars": stars, "status": status, "reviewer_name": reviewer_name})
+            flash("Customer feedback updated.", "success")
+            return redirect(url_for("admin.reviews"))
+    return render_template("admin/review_edit.html", review=review)
+
+
+@bp.post(f"{ADMIN_BASE}/reviews/<review_id>/delete")
+@admin_required()
+def review_delete(review_id):
+    review = ServiceReview.query.filter_by(id=review_id, business_id=current_user.business_id).first_or_404()
+    review_id_value = review.id
+    db.session.delete(review)
+    db.session.commit()
+    audit("SERVICE_REVIEW_DELETED", "ServiceReview", review_id_value)
+    flash("Feedback record deleted.", "success")
+    return redirect(url_for("admin.reviews"))
 
 def _reports_payload(days):
     """Return correctly aggregated, gap-filled report data for charts and tables."""

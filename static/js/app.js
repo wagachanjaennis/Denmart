@@ -1,14 +1,14 @@
 (function(){
   const KEY='denmart-cart-v14';
   let liveCart=null, cartWriteVersion=0;
-  const read=()=>{let items=[];if(Array.isArray(liveCart))items=liveCart.map(x=>({...x}));else{try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}}return Array.isArray(items)?items.filter(x=>Number(x?.price)>0&&Number(x?.qty)>0):[]};
+  const read=()=>{if(Array.isArray(liveCart))return liveCart.map(x=>({...x}));try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
   const save=c=>{const snapshot=(c||[]).map(x=>({...x}));liveCart=snapshot;cartWriteVersion++;let localSaved=false;try{localStorage.setItem(KEY,JSON.stringify(snapshot));localSaved=true}catch(_e){}let persistPromise=window.DenmartOffline?.set(KEY,snapshot);Promise.resolve(persistPromise).then(ok=>{if(!ok&&!localSaved)window.DenmartOffline?.showNotice('The basket could not be confirmed in device storage. Keep this page open and reconnect before leaving.','warning',9000)}).catch(()=>{if(!localSaved)window.DenmartOffline?.showNotice('The basket could not be confirmed in device storage. Keep this page open and reconnect before leaving.','warning',9000)});};
   async function hydrateCart(){const started=cartWriteVersion;try{const cached=await window.DenmartOffline?.get(KEY);if(cartWriteVersion!==started){await window.DenmartOffline?.set(KEY,read());return;}if(Array.isArray(cached)){liveCart=cached.map(x=>({...x}));try{localStorage.setItem(KEY,JSON.stringify(liveCart))}catch(_e){}}else{liveCart=read();await window.DenmartOffline?.set(KEY,liveCart);}}catch(_e){}updateCounts();renderCartPage();}
   const publicCatalogueKey=(storeId='',storeCode='')=>`public:catalogue:${storeId||storeCode||'default'}`;
   async function cacheRenderedProducts(){if(!window.DenmartOffline)return;try{const form=document.querySelector('.site-search');const key=publicCatalogueKey(form?.dataset.storeId||'',form?.dataset.storeCode||'');const items=[...document.querySelectorAll('.product-card[data-product-id]')].map(card=>({id:card.dataset.productId,name:card.dataset.productName||'',price:Number(card.dataset.productPrice||0),slug:card.dataset.productSlug||'',brand:card.dataset.productBrand||'',category:card.dataset.productCategory||'',image_url:card.dataset.productImage||'',in_stock:card.dataset.productInStock!=='false'}));if(items.length)await window.DenmartOffline.mergeCatalogue(items,key,12000);}catch(_e){}}
   const money=n=>'KES '+Number(n||0).toFixed(2);
   const escapeHtml=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-  window.addToCart=function(id,name,price){const unitPrice=Number(price);if(!Number.isFinite(unitPrice)||unitPrice<=0){toast('This product cannot be added until its price is confirmed.');return;}const c=read();const i=c.find(x=>x.id===id);if(i)i.qty+=1;else c.push({id,name,price:unitPrice,qty:1});save(c);updateCounts();toast(name+' added');};
+  window.addToCart=function(id,name,price){const c=read();const i=c.find(x=>x.id===id);if(i)i.qty+=1;else c.push({id,name,price:Number(price),qty:1});save(c);updateCounts();toast(name+' added');};
   window.updateCounts=function(){document.querySelectorAll('[data-cart-count]').forEach(e=>e.textContent=read().reduce((s,x)=>s+x.qty,0));};
   window.toast=function(msg){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg;t.classList.add('show');clearTimeout(window._toast);window._toast=setTimeout(()=>t.classList.remove('show'),1800)};
   window.renderCartPage=function(){const wrap=document.getElementById('cartPage');if(!wrap)return;const c=read();let total=0;if(!c.length){wrap.innerHTML='<div class="empty-shop"><strong>Your basket is empty.</strong><a href="/shop">Find something to buy →</a></div>';const totalEl=document.getElementById('cartGrandTotal');if(totalEl)totalEl.textContent='0.00';return;}wrap.innerHTML=c.map((x,i)=>{const line=x.price*x.qty;total+=line;return `<article class="cart-row"><div class="cart-row-img"></div><div class="cart-row-main"><strong>${escapeHtml(x.name)}</strong><span>${money(x.price)}</span></div><div class="cart-qty"><button onclick="cartQty(${i},-1)">−</button><b>${x.qty}</b><button onclick="cartQty(${i},1)">+</button></div><strong>${money(line)}</strong><button class="remove" onclick="cartRemove(${i})">×</button></article>`}).join('');const totalEl=document.getElementById('cartGrandTotal');if(totalEl)totalEl.textContent=total.toFixed(2);};
@@ -16,21 +16,15 @@
   window.cartRemove=function(i){const c=read();c.splice(i,1);save(c);renderCartPage();updateCounts();};
   const reportClientError=(message,source='',line=0,column=0,code='CLIENT_ERROR')=>{try{const body=JSON.stringify({message:String(message||'Browser error').slice(0,900),source:String(source||'').slice(0,280),line,column,code});const url='/api/client-errors';if(navigator.sendBeacon)navigator.sendBeacon(url,new Blob([body],{type:'application/json'}));else fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});}catch(_e){}};
   window.addEventListener('error',event=>reportClientError(event.message,event.filename,event.lineno,event.colno,'WINDOW_ERROR'));
-  window.addEventListener('unhandledrejection',event=>{const reason=event.reason;const detail=reason?.message||String(reason||'Unhandled promise rejection');const stack=reason?.stack||reason?.sourceURL||'';reportClientError(detail,stack,reason?.lineNumber||0,reason?.columnNumber||0,'UNHANDLED_REJECTION');});
-  const displayMode=window.matchMedia?.('(display-mode: standalone)');
-  const isStandalone=()=>!!displayMode?.matches||window.navigator.standalone===true; const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
+  window.addEventListener('unhandledrejection',event=>reportClientError(event.reason?.message||String(event.reason||'Unhandled promise rejection'),'','','','UNHANDLED_REJECTION'));
+  const isStandalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true; const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
   const installPrompt=document.getElementById('pwaInstallPrompt'),installButton=document.getElementById('pwaInstallButton'),installLink=document.getElementById('pwaInstallLink'),installDismiss=document.getElementById('pwaInstallDismiss'); let deferredInstallPrompt=null;
-  const hideInstallUi=()=>{if(installPrompt)installPrompt.hidden=true;if(installLink)installLink.hidden=true};
-  const syncInstallUi=()=>{if(isStandalone()){document.documentElement.classList.add('pwa-standalone');document.body.classList.add('pwa-standalone');hideInstallUi();return;}if(deferredInstallPrompt){if(installPrompt)installPrompt.hidden=false;if(installLink)installLink.hidden=false;}};
-  syncInstallUi();displayMode?.addEventListener?.('change',syncInstallUi);
-  // Both Denmart branches run daily from 06:00 until 01:00 the following morning.
-  // Use Nairobi time so the status matches local trading hours on every device.
-  const updateBranchHours=()=>{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':');const minutes=(Number(parts[0])||0)*60+(Number(parts[1])||0);const open=minutes>=360||minutes<60;document.querySelectorAll('[data-branch-open-status]').forEach(el=>{el.textContent=open?'Open now · closes at 1:00 a.m.':'Closed now · opens at 6:00 a.m.';el.classList.toggle('is-open',open);el.classList.toggle('is-closed',!open);});};
-  try{updateBranchHours();window.setInterval(updateBranchHours,60000);}catch(_e){document.querySelectorAll('[data-branch-open-status]').forEach(el=>el.textContent='Open daily · 6:00 a.m. – 1:00 a.m.');}
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;syncInstallUi()}); window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;hideInstallUi();toast('Denmart Supermarket was installed')});
+  const hideInstallUi=()=>{if(installPrompt)installPrompt.hidden=true;if(installLink)installLink.hidden=true}; const showInstallUi=()=>{if(!isStandalone()){if(installPrompt)installPrompt.hidden=false;if(installLink)installLink.hidden=false}};
+  if(isStandalone()){document.documentElement.classList.add('pwa-standalone');document.body.classList.add('pwa-standalone');}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;showInstallUi()}); window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;hideInstallUi();toast('Denmart was installed as an app')});
   const startInstall=async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice.catch(()=>({outcome:'dismissed'}));if(choice.outcome==='accepted')hideInstallUi();deferredInstallPrompt=null;return;}if(isIos&&!isStandalone()){toast('On iPhone/iPad: tap Share, then Add to Home Screen');return;}toast('Use your browser menu and choose Install app or Add to Home Screen.')};
   installButton?.addEventListener('click',startInstall);installLink?.addEventListener('click',startInstall);installDismiss?.addEventListener('click',()=>{if(installPrompt)installPrompt.hidden=true;sessionStorage.setItem('denmart-install-dismissed','1')});
-  if(isIos&&!isStandalone()&&installPrompt&&!sessionStorage.getItem('denmart-install-dismissed'))setTimeout(()=>{if(!isStandalone()){installPrompt.hidden=false;if(installButton)installButton.textContent='How to install'}},4500);
+  if(isIos&&!isStandalone()&&installPrompt&&!sessionStorage.getItem('denmart-install-dismissed'))setTimeout(()=>{installPrompt.hidden=false;installButton.textContent='How to install'},4500);
   // Leave vertical movement to the browser so normal page swiping works in installed mode too.
   // overscroll-behavior-y on the document prevents unwanted pull-to-refresh without cancelling touchmove.
   if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(reg=>reg.update?.().catch(()=>{})).catch(()=>{});
@@ -76,9 +70,8 @@
     if(!input||!dropdown)return;
     let timer=null, requestId=0, controller=null;
     const isShopForm=form.id==='shopLiveSearch';
-    const isHomeForm=form.id==='homeLiveSearch';
-    const grid=isShopForm?document.getElementById('liveShopGrid'):(isHomeForm?document.getElementById('homeProductGrid'):null);
-    const feedback=isShopForm?document.getElementById('liveSearchFeedback'):(isHomeForm?document.getElementById('homeSearchFeedback'):null);
+    const grid=isShopForm?document.getElementById('liveShopGrid'):null;
+    const feedback=isShopForm?document.getElementById('liveSearchFeedback'):null;
     const originalGrid=grid?grid.innerHTML:'';
     const storeId=form.dataset.storeId||'';
     const storeCode=form.dataset.storeCode||'';
@@ -87,73 +80,34 @@
     const productUrl=item=>'/product/'+encodeURIComponent(item.slug||'')+(storeCode?'?store='+encodeURIComponent(storeCode):'');
     const renderSuggestions=items=>{
       dropdown.innerHTML='';
-      dropdown.classList.add('live-search-results');
       if(!items.length){const empty=document.createElement('div');empty.className='live-search-empty';empty.textContent='No matching products. Try another name, brand or barcode.';dropdown.appendChild(empty);dropdown.hidden=false;return;}
       items.slice(0,9).forEach(item=>{
-        const price=Number(item.price||0), canAdd=Number.isFinite(price)&&price>0&&item.in_stock===true;
         const option=document.createElement('button');option.type='button';option.className='live-search-option';option.setAttribute('role','option');
-        const media=document.createElement('span');media.className='live-search-option-image';
-        if(item.image_url){const image=document.createElement('img');image.src=item.image_url;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>media.classList.add('is-empty'),{once:true});media.appendChild(image)}else media.classList.add('is-empty');
-        const copy=document.createElement('span');copy.className='live-search-option-copy';
-        const title=document.createElement('strong');title.className='live-search-option-name';title.textContent=item.name||'Product';
-        const subtitle=document.createElement('small');subtitle.className='live-search-option-brand';subtitle.textContent=item.brand||'Everyday essentials';
-        copy.append(title,subtitle);
-        const meta=document.createElement('span');meta.className='live-search-option-meta';
-        const priceText=document.createElement('strong');priceText.textContent=price>0?'KES '+searchMoney(price):'Price pending';
-        const stockText=document.createElement('small');stockText.textContent=canAdd?'Available':'Unavailable';stockText.classList.add(canAdd?'is-available':'is-unavailable');
-        meta.append(priceText,stockText);
-        option.append(media,copy,meta);
-        option.addEventListener('click',()=>{window.location.href=productUrl(item)});
-        dropdown.appendChild(option);
+        const title=document.createElement('span');title.className='live-search-option-name';title.textContent=item.name||'Product';
+        const meta=document.createElement('small');meta.textContent=(item.brand?item.brand+' · ':'')+'KES '+searchMoney(item.price);
+        option.append(title,meta);option.addEventListener('click',()=>{window.location.href=productUrl(item)});dropdown.appendChild(option);
       });
       dropdown.hidden=false;
     };
     const renderShopGrid=items=>{
       if(!grid)return;
-      grid.dataset.liveSearchActive='true';
       grid.innerHTML='';
       if(!items.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML='<strong>No matching products.</strong><span>Try another product name, brand, SKU or barcode.</span>';grid.appendChild(empty);return;}
       items.forEach(item=>{
-        const priceValue=Number(item.price||0),hasPrice=Number.isFinite(priceValue)&&priceValue>0;
-        const inStock=hasPrice&&item.in_stock===true;
-        const href=productUrl(item),article=document.createElement('article');article.className='product-card'+(item.image_url?'':' no-product-photo');
-        article.dataset.productId=String(item.id||'');article.dataset.productName=item.name||'';article.dataset.productPrice=String(hasPrice?priceValue:0);article.dataset.productSlug=item.slug||'';article.dataset.productBrand=item.brand||'';article.dataset.productCategory=item.category_id||'';article.dataset.productImage=item.image_url||'';article.dataset.productInStock=inStock?'true':'false';
-        const link=document.createElement('a');link.className='product-image product-image-clean';link.href=href;
-        const label=document.createElement('span');label.className='image-unavailable-label';label.textContent='Photo being added';
-        if(item.image_url){const image=document.createElement('img');image.loading='lazy';image.src=item.image_url;image.alt=item.name||'Product';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{image.remove();link.classList.add('image-unavailable')},{once:true});link.append(image,label)}else{link.classList.add('image-unavailable');link.appendChild(label)}
+        const article=document.createElement('article');article.className='product-card';
+        const link=document.createElement('a');link.className='product-image product-image-clean';link.href=productUrl(item);
+        if(item.image_url){const image=document.createElement('img');image.loading='lazy';image.src=item.image_url;image.alt=item.name||'Product';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{image.remove();link.classList.add('image-unavailable');const label=document.createElement('span');label.className='image-unavailable-label';label.textContent='Image unavailable';link.appendChild(label)},{once:true});link.appendChild(image)}else{link.classList.add('image-unavailable');const label=document.createElement('span');label.className='image-unavailable-label';label.textContent='Image unavailable';link.appendChild(label)}
         const info=document.createElement('div');info.className='product-info';
         const brand=document.createElement('span');brand.className='product-brand';brand.textContent=item.brand||'Everyday';
-        const title=document.createElement('a');title.className='product-title';title.href=href;title.textContent=item.name||'Product';
-        info.append(brand,title);
-        if(!inStock){const stock=document.createElement('span');stock.className='product-stock-status';stock.textContent=hasPrice?'Out of stock':'Price being verified';info.appendChild(stock)}
-        const bottom=document.createElement('div');bottom.className='product-bottom';const price=document.createElement('strong');price.textContent=hasPrice?'KES '+searchMoney(priceValue):'Price being verified';
-        const add=document.createElement('button');add.type='button';add.textContent=inStock?'Add':'Unavailable';add.disabled=!inStock;add.setAttribute('aria-label',inStock?'Add '+(item.name||'product')+' to basket':(hasPrice?'Out of stock':'Price being verified'));if(inStock)add.addEventListener('click',()=>window.addToCart(String(item.id),item.name||'Product',priceValue));
-        bottom.append(price,add);addShareMenu(bottom,item.name||'Denmart product',href);info.append(bottom);article.append(link,info);grid.appendChild(article);
+        const title=document.createElement('a');title.className='product-title';title.href=productUrl(item);title.textContent=item.name||'Product';
+        const bottom=document.createElement('div');bottom.className='product-bottom';const price=document.createElement('strong');price.textContent='KES '+searchMoney(item.price);
+        const inStock=item.in_stock!==false;const add=document.createElement('button');add.type='button';add.textContent=inStock?'Add':'Unavailable';add.disabled=!inStock;add.setAttribute('aria-label',inStock?'Add '+(item.name||'product')+' to basket':'Out of stock');if(inStock)add.addEventListener('click',()=>window.addToCart(String(item.id),item.name||'Product',Number(item.price||0)));if(!inStock){const stock=document.createElement('span');stock.className='product-stock-status';stock.textContent='Out of stock';info.append(brand,title,stock)}else info.append(brand,title);
+        bottom.append(price,add);addShareMenu(bottom,item.name||'Denmart product',productUrl(item));info.append(bottom);article.append(link,info);grid.appendChild(article);
       });
     };
     const search=async()=>{
       const q=input.value.trim();
-      if(q.length<2){
-        hide();
-        if(grid){
-          if(isShopForm&&q===''&&new URLSearchParams(location.search).has('q')){
-            const cleanUrl=new URL('/shop',location.origin);
-            if(storeCode)cleanUrl.searchParams.set('store',storeCode);
-            if(categoryId)cleanUrl.searchParams.set('category',categoryId);
-            window.location.assign(cleanUrl.toString());
-            return;
-          }
-          grid.innerHTML=originalGrid;
-          delete grid.dataset.liveSearchActive;
-          window.DenmartCatalogueReset?.();
-        }
-        if(feedback){
-          feedback.hidden=false;
-          feedback.textContent=q.length===1?'Keep typing to search by product, brand, SKU or barcode.':(isShopForm?'Showing the catalogue. Start typing to filter products instantly.':'Showing the full catalogue. Start typing to find a product.');
-          if(isHomeForm&&q==='')feedback.hidden=true;
-        }
-        return;
-      }
+      if(q.length<2){hide();if(isShopForm){if(q===''){grid.innerHTML=originalGrid;if(feedback)feedback.textContent='Showing the catalogue. Start typing to filter products instantly.'}else{grid.innerHTML='<div class="empty-state"><strong>Keep typing…</strong><span>Enter at least two characters to search the catalogue.</span></div>';if(feedback)feedback.textContent='Enter at least two characters to search.'}}return;}
       const id=++requestId;if(controller)controller.abort();controller=new AbortController();
       const params=new URLSearchParams({q});if(storeId)params.set('store_id',storeId);else if(storeCode)params.set('store',storeCode);if(categoryId)params.set('category_id',categoryId);
       try{
@@ -163,11 +117,10 @@
         const items=Array.isArray(data.items)?data.items:[];
         const catalogueKey=publicCatalogueKey(storeId,storeCode);try{await window.DenmartOffline?.mergeCatalogue(items.map(x=>({...x,price:Number(x.price||0)})),catalogueKey,12000)}catch(_e){}
         renderSuggestions(items);
-        if(grid)renderShopGrid(items);
-        if(feedback){feedback.hidden=false;feedback.textContent=items.length?`${items.length} matching products for “${q}”. Select a product to view details.`:`No matches for “${q}”. Try another name, brand or barcode.`;}
-      }catch(error){if(error.name==='AbortError')return;if(id!==requestId)return;try{const cached=await window.DenmartOffline?.searchCatalogue(q,publicCatalogueKey(storeId,storeCode),80)||[];const filtered=categoryId?cached.filter(x=>String(x.category||'')===String(categoryId)):cached;if(filtered.length){renderSuggestions(filtered);if(grid)renderShopGrid(filtered);if(feedback){feedback.hidden=false;feedback.textContent='Saved matches on this device. Confirm prices and availability when online.';}return;}}catch(_e){}hide();if(feedback){feedback.hidden=false;feedback.textContent='Search could not connect. Please try again.';}}
+        if(isShopForm){renderShopGrid(items);if(feedback)feedback.textContent=items.length?`${items.length} relevant match${items.length===1?'':'es'} for “${q}”`:`No matches for “${q}”. Try another name, brand or barcode.`;}
+      }catch(error){if(error.name==='AbortError')return;if(id!==requestId)return;try{const cached=await window.DenmartOffline?.searchCatalogue(q,publicCatalogueKey(storeId,storeCode),80)||[];const filtered=categoryId?cached.filter(x=>String(x.category||'')===String(categoryId)):cached;if(filtered.length){renderSuggestions(filtered);if(isShopForm)renderShopGrid(filtered);if(feedback)feedback.textContent='Offline results from this device’s saved catalogue. Prices and availability must be confirmed online.';return;}}catch(_e){}hide();if(feedback)feedback.textContent='Search could not connect. Opened products and your basket remain saved on this device.';}
     };
-    input.addEventListener('input',()=>{clearTimeout(timer);requestId++;if(controller)controller.abort();timer=setTimeout(search,110)});
+    input.addEventListener('input',()=>{clearTimeout(timer);requestId++;if(controller)controller.abort();timer=setTimeout(search,180)});
     input.addEventListener('focus',()=>{if(input.value.trim().length>=2){clearTimeout(timer);timer=setTimeout(search,30)}});
     document.addEventListener('click',event=>{if(!form.contains(event.target))hide()});
     input.addEventListener('keydown',event=>{if(event.key==='Escape')hide();if(event.key==='ArrowDown'){const first=dropdown.querySelector('button');if(first){event.preventDefault();first.focus()}}});
