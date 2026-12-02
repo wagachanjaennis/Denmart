@@ -3,27 +3,35 @@ import base64
 import mimetypes
 import re
 from functools import lru_cache
+from datetime import date
+import random
 import json
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote_plus
 import ipaddress
 import socket
 import requests
 
 from PIL import Image, ImageDraw, ImageFont
-from flask import Blueprint, render_template, request, session, send_file, Response, redirect, current_app, jsonify, url_for, flash
+from flask import Blueprint, render_template, request, session, send_file, Response, redirect, current_app, jsonify, url_for
 from sqlalchemy import or_, case
+from sqlalchemy.orm import contains_eager
 from extensions import db
-from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting, ServiceReview, now
+from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting
 from services.search import forgiving_rank
 from services.branding import brand_display_name
-from services.product_images import public_product_image, has_public_product_image, data_url_to_bytes, is_data_image_url, product_image_source, product_image_sources
+from services.product_images import (public_product_image, has_public_product_image, data_url_to_bytes,
+                                      is_data_image_url, product_image_source, product_image_sources,
+                                      REAL_PRODUCT_IMAGES, real_product_image_url)
 
 bp = Blueprint("shop", __name__)
 
 
 def active_stores():
-    return Store.query.filter_by(is_active=True).order_by(Store.name).all()
+    return Store.query.filter_by(is_active=True).order_by(
+        case((Store.code == "MAIN", 0), (Store.code == "TOLL", 0), (Store.code == "KIMBO", 1), else_=2),
+        Store.name,
+    ).all()
 
 
 def selected_store():
@@ -107,6 +115,7 @@ def _attach_saved_product_images(rows):
 
 def catalogue_query(store=None, q="", category="", max_rows=2000):
     query = (StoreProduct.query.join(Product)
+             .options(contains_eager(StoreProduct.product))
              .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
                      Product.status == "ACTIVE"))
     if store:
@@ -176,14 +185,9 @@ def _interleave_catalogue(rows):
             buckets[family] = []
             order.append(family)
         buckets[family].append(row)
-    # Keep the same family order across page requests and workers for 12 hours.
-    # Previously this rotated on every request, so a shopper could see abrupt
-    # catalogue reshuffles while scrolling or reopening the same page.
+    # Rotate group start so the same family is not always the first card on each page.
     if len(order) > 1:
-        import time
-        window_id = int(time.time() // (12 * 60 * 60))
-        offset = window_id % len(order)
-        order = order[offset:] + order[:offset]
+        order = order[1:] + order[:1]
     mixed = []
     while order:
         next_order = []
@@ -216,33 +220,75 @@ def _has_custom_storefront_order(store):
             .filter(StoreProduct.storefront_sort_order.isnot(None)).limit(1).first() is not None)
 
 
+@lru_cache(maxsize=1)
+def _manifest_real_photo_product_ids():
+    """Return catalogue IDs with a unique genuine photo source in the curated manifest."""
+    path = Path(current_app.root_path) / "catalogue" / "catalogue-image-manifest.json"
+    try:
+        products = json.loads(path.read_text(encoding="utf-8")).get("products", {})
+    except Exception:
+        return ()
+    owners = {}
+    for product_id, item in products.items():
+        source = str(item.get("source_url") or "").strip() if isinstance(item, dict) else ""
+        if source.startswith(("https://", "http://")):
+            owners.setdefault(source, set()).add(str(product_id))
+    return tuple(
+        str(product_id) for product_id, item in products.items()
+        if isinstance(item, dict)
+        and item.get("type") in {"photo", "pending_real_photo"}
+        and str(item.get("source_url") or "").strip().startswith(("https://", "http://"))
+        and owners.get(str(item.get("source_url")).strip()) == {str(product_id)}
+    )
+
+
 def _storefront_catalogue_order(query, store=None, q="", category=""):
-    """Use owner-arranged order when saved; otherwise preserve curated first-load order."""
+    """Put image-bearing products first while retaining owner order inside each group."""
     if q:
         return query.order_by(Product.name, Product.id)
+    gallery_image_exists = db.session.query(ProductImage.id).filter(
+        ProductImage.product_id == Product.id
+    ).exists()
+    # Include products whose images come from exact-name real-photo mappings as well
+    # as direct Product.image_url and saved ProductImage gallery records. Without this,
+    # curated products could be paged behind thousands of imageless SKUs before the
+    # Python photo-first rotation gets a chance to see them.
+    curated_photo_names = tuple(name for name in REAL_PRODUCT_IMAGES if real_product_image_url(name))
+    manifest_photo_ids = _manifest_real_photo_product_ids()
+    photo_sources_exist = or_(
+        Product.image_url.like("/static/%"), Product.image_url.like("data:image/%"),
+        Product.image_url.like("http://%"), Product.image_url.like("https://%"),
+        gallery_image_exists,
+        Product.name.in_(curated_photo_names) if curated_photo_names else False,
+        Product.id.in_(manifest_photo_ids) if manifest_photo_ids else False,
+    )
+    image_rank = case((photo_sources_exist, 0), else_=1)
     if _has_custom_storefront_order(store):
-        return query.order_by(StoreProduct.storefront_sort_order.is_(None),
+        return query.order_by(image_rank, StoreProduct.storefront_sort_order.is_(None),
                               StoreProduct.storefront_sort_order.asc(), Product.name, Product.id)
     if category:
-        return query.order_by(Product.name, Product.id)
+        return query.order_by(image_rank, Product.name, Product.id)
     ranks = _catalogue_priority_ranks()
-    # Prefer already-saved photos. If a database row is missing a direct image URL,
-    # use the rank list so build-cached bread, milk, flour, oil and household staples
-    # still lead the catalogue rather than arbitrary UUID ordering.
-    image_rank = case(
-        (Product.image_url.like("/static/%"), 0),
-        (Product.image_url.like("data:image/%"), 0),
-        (Product.image_url.like("http://%"), 1),
-        (Product.image_url.like("https://%"), 1),
-        else_=2,
-    )
     priority_rank = case(ranks, value=Product.id, else_=100000) if ranks else Product.name
     return query.order_by(image_rank, priority_rank, Product.name, Product.id)
+
+
+def _rotate_storefront_products(rows, store, page=1, category=""):
+    """Rotate photo-bearing products and no-photo products daily, without mixing the groups."""
+    if not rows:
+        return rows
+    with_photo = [row for row in rows if has_public_product_image(row.product)]
+    without_photo = [row for row in rows if not has_public_product_image(row.product)]
+    seed = f"{date.today().isoformat()}:{getattr(store, 'id', 'all')}:{page}:{category or 'all'}"
+    random.Random(seed + ":photos").shuffle(with_photo)
+    random.Random(seed + ":no-photos").shuffle(without_photo)
+    return _interleave_catalogue(with_photo) + _interleave_catalogue(without_photo)
 
 
 def catalogue_page(store=None, q="", category="", page=1, page_size=60):
     """Fetch one bounded storefront batch instead of loading the full catalogue."""
     query = (StoreProduct.query.join(Product)
+             .options(contains_eager(StoreProduct.product))
              .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
                      Product.status == "ACTIVE"))
     if store:
@@ -263,7 +309,9 @@ def catalogue_page(store=None, q="", category="", page=1, page_size=60):
     rows = _attach_saved_product_images(rows)
     from services.catalogue_feeder import apply_online_feeder_overlay
     rows = apply_online_feeder_overlay(rows, store.business_id if store else None)
-    return (rows if (not q and _has_custom_storefront_order(store)) else _interleave_catalogue(rows)), total
+    if not q:
+        return _rotate_storefront_products(rows, store, page=page, category=category), total
+    return _interleave_catalogue(rows), total
 
 
 @bp.get("/shop/api/products")
@@ -274,8 +322,9 @@ def shop_products_api():
         return jsonify(ok=True, items=[], page=1, has_more=False, total=0)
     q = request.args.get("q", "").strip()[:100]
     category = request.args.get("category", "").strip()
-    page = request.args.get("page", default=1, type=int) or 1
-    items, total = catalogue_page(store, q=q, category=category, page=page, page_size=60)
+    page = max(1, request.args.get("page", default=1, type=int) or 1)
+    page_size = max(24, min(request.args.get("page_size", default=60, type=int) or 60, 72))
+    items, total = catalogue_page(store, q=q, category=category, page=page, page_size=page_size)
     results = []
     # Resolve category names in one query; never trigger one lazy SQL query per card.
     category_ids = {str(value) for row in items for value in
@@ -295,18 +344,23 @@ def shop_products_api():
         image = public_product_image(product)
         category_name = category_names.get(str(product.subcategory_id or product.category_id or ""), "")
         price = float(row.selling_price or 0)
-        available = float(row.stock_quantity or 0) > float(row.reserved_quantity or 0)
+        available = price > 0 and float(row.stock_quantity or 0) > float(row.reserved_quantity or 0)
+        product_url = url_for("shop.product", slug=product.slug) + "?store=" + store.code
         results.append({
             "id": str(row.id), "product_id": str(product.id), "name": product.name or "Product",
             "brand": product.brand or "Everyday essentials", "barcode": str(product.barcode or ""),
             "sku": str(product.sku or ""), "unit": str(product.unit or ""),
             "pack_size": str(product.pack_size or ""), "category_id": str(product.subcategory_id or product.category_id or ""),
             "category": category_name, "slug": str(product.slug or ""),
-            "url": url_for("shop.product", slug=product.slug) + "?store=" + store.code,
-            "image": image, "price": price, "in_stock": available,
+            "url": product_url, "product_url": product_url,
+            # Keep both image field names: the home pager and live-search renderer
+            # historically consumed different aliases.
+            "image": image, "image_url": image,
+            "price": price, "in_stock": bool(available), "can_purchase": bool(available),
         })
-    return jsonify(ok=True, items=results, page=max(1, page), page_size=60,
-                   total=total, has_more=max(1, page) * 60 < total)
+    return jsonify(ok=True, items=results, page=page, page_size=page_size,
+                   total=total, has_more=page * page_size < total,
+                   loaded=len(results))
 
 
 @bp.get("/")
@@ -317,69 +371,34 @@ def home():
     # First paint is intentionally bounded for mobile/free hosting; infinite scrolling
     # continues through the current database-backed catalogue without a giant query.
     products, total_products = catalogue_page(store, page=1, page_size=60) if store else ([], 0)
-    from services.new_arrivals import build_arrival_cards
-    arrivals = build_arrival_cards(current_app.root_path, store.business_id if store else None,
-                                   store.id if store else None)
-    rating_count = 0
-    rating_average = None
-    recent_reviews = []
-    if store:
-        setting_map = {row.key: row.value for row in SystemSetting.query.filter(
-            SystemSetting.business_id == store.business_id,
-            SystemSetting.key.in_(["service_rating_external_count", "service_rating_external_average"])
-        ).all()}
-        approved_query = ServiceReview.query.filter_by(business_id=store.business_id, status="APPROVED")
-        local_count = approved_query.count()
-        local_average = db.session.query(db.func.avg(ServiceReview.stars)).filter(
-            ServiceReview.business_id == store.business_id, ServiceReview.status == "APPROVED").scalar()
-        recent_reviews = approved_query.order_by(ServiceReview.created_at.desc()).limit(8).all()
-        try:
-            external_count = max(0, int(setting_map.get("service_rating_external_count") or 0))
-            external_average = float(setting_map.get("service_rating_external_average")) if external_count else None
-        except (TypeError, ValueError):
-            external_count, external_average = 0, None
-        rating_count = local_count + external_count
-        weighted_total = (float(local_average or 0) * local_count) + ((external_average or 0) * external_count)
-        rating_average = (weighted_total / rating_count) if rating_count else None
+    branches = active_stores()
+    weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    branch_schema = []
+    for branch in branches:
+        branch_address = branch.address or "Kimbo, Juja, Kiambu County, Kenya"
+        map_query = f"Denmart Supermarket {branch.name} {branch_address} Kenya"
+        branch_label = "Toll Branch" if branch.code in {"MAIN", "TOLL"} else ("Ebenezer Centre, Kimbo" if branch.code == "KIMBO" else branch.name)
+        branch_schema.append({
+            "@type": "GroceryStore",
+            "name": f"Denmart Supermarket - {branch_label}",
+            "parentOrganization": {"@type":"Organization", "name":"Denmart Supermarket", "url":request.url_root.rstrip("/")},
+            "branchCode": branch.code,
+            "url": request.url_root.rstrip("/") + "/locations/" + branch.code,
+            "address": {"@type": "PostalAddress", "streetAddress": branch_address,
+                        "addressLocality": "Juja", "addressRegion": "Kiambu County",
+                        "addressCountry": "KE"},
+            "openingHours": ["Mo-Su 06:00-01:00"],
+            "openingHoursSpecification": {
+                "@type": "OpeningHoursSpecification", "dayOfWeek": weekdays,
+                "opens": "06:00", "closes": "01:00",
+            },
+            "hasMap": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(map_query),
+        })
     return render_template(
-        "shop/home.html",
-        stores=active_stores(),
-        store=store,
-        products=products,
-        categories=categories,
-        total_products=total_products,
-        arrivals=arrivals,
-        service_reviews=recent_reviews,
-        service_rating_count=rating_count,
-        service_rating_average=rating_average,
+        "shop/home.html", stores=branches, store=store, products=products,
+        categories=categories, total_products=total_products, branch_schema=branch_schema,
+        title="Online Supermarket in Juja, Kenya",
     )
-
-
-@bp.post("/service-feedback")
-def submit_service_feedback():
-    # Public submissions remain pending until an owner reviews authenticity and consent.
-    if (request.form.get("website") or "").strip():
-        return redirect(url_for("shop.home") + "#customer-feedback")
-    store = selected_store()
-    if not store:
-        flash("Customer feedback is temporarily unavailable.", "error")
-        return redirect(url_for("shop.home") + "#customer-feedback")
-    reviewer_name = (request.form.get("reviewer_name") or "Customer").strip()[:120] or "Customer"
-    review_text = (request.form.get("review_text") or "").strip()[:1500]
-    try:
-        stars = int(request.form.get("stars", "0"))
-    except (TypeError, ValueError):
-        stars = 0
-    if not (10 <= len(review_text) <= 1500) or stars not in range(1, 6):
-        flash("Add a short review and choose a rating from 1 to 5.", "error")
-    else:
-        row = ServiceReview(business_id=store.business_id, reviewer_name=reviewer_name,
-                            review_text=review_text, stars=stars, status="PENDING",
-                            source="CUSTOMER", is_verified=False)
-        db.session.add(row)
-        db.session.commit()
-        flash("Thank you. Your feedback has been received for review.", "success")
-    return redirect(url_for("shop.home") + "#customer-feedback")
 
 @bp.get("/shop")
 def shop():
@@ -780,7 +799,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v29-pwa-scroll-history";
+    js = r'''const CACHE_VERSION = "denmart-public-v31-catalogue-reliable-load";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -788,8 +807,9 @@ const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const AD_JSON_CACHE = `${CACHE_VERSION}-ad-json`;
 const AD_MEDIA_CACHE = `${CACHE_VERSION}-ad-media`;
 const STATIC_ASSETS = [
-  "/static/css/app.css?v=20261127-merchant-history-scroll-v2",
-  "/static/js/app.js?v=20261127-merchant-history-scroll-v2",
+  "/static/css/app.css?v=20261202-catalogue-search-stock-v5",
+  "/static/js/app.js?v=20261202-catalogue-search-stock-v5",
+  "/static/js/shop-infinite.js?v=20261202-catalogue-scroll-v5",
   "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
   "/static/css/advert-player.css?v=20261023-studio-v3",
   "/static/js/advert-player.js?v=20261023-studio-v3",

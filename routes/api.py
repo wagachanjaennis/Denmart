@@ -6,6 +6,7 @@ import hashlib
 from flask import Blueprint, current_app, jsonify, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import or_
+from sqlalchemy.orm import contains_eager
 from extensions import csrf, db
 from models import Product, ProductAlias, StoreProduct, Sale, SaleItem, InventoryTransaction, now, Store, Customer, Business, SystemSetting, GatewaySmsMessage
 from services.search import forgiving_rank
@@ -16,13 +17,22 @@ bp = Blueprint("api", __name__, url_prefix="/api")
 
 def safe_product_payload(r, include_stock=False):
     from services.catalogue_feeder import online_barcode
-    data = {"id": r.id, "product_id": r.product_id, "name": r.product.name, "brand": r.product.brand, "barcode": online_barcode(r.product),
-            "sku": r.product.sku, "price": str(r.selling_price), "image_url": public_product_image(r.product), "slug": r.product.slug, "category_id": r.product.category_id}
+    image_url = public_product_image(r.product)
     price = float(r.selling_price or 0)
-    has_available_stock = float(r.stock_quantity or 0) > float(r.reserved_quantity or 0)
-    data["in_stock"] = bool(price > 0 and has_available_stock)
+    available_quantity = max(0.0, float(r.stock_quantity or 0) - float(r.reserved_quantity or 0))
+    can_purchase = bool(price > 0 and available_quantity > 0)
+    data = {
+        "id": str(r.id), "product_id": str(r.product_id),
+        "name": r.product.name or "Product", "brand": r.product.brand or "Everyday essentials",
+        "barcode": online_barcode(r.product), "sku": r.product.sku or "",
+        "price": str(r.selling_price or 0), "image_url": image_url, "image": image_url,
+        "slug": r.product.slug or "",
+        "category_id": str(r.product.subcategory_id or r.product.category_id or ""),
+        "in_stock": can_purchase, "can_purchase": can_purchase,
+    }
     if include_stock:
-        data["stock"] = str(r.stock_quantity)
+        data["stock"] = str(r.stock_quantity or 0)
+        data["available_quantity"] = available_quantity
     return data
 
 
@@ -189,10 +199,12 @@ def product_search():
             store_id = selected.id if selected else None
     # Online browsing must show real saved catalogue rows even when stock is zero;
     # the UI marks those items out of stock and disables purchase instead of hiding them.
-    query = StoreProduct.query.join(Product).filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True), Product.status == "ACTIVE")
+    query = (StoreProduct.query.join(Product)
+             .options(contains_eager(StoreProduct.product))
+             .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True), Product.status == "ACTIVE"))
     if store_id: query = query.filter(StoreProduct.store_id == store_id)
     category_id = request.args.get("category_id", "").strip()
-    if category_id: query = query.filter(Product.category_id == category_id)
+    if category_id: query = query.filter(or_(Product.category_id == category_id, Product.subcategory_id == category_id))
     if q and len(q) >= 2:
         needle = f"%{q[:100]}%"
         alias_ids = db.session.query(ProductAlias.product_id).filter(ProductAlias.alias.ilike(needle)).limit(800)
@@ -202,7 +214,10 @@ def product_search():
         rows = narrowed.order_by(Product.name).limit(500).all()
         # Keep typo-tolerant search for unusual misspellings if SQL matching found none.
         if not rows:
-            rows = query.order_by(Product.name).limit(1200).all()
+            # The typo-tolerant fallback must see the complete current store
+            # catalogue, not just the first alphabetical slice. The Denmart
+            # catalogue is a few thousand rows; eager loading avoids N+1 queries.
+            rows = query.order_by(Product.name, Product.id).limit(10000).all()
     else:
         rows = query.order_by(Product.name).limit(300).all()
     from services.catalogue_feeder import apply_online_feeder_overlay

@@ -1,114 +1,279 @@
 (function () {
   'use strict';
+
   const grid = document.getElementById('liveShopGrid') || document.getElementById('homeProductGrid');
-  if (!grid || !('IntersectionObserver' in window)) return;
-  const form = document.getElementById('shopLiveSearch');
+  if (!grid) return;
+
+  const form = document.getElementById('shopLiveSearch') || document.getElementById('homeLiveSearch');
   const params = new URLSearchParams(location.search);
   const storeCode = (form && form.dataset.storeCode) || grid.dataset.storeCode || params.get('store') || '';
   const query = (form && form.querySelector('[name="q"]')?.value) || params.get('q') || '';
   const category = (form && form.querySelector('[name="category"]')?.value) || params.get('category') || '';
   const initialCards = [...grid.querySelectorAll('.product-card')];
-  const seen = new Set(initialCards.map((card) => String(card.dataset.productId || '')).filter(Boolean));
-  let page = initialCards.length ? (query ? Math.floor(initialCards.length / 60) : 1) : 0;
+  const seen = new Set(initialCards.map(card => String(card.dataset.productId || '')).filter(Boolean));
+  let page = initialCards.length ? 1 : 0;
   let loading = false;
   let ended = false;
   let loaded = initialCards.length;
-  const sentinel = document.getElementById('homeShopLoadMore') || document.createElement('div');
-  sentinel.id = 'shopLoadMore'; sentinel.className = 'shop-load-more'; sentinel.setAttribute('role', 'status'); sentinel.setAttribute('aria-live', 'polite');
-  sentinel.textContent = 'Scroll to keep exploring the catalogue.';
+  let observer = null;
+  let consecutiveEmptyPages = 0;
+
+  const sentinel = document.getElementById('homeShopLoadMore') || document.getElementById('shopLoadMoreButton') || document.createElement('button');
+  sentinel.id = 'shopLoadMore';
+  sentinel.className = 'shop-load-more';
+  sentinel.type = 'button';
+  sentinel.setAttribute('aria-live', 'polite');
+  sentinel.setAttribute('aria-controls', grid.id);
+  sentinel.textContent = 'Load more products';
   if (!sentinel.isConnected) grid.insertAdjacentElement('afterend', sentinel);
 
-  function makeCard(product) {
+  const money = value => {
+    const amount = Number(value);
+    return Number.isFinite(amount) && amount > 0
+      ? new Intl.NumberFormat('en-KE', { maximumFractionDigits: 2 }).format(amount)
+      : '';
+  };
+
+  function makeCard(item) {
+    const priceValue = Number(item.price);
+    const hasPrice = Number.isFinite(priceValue) && priceValue > 0;
+    const hasStock = item.in_stock === true || item.can_purchase === true;
+    const canAdd = hasPrice && hasStock;
+    const name = String(item.name || 'Product');
+    const id = String(item.id || '');
+    const imageUrl = String(item.image || item.image_url || '');
+    const href = String(item.url || item.product_url || (item.slug ? '/product/' + encodeURIComponent(item.slug) : '/shop'));
+
     const card = document.createElement('article');
-    card.className = 'product-card' + (product.image ? '' : ' no-product-photo');
-    card.dataset.productId = product.id;
-    card.dataset.productName = product.name || '';
-    card.dataset.productPrice = String(product.price || 0);
-    card.dataset.productSlug = product.slug || '';
-    card.dataset.productBrand = product.brand || '';
-    card.dataset.productCategory = product.category_id || '';
-    card.dataset.productImage = product.image || '';
-    card.dataset.productInStock = product.in_stock ? 'true' : 'false';
-    card.dataset.categoryId = product.category_id || '';
+    card.className = 'product-card' + (imageUrl ? '' : ' no-product-photo');
+    card.dataset.productId = id;
+    card.dataset.productName = name;
+    card.dataset.productPrice = String(hasPrice ? priceValue : 0);
+    card.dataset.productSlug = String(item.slug || '');
+    card.dataset.productBrand = String(item.brand || '');
+    card.dataset.productCategory = String(item.category_id || '');
+    card.dataset.productImage = imageUrl;
+    card.dataset.productInStock = canAdd ? 'true' : 'false';
+    card.dataset.categoryId = String(item.category_id || '');
 
-    const href = product.url || '/shop';
-    const imageLink = document.createElement('a'); imageLink.className = 'product-image product-image-clean'; imageLink.href = href;
-    const imageLabel = document.createElement('span'); imageLabel.className = 'image-unavailable-label'; imageLabel.textContent = 'Photo being added';
-    if (product.image) {
-      const img = document.createElement('img'); img.loading = loaded < 8 ? 'eager' : 'lazy'; img.decoding = 'async'; img.width = 720; img.height = 720; img.fetchPriority = loaded < 4 ? 'high' : 'auto'; img.src = product.image; img.alt = product.name || 'Product'; img.referrerPolicy = 'no-referrer';
-      img.addEventListener('error', () => { imageLink.classList.add('image-unavailable'); img.remove(); }, { once: true });
+    const imageLink = document.createElement('a');
+    imageLink.className = 'product-image product-image-clean';
+    imageLink.href = href;
+    const imageLabel = document.createElement('span');
+    imageLabel.className = 'image-unavailable-label';
+    imageLabel.textContent = 'Photo being added';
+    if (imageUrl) {
+      const img = document.createElement('img');
+      img.loading = loaded < 8 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      img.width = 720;
+      img.height = 720;
+      img.fetchPriority = loaded < 4 ? 'high' : 'auto';
+      img.src = imageUrl;
+      img.alt = name;
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => {
+        imageLink.classList.add('image-unavailable');
+        img.remove();
+      }, { once: true });
       imageLink.append(img, imageLabel);
-    } else imageLink.appendChild(imageLabel);
+    } else {
+      imageLink.appendChild(imageLabel);
+    }
 
-    const info = document.createElement('div'); info.className = 'product-info';
-    const brand = document.createElement('span'); brand.className = 'product-brand'; brand.textContent = product.brand || 'Household';
-    const title = document.createElement('a'); title.className = 'product-title'; title.href = href; title.textContent = product.name || 'Product';
+    const info = document.createElement('div');
+    info.className = 'product-info';
+    const brand = document.createElement('span');
+    brand.className = 'product-brand';
+    brand.textContent = item.brand || 'Household';
+    const title = document.createElement('a');
+    title.className = 'product-title';
+    title.href = href;
+    title.textContent = name;
     info.append(brand, title);
-    if (!product.in_stock) { const stock = document.createElement('span'); stock.className = 'product-stock-status'; stock.setAttribute('aria-label', 'Out of stock'); stock.textContent = 'Out of stock'; info.appendChild(stock); }
-    const bottom = document.createElement('div'); bottom.className = 'product-bottom';
-    const price = document.createElement('strong'); const n = Number(product.price || 0); price.textContent = 'KES ' + (Number.isFinite(n) ? Math.round(n).toLocaleString('en-KE') : '0');
-    const add = document.createElement('button'); add.type = 'button'; add.textContent = product.in_stock ? 'Add' : 'Unavailable'; add.disabled = !product.in_stock;
-    add.setAttribute('aria-label', product.in_stock ? 'Add to basket' : 'Out of stock');
-    if (!product.in_stock) add.title = 'Currently out of stock';
+
+    if (!canAdd) {
+      const status = document.createElement('span');
+      status.className = 'product-stock-status';
+      status.textContent = hasPrice ? 'Out of stock' : 'Price being verified';
+      status.setAttribute('aria-label', status.textContent);
+      info.appendChild(status);
+    }
+
+    const bottom = document.createElement('div');
+    bottom.className = 'product-bottom';
+    const price = document.createElement('strong');
+    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Price being verified';
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.textContent = canAdd ? 'Add' : 'Unavailable';
+    add.disabled = !canAdd;
+    add.setAttribute('aria-label', canAdd ? 'Add to basket' : (hasPrice ? 'Out of stock' : 'Price being verified'));
+    if (!canAdd) add.title = hasPrice ? 'Currently out of stock' : 'Price is being verified';
     else add.addEventListener('click', () => {
-      if (typeof window.addToCart === 'function') window.addToCart(String(product.id), String(product.name || 'Product'), Number(product.price || 0));
+      if (typeof window.addToCart === 'function') window.addToCart(id, name, priceValue);
     });
     bottom.append(price, add);
-    const share = document.createElement('details'); share.className = 'product-share-menu';
-    const summary = document.createElement('summary'); summary.textContent = 'Share ↗'; summary.setAttribute('aria-label', 'Share ' + (product.name || 'product'));
-    const options = document.createElement('div'); options.className = 'product-share-options';
+
+    const share = document.createElement('details');
+    share.className = 'product-share-menu';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Share';
+    summary.setAttribute('aria-label', 'Share ' + name);
+    const options = document.createElement('div');
+    options.className = 'product-share-options';
     const shareUrl = new URL(href, location.origin).href;
-    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy link'; copy.dataset.copyProductLink = shareUrl;
-    const makeLink = (label, destination) => { const link = document.createElement('a'); link.textContent = label; link.href = destination; link.target = '_blank'; link.rel = 'noopener'; return link; };
-    options.append(copy, makeLink('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent((product.name || 'Denmart product') + ' ' + shareUrl)),
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy link';
+    copy.dataset.copyProductLink = shareUrl;
+    const makeLink = (label, destination) => {
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = destination;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      return link;
+    };
+    options.append(
+      copy,
+      makeLink('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(name + ' ' + shareUrl)),
       makeLink('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl)),
-      makeLink('Telegram', 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(product.name || 'Denmart product')));
-    share.append(summary, options); bottom.appendChild(share);
-    info.appendChild(bottom); card.append(imageLink, info);
+      makeLink('Telegram', 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(name))
+    );
+    share.append(summary, options);
+    bottom.appendChild(share);
+    info.appendChild(bottom);
+    card.append(imageLink, info);
     return card;
   }
 
+  function stopWatching() {
+    if (observer) observer.disconnect();
+    window.removeEventListener('scroll', checkNearEnd);
+    window.removeEventListener('resize', checkNearEnd);
+  }
+
+  function checkNearEnd() {
+    if (loading || ended || grid.dataset.liveSearchActive === 'true') return;
+    const rect = sentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 900) loadMore();
+  }
+
   async function loadMore() {
-    if (loading || ended) return;
-    loading = true; sentinel.classList.add('loading'); sentinel.textContent = 'Loading more products…';
+    if (loading || ended || grid.dataset.liveSearchActive === 'true') return;
+    loading = true;
+    sentinel.classList.remove('load-error');
+    sentinel.classList.add('loading');
+    sentinel.textContent = 'Loading products…';
+    sentinel.disabled = true;
+    sentinel.setAttribute('aria-busy', 'true');
+
     try {
       const url = new URL('/shop/api/products', location.origin);
       url.searchParams.set('page', String(page + 1));
+      url.searchParams.set('page_size', '60');
       if (query) url.searchParams.set('q', query);
       if (category) url.searchParams.set('category', category);
       if (storeCode) url.searchParams.set('store', storeCode);
-      const response = await fetch(url.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('Products could not be loaded. Scroll to retry.');
-      const data = await response.json();
-      const items = Array.isArray(data.items) ? data.items : [];
-      let added = 0;
-      items.forEach((item) => {
-        const id = String(item.id || ''); if (!id || seen.has(id)) return;
-        seen.add(id); grid.appendChild(makeCard(item)); added += 1; loaded += 1;
+      const response = await fetch(url.toString(), {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
       });
+      if (!response.ok) throw new Error('Products could not be loaded. Tap to retry.');
+      const data = await response.json();
+      if (!data || data.ok === false || !Array.isArray(data.items)) {
+        throw new Error((data && data.message) || 'The catalogue response was incomplete. Tap to retry.');
+      }
+      const items = data.items;
+      let added = 0;
+
+      for (const item of items) {
+        const id = String(item && item.id || '');
+        if (!id || seen.has(id)) continue;
+        try {
+          const card = makeCard(item);
+          const firstTextOnly = grid.querySelector('.product-card.no-product-photo');
+          if ((item.image || item.image_url) && firstTextOnly) grid.insertBefore(card, firstTextOnly);
+          else grid.appendChild(card);
+          seen.add(id);
+          added += 1;
+          loaded += 1;
+        } catch (cardError) {
+          console.error('Denmart could not render one catalogue item:', cardError);
+        }
+      }
+
       page += 1;
-      ended = !data.has_more || !items.length || loaded >= Number(data.total || 0);
+      consecutiveEmptyPages = added ? 0 : consecutiveEmptyPages + 1;
+      const total = Number(data.total || 0);
+      ended = !data.has_more || items.length === 0 || (total > 0 && loaded >= total);
       if (ended) {
-        sentinel.textContent = loaded ? 'You have reached the end of this catalogue.' : 'No products are available for this selection.';
-        observer.disconnect();
+        sentinel.textContent = loaded ? 'You have reached the end of the catalogue.' : 'No products are available for this selection.';
+        sentinel.disabled = true;
+        stopWatching();
+      } else if (!added && consecutiveEmptyPages < 3) {
+        sentinel.textContent = 'Checking the next catalogue batch…';
+        queueMicrotask(() => { if (!loading && !ended) loadMore(); });
       } else if (!added) {
-        // A search can have fuzzy-ranked initial results. If the current server page only
-        // repeats those results, keep advancing until unique rows are found or exhausted.
-        sentinel.textContent = 'Finding more items…';
-        if (page < Math.ceil(Number(data.total || 0) / 60) + 2) queueMicrotask(loadMore);
-        else { ended = true; sentinel.textContent = 'You have reached the end of this catalogue.'; observer.disconnect(); }
-      } else sentinel.textContent = 'Scroll to keep exploring the catalogue.';
+        sentinel.textContent = 'Catalogue paging paused. Tap to continue.';
+        sentinel.disabled = false;
+      } else {
+        sentinel.textContent = 'Load more products';
+        sentinel.disabled = false;
+      }
+
       const count = document.getElementById('homeProductCount');
-      if (count && !category && !query) count.textContent = loaded.toLocaleString('en-KE') + ' products loaded';
+      if (count && !category && !query) count.textContent = (total > 0 ? loaded.toLocaleString('en-KE') + ' of ' + total.toLocaleString('en-KE') + ' products loaded' : loaded.toLocaleString('en-KE') + ' products loaded');
     } catch (error) {
-      sentinel.textContent = error.message || 'Could not load more products. Scroll to retry.';
+      sentinel.textContent = error.message || 'Could not load products. Tap to retry.';
+      sentinel.disabled = false;
       sentinel.classList.add('load-error');
-    } finally { loading = false; sentinel.classList.remove('loading'); }
+    } finally {
+      loading = false;
+      sentinel.classList.remove('loading');
+      sentinel.removeAttribute('aria-busy');
+      if (!ended) sentinel.disabled = false;
+      if (!ended && !observer) checkNearEnd();
+    }
   }
-  const observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) loadMore();
-  }, { rootMargin: '420px 0px', threshold: 0 });
-  observer.observe(sentinel);
-  sentinel.addEventListener('click', () => { if (!loading && !ended) loadMore(); });
-  if (!initialCards.length) loadMore();
+
+  // Keep the server's stable catalogue order. Avoid periodic card shuffling and
+  // layout shifts while shoppers scroll through long catalogues.
+
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMore();
+    }, { rootMargin: '900px 0px', threshold: 0 });
+    observer.observe(sentinel);
+  } else {
+    window.addEventListener('scroll', checkNearEnd, { passive: true });
+    window.addEventListener('resize', checkNearEnd);
+  }
+
+  sentinel.addEventListener('click', () => {
+    if (!loading && !ended) loadMore();
+  });
+
+  // The live-search widget can replace the grid temporarily. When its query is
+  // cleared, restart pagination from the first server-rendered batch.
+  window.DenmartCatalogueReset = () => {
+    seen.clear();
+    const currentCards = [...grid.querySelectorAll('.product-card')];
+    currentCards.forEach(card => {
+      const id = String(card.dataset.productId || '');
+      if (id) seen.add(id);
+    });
+    page = currentCards.length ? 1 : 0;
+    loaded = currentCards.length;
+    ended = false;
+    sentinel.classList.remove('load-error');
+    sentinel.textContent = 'Load more products';
+        sentinel.disabled = false;
+    if (observer) observer.observe(sentinel);
+    else checkNearEnd();
+  };
+
+    if (!initialCards.length) loadMore();
 })();

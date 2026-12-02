@@ -1,4 +1,5 @@
 import os
+import json
 from datetime import datetime, timezone
 from flask import Flask, Blueprint, jsonify, redirect, url_for, request, render_template, current_app, session
 from flask_login import current_user
@@ -135,8 +136,11 @@ def create_app():
         # separate database round trips on every rendered page.
         setting_keys = {"footer_text", "brand_name", "storefront_announcement",
                         "storefront_sidebar_ad_title", "storefront_sidebar_ad_body",
-                        "storefront_sidebar_ad_link", "storefront_visitor_count_manual",
-                        "portal_schools_url", "portal_travel_url", "portal_property_url"}
+                        "storefront_sidebar_ad_link", "storefront_gateway_links",
+                        "storefront_public_visitors", "storefront_rating_score", "storefront_rating_count",
+                        "storefront_review_quote_1", "storefront_review_author_1", "storefront_review_area_1",
+                        "storefront_review_quote_2", "storefront_review_author_2", "storefront_review_area_2",
+                        "storefront_review_quote_3", "storefront_review_author_3", "storefront_review_area_3"}
         setting_rows = (SystemSetting.query.filter(
             SystemSetting.business_id == business.id, SystemSetting.key.in_(setting_keys)
         ).all() if business else [])
@@ -147,6 +151,31 @@ def create_app():
         sidebar_ad_title_setting = settings.get("storefront_sidebar_ad_title")
         sidebar_ad_body_setting = settings.get("storefront_sidebar_ad_body")
         sidebar_ad_link_setting = settings.get("storefront_sidebar_ad_link")
+        gateway_setting = settings.get("storefront_gateway_links")
+        proof_values = {key: (settings.get(key).value if settings.get(key) else "") for key in setting_keys
+                        if key.startswith("storefront_public_visitors") or key.startswith("storefront_rating_") or key.startswith("storefront_review_")}
+        try:
+            visitors_value = max(0, int(str(proof_values.get("storefront_public_visitors") or "").replace(",", "")))
+        except (TypeError, ValueError):
+            visitors_value = None
+        try:
+            rating_value = float(proof_values.get("storefront_rating_score") or 0)
+            rating_value = rating_value if 0 < rating_value <= 5 else None
+        except (TypeError, ValueError):
+            rating_value = None
+        try:
+            rating_count_value = max(0, int(str(proof_values.get("storefront_rating_count") or "").replace(",", "")))
+        except (TypeError, ValueError):
+            rating_count_value = None
+        storefront_reviews = []
+        for index in range(1, 4):
+            quote = str(proof_values.get(f"storefront_review_quote_{index}") or "").strip()
+            if quote:
+                storefront_reviews.append({
+                    "quote": quote,
+                    "author": str(proof_values.get(f"storefront_review_author_{index}") or "").strip(),
+                    "area": str(proof_values.get(f"storefront_review_area_{index}") or "").strip(),
+                })
         display_name = brand_display_name(brand_setting.value if brand_setting else "")
         footer = brand_display_copy(footer_setting.value, display_name) if footer_setting else f"All rights reserved · {display_name} Merchants"
         pending_pos_approvals = pending_pay_approvals = 0
@@ -155,16 +184,33 @@ def create_app():
             pending_pay_approvals = PayOrder.query.filter(PayOrder.business_id==current_user.business_id,
                 PayOrder.payment_status.in_(["PENDING", "MANUAL_REVIEW"])).count()
         from services.product_images import public_product_image, has_public_product_image
+        default_gateways = [
+            {"name":"Denmart Property","description":"Homes, rentals & land","url":"https://trorinovationstech.co.ke/","symbol":"P"},
+            {"name":"Denmart Schools","description":"Schools & institutions","url":"https://kenyanschools.co.ke/","symbol":"S"},
+            {"name":"Denmart Travels","description":"Travel, tickets & events","url":"https://travel.trorinovationstech.co.ke/","symbol":"T"},
+            {"name":"Denmart Furniture","description":"Furniture enquiries","url":"mailto:tororinnovations@gmail.com?subject=Denmart%20Furniture%20enquiry","symbol":"F"},
+            {"name":"Cakes & Bakery","description":"Sell cakes and baked goods","url":"mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart","symbol":"B"},
+            {"name":"Sell with us","description":"Become a Denmart partner","url":"mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart","symbol":"+"},
+        ]
+        if gateway_setting is None:
+            gateway_links = default_gateways
+        else:
+            try:
+                parsed = json.loads(gateway_setting.value or "[]")
+                gateway_links = [item for item in parsed if isinstance(item, dict) and item.get("name") and item.get("url")][:12]
+            except Exception:
+                gateway_links = default_gateways
+        announcement_text = (brand_display_copy(announcement_setting.value, display_name)
+                             if announcement_setting else "")
+        old_announcement = "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"
+        if not announcement_text or announcement_text.strip().upper() == old_announcement.upper():
+            announcement_text = f"{display_name}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE"
         return {
             "business_name": display_name,
             "business_logo": business.logo_url if business else "",
             "currency": app.config["CURRENCY"],
             "footer_text": footer,
-            "storefront_announcement": (brand_display_copy(announcement_setting.value, display_name) if announcement_setting and announcement_setting.value else ""),
-            "storefront_visitor_count": (settings.get("storefront_visitor_count_manual").value if settings.get("storefront_visitor_count_manual") else ""),
-            "portal_schools_url": (settings.get("portal_schools_url").value if settings.get("portal_schools_url") else "https://kenyanschools.co.ke"),
-            "portal_travel_url": (settings.get("portal_travel_url").value if settings.get("portal_travel_url") else ""),
-            "portal_property_url": (settings.get("portal_property_url").value if settings.get("portal_property_url") else ""),
+            "storefront_announcement": announcement_text,
             "sidebar_ad_title": brand_display_copy(sidebar_ad_title_setting.value, display_name) if sidebar_ad_title_setting and sidebar_ad_title_setting.value else "",
             "sidebar_ad_body": brand_display_copy(sidebar_ad_body_setting.value, display_name) if sidebar_ad_body_setting and sidebar_ad_body_setting.value else "",
             "sidebar_ad_link": sidebar_ad_link_setting.value if sidebar_ad_link_setting and sidebar_ad_link_setting.value else "/shop",
@@ -173,6 +219,12 @@ def create_app():
             "title": None,
             "product_image_url": public_product_image,
             "has_product_image": has_public_product_image,
+            "gateway_links": gateway_links,
+            "storefront_public_visitors": visitors_value,
+            "storefront_rating_score": rating_value,
+            "storefront_rating_count": rating_count_value,
+            "storefront_reviews": storefront_reviews,
+            "meta_description": f"{display_name} — your neighbourhood supermarket in Toll and Ebenezer Centre, Kimbo, Juja. Shop everyday essentials, fresh food, household care and personal care online in Kenya.",
         }
 
     @app.get("/healthz")
