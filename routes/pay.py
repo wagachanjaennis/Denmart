@@ -1,13 +1,13 @@
 from decimal import Decimal, InvalidOperation
-from datetime import timezone
+from datetime import datetime, timezone
 import json
 from functools import wraps
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for, jsonify
+from flask import Blueprint, flash, redirect, render_template, request, url_for, jsonify, session
 from flask_login import current_user, login_required
 
 from extensions import db, csrf
-from models import Business, Store, StoreProduct, PayOrder, PayOrderItem, PayReceipt, PaySettings, PayEvent, User, SystemSetting, now
+from models import Business, Store, StoreProduct, PayOrder, PayOrderItem, PayReceipt, PaySettings, PayEvent, User, SystemSetting, DeliveryAssignment, now
 from services.branding import brand_display_name
 from services.payment_engine import (
     create_payment_order,
@@ -32,6 +32,126 @@ def _admin_required(fn):
             return "Forbidden", 403
         return fn(*args, **kwargs)
     return wrapped
+
+
+def _delivery_required(fn):
+    """Allow the owner and staff explicitly granted delivery-management authority."""
+    @wraps(fn)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if (session.get("portal") != "admin" or not current_user.is_authenticated
+                or not current_user.role
+                or not (current_user.role.name == "OWNER" or current_user.has_permission("deliveries.manage"))):
+            return "Forbidden", 403
+        return fn(*args, **kwargs)
+    return wrapped
+
+
+@bp.get("/control/deliveries")
+@_delivery_required
+def deliveries():
+    orders = (PayOrder.query.filter_by(business_id=current_user.business_id, channel="ONLINE", payment_status="PAID")
+              .filter(PayOrder.fulfillment_status.notin_(["COMPLETED", "CANCELLED"]))
+              .order_by(PayOrder.paid_at.desc(), PayOrder.created_at.desc()).limit(250).all())
+    order_ids = [row.id for row in orders]
+    assignments = ({row.payment_order_id: row for row in DeliveryAssignment.query
+                    .filter(DeliveryAssignment.payment_order_id.in_(order_ids)).all()} if order_ids else {})
+    staff_ids = {row.assigned_user_id for row in assignments.values()}
+    staff = ({row.id: row for row in User.query.filter(User.id.in_(staff_ids)).all()} if staff_ids else {})
+    items_by_order = {}
+    if order_ids:
+        for item in PayOrderItem.query.filter(PayOrderItem.payment_order_id.in_(order_ids)).order_by(PayOrderItem.product_name_snapshot).all():
+            items_by_order.setdefault(item.payment_order_id, []).append(item)
+    return render_template("admin/deliveries.html", orders=orders, assignments=assignments,
+                           delivery_staff=staff, items_by_order=items_by_order)
+
+
+@bp.get("/control/deliveries/feed")
+@_delivery_required
+def deliveries_feed():
+    raw_since = str(request.args.get("since") or "").strip()
+    since = None
+    if raw_since:
+        try:
+            since = datetime.fromisoformat(raw_since.replace("Z", "+00:00"))
+            if since.tzinfo:
+                since = since.astimezone(timezone.utc).replace(tzinfo=None)
+        except ValueError:
+            since = None
+    query = (PayOrder.query.filter_by(business_id=current_user.business_id, channel="ONLINE", payment_status="PAID")
+             .filter(PayOrder.fulfillment_status.notin_(["COMPLETED", "CANCELLED"]))
+             .order_by(PayOrder.paid_at.desc(), PayOrder.created_at.desc()).limit(250))
+    orders = query.all()
+    order_ids = [row.id for row in orders]
+    assignments = ({row.payment_order_id: row for row in DeliveryAssignment.query
+                    .filter(DeliveryAssignment.payment_order_id.in_(order_ids)).all()} if order_ids else {})
+    staff_ids = {row.assigned_user_id for row in assignments.values()}
+    staff = ({row.id: row for row in User.query.filter(User.id.in_(staff_ids)).all()} if staff_ids else {})
+    new_orders = []
+    for order in orders:
+        paid_at = order.paid_at.replace(tzinfo=None) if order.paid_at and order.paid_at.tzinfo else order.paid_at
+        assignment = assignments.get(order.id)
+        if since is not None and paid_at and paid_at > since:
+            new_orders.append({"id": order.id, "reference": order.reference})
+    return jsonify(ok=True, new_orders=new_orders, assignments={
+        order_id: {"status": assignment.status, "staff": staff.get(assignment.assigned_user_id).name
+                   if staff.get(assignment.assigned_user_id) else "A delivery colleague"}
+        for order_id, assignment in assignments.items()
+    })
+
+
+@bp.post("/control/deliveries/<order_id>/claim")
+@_delivery_required
+def claim_delivery(order_id):
+    order = PayOrder.query.filter_by(id=order_id, business_id=current_user.business_id,
+                                     channel="ONLINE", payment_status="PAID").with_for_update().first_or_404()
+    if order.fulfillment_status in {"COMPLETED", "CANCELLED"}:
+        flash("This order is already closed.", "error")
+        return redirect(url_for("pay.deliveries"))
+    assignment = DeliveryAssignment.query.filter_by(payment_order_id=order.id).with_for_update().first()
+    if assignment and assignment.status == "ACCEPTED" and assignment.assigned_user_id != current_user.id:
+        taker = db.session.get(User, assignment.assigned_user_id)
+        flash(f"This delivery has already been taken by {taker.name if taker else 'another colleague'}.", "error")
+        return redirect(url_for("pay.deliveries"))
+    if assignment is None:
+        assignment = DeliveryAssignment(payment_order_id=order.id, assigned_user_id=current_user.id,
+                                        status="ACCEPTED", accepted_at=now())
+        db.session.add(assignment)
+    else:
+        assignment.assigned_user_id = current_user.id
+        assignment.status = "ACCEPTED"
+        assignment.accepted_at = now()
+        assignment.completed_at = None
+    order.fulfillment_status = "DISPATCHED"
+    db.session.add(PayEvent(payment_order_id=order.id, event_type="DELIVERY_ACCEPTED",
+                             source="DELIVERY_DESK", actor_user_id=current_user.id,
+                             note=f"Delivery accepted by {current_user.name}."))
+    db.session.commit()
+    flash(f"{order.reference} is now assigned to you. Open the customer's location and complete delivery.", "success")
+    return redirect(url_for("pay.deliveries"))
+
+
+@bp.post("/control/deliveries/<order_id>/complete")
+@_delivery_required
+def complete_delivery(order_id):
+    order = PayOrder.query.filter_by(id=order_id, business_id=current_user.business_id,
+                                     channel="ONLINE", payment_status="PAID").with_for_update().first_or_404()
+    assignment = DeliveryAssignment.query.filter_by(payment_order_id=order.id).with_for_update().first()
+    if not assignment or assignment.status != "ACCEPTED":
+        flash("This order has not been claimed for delivery yet.", "error")
+        return redirect(url_for("pay.deliveries"))
+    if assignment.assigned_user_id != current_user.id and current_user.role.name != "OWNER":
+        flash("Only the colleague who accepted this delivery can complete it.", "error")
+        return redirect(url_for("pay.deliveries"))
+    assignment.status = "COMPLETED"
+    assignment.completed_at = now()
+    order.fulfillment_status = "COMPLETED"
+    db.session.add(PayEvent(payment_order_id=order.id, event_type="DELIVERY_COMPLETED",
+                             source="DELIVERY_DESK", actor_user_id=current_user.id,
+                             note=f"Delivery completed by {current_user.name}."))
+    db.session.commit()
+    flash(f"{order.reference} marked as delivered.", "success")
+    return redirect(url_for("pay.deliveries"))
 
 
 def _default_store_from_items(items):
@@ -87,6 +207,8 @@ def start_payment():
     phone = request.form.get("customer_phone", "").strip()
     method = request.form.get("payment_method", "").strip().upper()
     delivery_location = request.form.get("delivery_location", "").strip()[:500]
+    delivery_latitude = request.form.get("delivery_latitude", "").strip()
+    delivery_longitude = request.form.get("delivery_longitude", "").strip()
     distance_raw = request.form.get("delivery_distance_km", "").strip()
     if len(customer_name) < 2:
         flash("Enter the full name registered to the M-PESA number.", "error")
@@ -137,6 +259,8 @@ def start_payment():
             estimated_weight_kg=quote["estimated_weight_kg"],
             packaging_weight_kg=quote["packaging_weight_kg"],
             delivery_fee=quote["delivery_fee"],
+            delivery_latitude=delivery_latitude or None,
+            delivery_longitude=delivery_longitude or None,
         )
     except ValueError as exc:
         flash(str(exc), "error")

@@ -12,14 +12,14 @@ from pathlib import Path
 from functools import wraps, lru_cache
 import requests
 from flask import Blueprint, flash, redirect, render_template, request, url_for, Response, current_app, session, send_file, jsonify, after_this_request
-from flask_login import current_user, login_required
+from flask_login import current_user, login_required, login_user
 from sqlalchemy import or_, tuple_, case
 from extensions import db
 from services.branding import brand_display_name, brand_display_copy
 from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryTransaction, User,
                     AuditLog, Sale, SaleItem, Store, Business, Category, SystemError,
                     Expense, Role, SystemSetting, Permission, Customer, ProductAlias, ProductImage,
-                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, ContactMessage, now)
+                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, now)
 from services.audit import audit
 from services.backup_restore import export_database_json, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
 from services.search import forgiving_rank
@@ -2144,45 +2144,6 @@ def receive_purchase(purchase_id):
     return redirect(url_for("admin.purchases"))
 
 
-@bp.get(f"{ADMIN_BASE}/messages")
-@admin_required()
-def customer_messages():
-    business_id = current_user.business_id
-    status_filter = (request.args.get("status") or "ALL").strip().upper()
-    query = ContactMessage.query.filter_by(business_id=business_id)
-    if status_filter in {"NEW", "IN_PROGRESS", "RESOLVED"}:
-        query = query.filter_by(status=status_filter)
-    rows = query.order_by(ContactMessage.created_at.desc()).limit(500).all()
-    counts = {
-        "NEW": ContactMessage.query.filter_by(business_id=business_id, status="NEW").count(),
-        "IN_PROGRESS": ContactMessage.query.filter_by(business_id=business_id, status="IN_PROGRESS").count(),
-        "RESOLVED": ContactMessage.query.filter_by(business_id=business_id, status="RESOLVED").count(),
-    }
-    return render_template("admin/customer_messages.html", rows=rows,
-                           status_filter=status_filter, counts=counts)
-
-
-@bp.post(f"{ADMIN_BASE}/messages/<message_id>/status")
-@admin_required()
-def update_customer_message_status(message_id):
-    row = ContactMessage.query.filter_by(id=message_id, business_id=current_user.business_id).first_or_404()
-    new_status = (request.form.get("status") or "").strip().upper()
-    if new_status not in {"NEW", "IN_PROGRESS", "RESOLVED"}:
-        flash("Choose a valid message status.", "error")
-        return redirect(url_for("admin.customer_messages"))
-    old_status = row.status
-    row.status = new_status
-    db.session.commit()
-    audit("CUSTOMER_MESSAGE_STATUS_UPDATED", "ContactMessage", row.id,
-          old_values={"status": old_status}, new_values={"status": new_status})
-    flash("Message status updated.", "success")
-    return redirect(url_for("admin.customer_messages", status=status_filter_for_redirect(new_status)))
-
-
-def status_filter_for_redirect(value):
-    return value if value in {"NEW", "IN_PROGRESS", "RESOLVED"} else "ALL"
-
-
 @bp.get(f"{ADMIN_BASE}/customers")
 @admin_required("reports.view")
 def customers():
@@ -2826,11 +2787,128 @@ def security():
     return render_template("admin/security.html", users=users, logs=logs)
 
 
+def _restore_keep_owner_session(user_id, username):
+    """Keep the current owner signed in when the restored backup contains that account."""
+    try:
+        db.session.expire_all()
+        restored_user = db.session.get(User, user_id) if user_id else None
+        if restored_user is None and username:
+            restored_user = User.query.filter_by(username=username).first()
+        if restored_user and restored_user.is_active and restored_user.role and restored_user.role.name == "OWNER":
+            login_user(restored_user, remember=True, fresh=True)
+            session["portal"] = "admin"
+            return True
+    except Exception:
+        current_app.logger.exception("Could not preserve the administrator session after database restore")
+    return False
+
+
+def _validate_sqlite_json_pair(sqlite_path, payload):
+    """Verify both selected backups describe the same tables before restoring either."""
+    import sqlite3
+    if not isinstance(payload, dict) or not isinstance(payload.get("tables"), dict):
+        raise ValueError("The JSON file is not a Denmart database backup.")
+    counts = payload.get("table_counts") or {}
+    connection = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
+    try:
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()
+        if not integrity or integrity[0] != "ok":
+            raise ValueError("The SQLite backup failed its integrity check.")
+        for table_name, expected in counts.items():
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(table_name)):
+                raise ValueError("The JSON backup contains an invalid table name.")
+            exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table_name,)).fetchone()
+            if not exists:
+                raise ValueError(f"The SQLite backup is missing table {table_name}.")
+            actual = connection.execute(f'SELECT COUNT(*) FROM "{table_name}"').fetchone()[0]
+            if int(actual) != int(expected):
+                raise ValueError(f"The two backups do not match: {table_name} has {actual} SQLite rows but {expected} JSON rows.")
+        # Equal row counts alone are not enough: compare the full product identity
+        # set and the price/stock values that are most important to this restore.
+        def decoded_number(value):
+            if isinstance(value, dict) and value.get("__type__") == "decimal":
+                return float(value.get("value") or 0)
+            return float(value or 0)
+        json_products = {str(row.get("id")) for row in payload["tables"].get("products", [])}
+        sqlite_products = {str(row[0]) for row in connection.execute("SELECT id FROM products")}
+        if json_products != sqlite_products:
+            raise ValueError("The JSON and SQLite backups contain different product identities.")
+        json_store_rows = {str(row.get("id")): row for row in payload["tables"].get("store_products", [])}
+        for row_id, price, stock in connection.execute("SELECT id,selling_price,stock_quantity FROM store_products"):
+            companion = json_store_rows.get(str(row_id))
+            if companion is None:
+                raise ValueError("The JSON companion is missing a store-product record.")
+            if abs(decoded_number(companion.get("selling_price")) - float(price or 0)) > 0.01:
+                raise ValueError("The JSON and SQLite backups contain different product prices.")
+            if abs(decoded_number(companion.get("stock_quantity")) - float(stock or 0)) > 0.001:
+                raise ValueError("The JSON and SQLite backups contain different stock quantities.")
+    finally:
+        connection.close()
+
+
+@bp.post(f"{ADMIN_BASE}/restore/pair")
+@admin_required("backup.create")
+def restore_backup_pair():
+    import tempfile
+    actor_id = current_user.id
+    actor_username = current_user.username
+    json_upload = request.files.get("json_backup")
+    sqlite_upload = request.files.get("sqlite_backup")
+    has_json = bool(json_upload and json_upload.filename)
+    has_sqlite = bool(sqlite_upload and sqlite_upload.filename)
+    if request.form.get("confirm") != "RESTORE":
+        flash("Confirm the restore before importing a backup.", "error")
+        return redirect(url_for("admin.backups"))
+    if not has_json and not has_sqlite:
+        flash("Choose a JSON backup, a SQLite backup, or both.", "error")
+        return redirect(url_for("admin.backups"))
+    temp_path = None
+    try:
+        if has_json and has_sqlite:
+            raw = json_upload.stream.read()
+            if not raw:
+                raise ValueError("The JSON backup is empty.")
+            payload = json.loads(raw.decode("utf-8-sig"))
+            temp = tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False)
+            temp_path = Path(temp.name); temp.close()
+            sqlite_upload.save(temp_path)
+            _validate_sqlite_json_pair(temp_path, payload)
+            # The SQLite snapshot is the restore authority; JSON is the verified matching companion.
+            restore_sqlite_snapshot(temp_path)
+            restored_format = "matching JSON + SQLite pair"
+        elif has_json:
+            raw = json_upload.stream.read()
+            if not raw:
+                raise ValueError("The JSON backup is empty.")
+            payload = json.loads(raw.decode("utf-8-sig"))
+            restore_database_json(payload)
+            restored_format = "JSON"
+        else:
+            temp = tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False)
+            temp_path = Path(temp.name); temp.close()
+            sqlite_upload.save(temp_path)
+            restore_sqlite_snapshot(temp_path)
+            restored_format = "SQLite"
+        stayed = _restore_keep_owner_session(actor_id, actor_username)
+        flash(f"{restored_format} backup restored successfully. " +
+              ("You remain signed in." if stayed else "Sign in with the credentials contained in that backup."), "success")
+        return redirect("/control")
+    except Exception as exc:
+        db.session.rollback()
+        current_app.logger.exception("Combined database restore failed")
+        flash(f"Restore failed safely: {str(exc)[:240]}", "error")
+        return redirect(url_for("admin.backups"))
+    finally:
+        if temp_path:
+            try: temp_path.unlink(missing_ok=True)
+            except Exception: pass
+
+
 @bp.get(f"{ADMIN_BASE}/backups")
 @admin_required("backup.create")
 def backups():
     latest = AuditLog.query.filter_by(business_id=current_user.business_id).filter(
-        AuditLog.action.in_(["BACKUP_JSON_EXPORTED", "BACKUP_SQLITE_EXPORTED", "BACKUP_JSON_RESTORED", "BACKUP_SQLITE_RESTORED", "PRICE_INVENTORY_EXPORTED", "PRICE_INVENTORY_RESTORED"])
+        AuditLog.action.in_(["BACKUP_JSON_EXPORTED", "BACKUP_SQLITE_EXPORTED", "BACKUP_JSON_RESTORED", "BACKUP_SQLITE_RESTORED"])
     ).order_by(AuditLog.created_at.desc()).limit(40).all()
     return render_template("admin/backups.html", latest=latest)
 
@@ -2884,208 +2962,6 @@ def export_sqlite():
         return redirect(url_for("admin.backups"))
 
 
-@bp.get(f"{ADMIN_BASE}/export.price-inventory")
-@admin_required("backup.create")
-def export_price_inventory():
-    """Export current per-store prices and stock, without operational history."""
-    from decimal import Decimal
-
-    stores = Store.query.filter_by(business_id=current_user.business_id).all()
-    store_by_id = {store.id: store for store in stores}
-    store_products = (StoreProduct.query.join(Store, Store.id == StoreProduct.store_id)
-                      .filter(Store.business_id == current_user.business_id)
-                      .order_by(Store.code.asc(), StoreProduct.product_id.asc()).all())
-    rows = []
-    for item in store_products:
-        store = store_by_id.get(item.store_id)
-        if not store:
-            continue
-        product = item.product
-        rows.append({
-            "store_code": str(store.code or "").strip().upper(),
-            "store_name": str(store.name or "").strip(),
-            "product_id": str(item.product_id),
-            "product_slug": str(product.slug or "") if product else "",
-            "product_name": str(product.name or "") if product else "",
-            "sku": str(product.sku or "") if product else "",
-            "barcode": str(product.barcode or "") if product else "",
-            "cost_price": str(item.cost_price if item.cost_price is not None else 0),
-            "selling_price": str(item.selling_price if item.selling_price is not None else 0),
-            "minimum_price": str(item.minimum_price if item.minimum_price is not None else 0),
-            "maximum_price": str(item.maximum_price) if item.maximum_price is not None else None,
-            "stock_quantity": str(item.stock_quantity if item.stock_quantity is not None else 0),
-            "reserved_quantity": str(item.reserved_quantity if item.reserved_quantity is not None else 0),
-            "reorder_level": str(item.reorder_level if item.reorder_level is not None else 0),
-            "is_available": bool(item.is_available),
-            "available_online": bool(item.available_online),
-            "available_pos": bool(item.available_pos),
-            "storefront_sort_order": item.storefront_sort_order,
-        })
-
-    payload = {
-        "format": "denmart-price-inventory-v1",
-        "exported_at": now().isoformat(),
-        "currency": "KES",
-        "business_name": str(current_user.business.name or "Denmart Supermarket"),
-        "store_count": len(stores),
-        "row_count": len(rows),
-        "rows": rows,
-    }
-    audit("PRICE_INVENTORY_EXPORTED", "Business", current_user.business_id,
-          new_values={"format": payload["format"], "rows": len(rows), "stores": len(stores)})
-    raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
-    return send_file(BytesIO(raw), mimetype="application/json", as_attachment=True,
-                     download_name=f"denmart-price-stock-{now().strftime('%Y%m%d-%H%M%S')}.json")
-
-
-@bp.post(f"{ADMIN_BASE}/restore/price-inventory")
-@admin_required("backup.create")
-def restore_price_inventory():
-    """Restore only SKU pricing/inventory state; retain all operational tables."""
-    from decimal import Decimal, InvalidOperation
-
-    upload = request.files.get("price_inventory_file")
-    if request.form.get("confirm_price_inventory") != "APPLY" or not upload:
-        flash("Choose a price and stock snapshot and confirm APPLY before importing.", "error")
-        return redirect(url_for("admin.backups"))
-
-    try:
-        raw = upload.stream.read()
-        if not raw:
-            raise ValueError("The selected price and stock file is empty.")
-        payload = json.loads(raw.decode("utf-8-sig"))
-        if not isinstance(payload, dict) or payload.get("format") != "denmart-price-inventory-v1":
-            raise ValueError("Unsupported file. Choose a Denmart price and stock snapshot.")
-        incoming_rows = payload.get("rows")
-        if not isinstance(incoming_rows, list) or not incoming_rows:
-            raise ValueError("The snapshot has no price and stock rows.")
-        if len(incoming_rows) > 100000:
-            raise ValueError("The snapshot contains too many rows to process safely.")
-
-        target_stores = Store.query.filter_by(business_id=current_user.business_id).all()
-        target_by_code = {str(store.code or "").strip().upper(): store for store in target_stores}
-        source_codes = {str(row.get("store_code") or "").strip().upper()
-                        for row in incoming_rows if isinstance(row, dict)}
-        incoming_product_ids = {str(row.get("product_id") or "").strip()
-                                for row in incoming_rows if isinstance(row, dict)}
-        incoming_product_ids.discard("")
-        incoming_product_slugs = {str(row.get("product_slug") or "").strip()
-                                  for row in incoming_rows if isinstance(row, dict)}
-        incoming_product_slugs.discard("")
-        known_products_by_id = {product.id: product for product in Product.query
-                                .filter(Product.id.in_(incoming_product_ids)).all()} if incoming_product_ids else {}
-        known_products_by_slug = {product.slug: product for product in Product.query
-                                  .filter(Product.slug.in_(incoming_product_slugs)).all()} if incoming_product_slugs else {}
-        # Only infer a branch when both source and destination have exactly one.
-        single_store_fallback = (len(target_stores) == 1 and len(source_codes) == 1)
-        if not target_stores:
-            raise ValueError("No store is configured for this business. Complete setup first.")
-
-        decimal_fields = ("cost_price", "selling_price", "minimum_price", "maximum_price",
-                          "stock_quantity", "reserved_quantity", "reorder_level")
-        boolean_fields = ("is_available", "available_online", "available_pos")
-        seen = set()
-        prepared = []
-        for index, source in enumerate(incoming_rows, start=1):
-            if not isinstance(source, dict):
-                raise ValueError(f"Row {index} is not a valid object.")
-            store_code = str(source.get("store_code") or "").strip().upper()
-            store = target_by_code.get(store_code)
-            if not store and single_store_fallback:
-                store = target_stores[0]
-            if not store:
-                # Do not silently assign one branch's stock to another branch.
-                continue
-            source_product_id = str(source.get("product_id") or "").strip()
-            product_slug = str(source.get("product_slug") or "").strip()
-            if not source_product_id and not product_slug:
-                raise ValueError(f"Row {index} is missing its product ID and slug.")
-            product = known_products_by_id.get(source_product_id)
-            if product and product_slug and product.slug != product_slug:
-                product = None
-            if not product and product_slug:
-                product = known_products_by_slug.get(product_slug)
-            if not product:
-                continue
-            product_id = product.id
-            key = (store.id, product_id)
-            if key in seen:
-                raise ValueError(f"The snapshot contains a duplicate product/store row at row {index}.")
-            seen.add(key)
-            values = {}
-            for field in decimal_fields:
-                value = source.get(field)
-                if value is None and field == "maximum_price":
-                    values[field] = None
-                    continue
-                try:
-                    number = Decimal(str(value if value is not None else 0))
-                except (InvalidOperation, TypeError, ValueError):
-                    raise ValueError(f"Row {index} has an invalid {field.replace('_', ' ')} value.")
-                if not number.is_finite() or number < 0:
-                    raise ValueError(f"Row {index} has a negative or invalid {field.replace('_', ' ')} value.")
-                values[field] = number
-            for field in boolean_fields:
-                value = source.get(field, False)
-                if not isinstance(value, (bool, int)) or value not in (True, False, 0, 1):
-                    raise ValueError(f"Row {index} has an invalid {field.replace('_', ' ')} flag.")
-                values[field] = bool(value)
-            sort_order = source.get("storefront_sort_order")
-            if sort_order is not None:
-                try:
-                    sort_order = int(sort_order)
-                except (TypeError, ValueError):
-                    raise ValueError(f"Row {index} has an invalid storefront order.")
-            values["storefront_sort_order"] = sort_order
-            # Products without a valid selling price must not be switched on for online sales.
-            if values["selling_price"] <= 0:
-                values["available_online"] = False
-                values["available_pos"] = False
-            prepared.append((store, product_id, values))
-
-        if not prepared:
-            raise ValueError("No rows matched products and stores in this database. Check that the GitHub catalogue has loaded and store codes match.")
-
-        target_store_ids = {store.id for store, _, _ in prepared}
-        target_product_ids = {product_id for _, product_id, _ in prepared}
-        existing_rows = (StoreProduct.query.filter(StoreProduct.store_id.in_(target_store_ids),
-                                                   StoreProduct.product_id.in_(target_product_ids)).all()
-                         if target_store_ids and target_product_ids else [])
-        existing_map = {(item.store_id, item.product_id): item for item in existing_rows}
-        pricing_rules = {}
-        applied = created = 0
-        for store, product_id, values in prepared:
-            item = existing_map.get((store.id, product_id))
-            if not item:
-                if store.id not in pricing_rules:
-                    pricing_rules[store.id] = (PricingRule.query.filter_by(
-                        business_id=current_user.business_id, store_id=store.id
-                    ).order_by(PricingRule.priority.asc()).first())
-                active_rule = pricing_rules[store.id]
-                item = StoreProduct(store_id=store.id, product_id=product_id,
-                                    pricing_rule_id=active_rule.id if active_rule else None)
-                db.session.add(item)
-                existing_map[(store.id, product_id)] = item
-                created += 1
-            for field, value in values.items():
-                setattr(item, field, value)
-            applied += 1
-
-        db.session.commit()
-        skipped = len(incoming_rows) - len(prepared)
-        audit("PRICE_INVENTORY_RESTORED", "Business", current_user.business_id,
-              new_values={"format": payload["format"], "rows_applied": applied,
-                          "rows_created": created, "rows_skipped": skipped,
-                          "exported_at": payload.get("exported_at")})
-        flash(f"Price and stock snapshot applied: {applied:,} product/store rows. {created:,} missing rows created; {skipped:,} unmatched rows skipped. Sales, customers, orders and payments were not changed.", "success")
-        return redirect(url_for("admin.backups"))
-    except Exception as exc:
-        db.session.rollback()
-        current_app.logger.exception("Price and stock restore failed")
-        flash(f"Price and stock restore failed: {str(exc)[:220]}", "error")
-        return redirect(url_for("admin.backups"))
-
-
 @bp.post(f"{ADMIN_BASE}/restore/json")
 @admin_required("backup.create")
 def restore_json():
@@ -3093,6 +2969,8 @@ def restore_json():
     if request.form.get("confirm") != "RESTORE" or not upload:
         flash("Choose a backup and confirm RESTORE before importing.", "error")
         return redirect(url_for("admin.backups"))
+    actor_id = current_user.id
+    actor_username = current_user.username
     try:
         raw = upload.stream.read()
         if not raw:
@@ -3102,9 +2980,8 @@ def restore_json():
         # of browser-provided MIME type or filename casing.
         payload = json.loads(raw.decode("utf-8-sig"))
         restore_database_json(payload)
-        # Keep the current admin session after restore. If the restored database
-        # does not contain this account, Flask-Login will naturally reject it later.
-        flash("JSON backup restored successfully. Your current admin session has been retained.", "success")
+        stayed = _restore_keep_owner_session(actor_id, actor_username)
+        flash("JSON backup restored. " + ("You remain signed in." if stayed else "Sign in with the credentials contained in that backup."), "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()
@@ -3117,6 +2994,8 @@ def restore_json():
 @admin_required("backup.create")
 def restore_sqlite():
     import tempfile
+    actor_id = current_user.id
+    actor_username = current_user.username
     upload = request.files.get("backup_file")
     if request.form.get("confirm") != "RESTORE" or not upload:
         flash("Choose a backup and confirm RESTORE before importing.", "error")
@@ -3126,9 +3005,8 @@ def restore_sqlite():
     try:
         upload.save(path)
         restore_sqlite_snapshot(path)
-        # Keep the current admin session after restore. If the restored database
-        # does not contain this account, Flask-Login will naturally reject it later.
-        flash("SQLite backup restored successfully. Your current admin session has been retained.", "success")
+        stayed = _restore_keep_owner_session(actor_id, actor_username)
+        flash("SQLite backup restored. " + ("You remain signed in." if stayed else "Sign in with the credentials contained in that backup."), "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()
