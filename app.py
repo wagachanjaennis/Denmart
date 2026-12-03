@@ -111,24 +111,6 @@ def create_app():
         from bootstrap import bootstrap_database
         with app.app_context():
             bootstrap_database()
-            # Populate a new/empty database from the GitHub catalogue feeder.
-            # Existing live databases are left intact; missing catalogue rows are added idempotently.
-            try:
-                from catalogue_feeder import seed_catalogue_if_empty
-                seed_result = seed_catalogue_if_empty()
-                app.logger.info("Denmart GitHub catalogue feeder result: %s", seed_result)
-            except Exception:
-                app.logger.exception("Denmart catalogue feeder could not be applied")
-            # Price after the GitHub products exist. The prior bootstrap estimate pass
-            # ran before catalogue import on a brand-new database, leaving these rows
-            # at zero until another restart. This one-time pass preserves positive
-            # owner prices and uses recorded history before market starter estimates.
-            try:
-                from catalogue_feeder import ensure_market_prices_after_github_seed
-                price_result = ensure_market_prices_after_github_seed()
-                app.logger.info("Denmart post-catalogue price initialization: %s", price_result)
-            except Exception:
-                app.logger.exception("Denmart post-catalogue price initialization failed")
 
     @login_manager.user_loader
     def load_user(user_id):

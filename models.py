@@ -150,6 +150,18 @@ class Product(db.Model):
     updated_at = db.Column(db.DateTime(timezone=True), default=now, onupdate=now, nullable=False)
 
 
+class DeliveryAssignment(db.Model):
+    """Single-claim delivery handoff for approved online orders."""
+    __tablename__ = "delivery_assignments"
+    id = db.Column(db.String(36), primary_key=True, default=uid)
+    payment_order_id = db.Column(db.String(36), db.ForeignKey("pay_orders.id"), nullable=False, unique=True, index=True)
+    assigned_user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False, index=True)
+    status = db.Column(db.String(24), nullable=False, default="ACCEPTED", index=True)
+    accepted_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False)
+    completed_at = db.Column(db.DateTime(timezone=True))
+    created_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False)
+
+
 class ProductImage(db.Model):
     __tablename__ = "product_images"
     id = db.Column(db.String(36), primary_key=True, default=uid)
@@ -282,26 +294,6 @@ class PurchaseOrderItem(db.Model):
     total = db.Column(db.Numeric(14, 2), default=0)
 
 
-class ContactMessage(db.Model):
-    """Public shopper message, complaint, concern or inquiry for the owner inbox."""
-    __tablename__ = "contact_messages"
-    id = db.Column(db.String(36), primary_key=True, default=uid)
-    business_id = db.Column(db.String(36), db.ForeignKey("businesses.id"), nullable=False, index=True)
-    store_id = db.Column(db.String(36), db.ForeignKey("stores.id"), index=True)
-    name = db.Column(db.String(120), nullable=False)
-    phone = db.Column(db.String(40), nullable=False, index=True)
-    email = db.Column(db.String(160))
-    topic = db.Column(db.String(40), nullable=False, default="GENERAL")
-    subject = db.Column(db.String(160))
-    message = db.Column(db.Text, nullable=False)
-    status = db.Column(db.String(20), nullable=False, default="NEW", index=True)
-    source_path = db.Column(db.String(300))
-    ip_address = db.Column(db.String(80))
-    user_agent = db.Column(db.String(500))
-    created_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False, index=True)
-    updated_at = db.Column(db.DateTime(timezone=True), default=now, onupdate=now, nullable=False)
-
-
 class Customer(db.Model):
     __tablename__ = "customers"
     id = db.Column(db.String(36), primary_key=True, default=uid)
@@ -316,6 +308,21 @@ class Customer(db.Model):
     updated_at = db.Column(db.DateTime(timezone=True), default=now, onupdate=now, nullable=False)
 
 
+
+
+class ServiceReview(db.Model):
+    """Real customer feedback; public display is restricted to approved records."""
+    __tablename__ = "service_reviews"
+    id = db.Column(db.String(36), primary_key=True, default=uid)
+    business_id = db.Column(db.String(36), db.ForeignKey("businesses.id"), nullable=False, index=True)
+    reviewer_name = db.Column(db.String(120), nullable=False, default="Customer")
+    review_text = db.Column(db.Text, nullable=False)
+    stars = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="PENDING", index=True)
+    source = db.Column(db.String(30), nullable=False, default="CUSTOMER")
+    is_verified = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False, index=True)
+    updated_at = db.Column(db.DateTime(timezone=True), default=now, onupdate=now, nullable=False)
 
 
 class Sale(db.Model):
@@ -514,6 +521,8 @@ class PayOrder(db.Model):
     payment_status = db.Column(db.String(30), nullable=False, default="PENDING", index=True)
     fulfillment_status = db.Column(db.String(30), nullable=False, default="AWAITING_PAYMENT", index=True)
     delivery_location = db.Column(db.String(500))
+    delivery_latitude = db.Column(db.Float)
+    delivery_longitude = db.Column(db.Float)
     delivery_distance_km = db.Column(db.Numeric(10, 2))
     estimated_weight_kg = db.Column(db.Numeric(14, 3))
     packaging_weight_kg = db.Column(db.Numeric(14, 3), default=0)

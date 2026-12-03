@@ -1,34 +1,22 @@
-Replace/add these files at the repository root using the exact relative paths below.
-This combined patch includes the 16 November scrolling/mobile/photo-first fixes plus the universal bulk photo product editor.
-Do not replace SQLite/JSON databases, backup files, or hosting environment variables.
+Update-only files — upload these paths to the existing Denmart GitHub repository root.
 
-DENMART_BULK_PHOTO_EDITOR_2026-11-16.md
-DENMART_PUBLIC_SEARCH_VISUAL_EDITOR_FIXES_2026-11-16.md
-DENMART_SCROLL_MOBILE_SORT_FIXES_2026-11-16.md
-app.py
+DENMART_DECEMBER_3_RESTORE_AND_DELIVERY_UPGRADE.md
+GITHUB_UPLOAD_LIST.txt
+bootstrap.py
+models.py
 routes/admin.py
-routes/advertising.py
-routes/api.py
-routes/shop.py
-services/product_images.py
-static/brand-denmart-mark.png
-static/css/admin-bulk-photo-products.css
-static/css/admin-storefront-order.css
+routes/pay.py
+services/payment_engine.py
 static/css/app.css
-static/js/admin-bulk-photo-products.js
-static/js/admin-storefront-order.js
+static/js/admin-notifications.js
 static/js/app.js
 static/js/shop-infinite.js
 templates/admin/_nav.html
-templates/admin/categories.html
-templates/admin/inventory.html
-templates/admin/products.html
-templates/admin/settings.html
-templates/admin/storefront_order.html
-templates/admin/system_errors.html
-templates/advertising/advertise_info.html
+templates/admin/backups.html
+templates/admin/deliveries.html
 templates/base.html
-templates/shop/_card.html
+templates/shop/cart.html
 templates/shop/home.html
-templates/shop/product.html
 templates/shop/shop.html
+
+Do not upload the database ZIP or raw JSON/SQLite backups to GitHub. Restore those from Control → Backups.

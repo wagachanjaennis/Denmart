@@ -125,7 +125,7 @@ def enabled_methods(settings):
     return out
 
 
-def create_payment_order(*, business_id, store_id, customer_name, phone, amount, items=None, channel="ONLINE", payment_method=None, pos_cashier_id=None, delivery_location=None, delivery_distance_km=None, estimated_weight_kg=None, packaging_weight_kg=0, delivery_fee=0):
+def create_payment_order(*, business_id, store_id, customer_name, phone, amount, items=None, channel="ONLINE", payment_method=None, pos_cashier_id=None, delivery_location=None, delivery_distance_km=None, estimated_weight_kg=None, packaging_weight_kg=0, delivery_fee=0, delivery_latitude=None, delivery_longitude=None):
     channel_name = (channel or "ONLINE").upper()
     is_pos = channel_name == "POS"
     name = str(customer_name or "").strip()[:160]
@@ -142,6 +142,16 @@ def create_payment_order(*, business_id, store_id, customer_name, phone, amount,
     if total is None or total <= 0:
         raise ValueError("Payment amount must be greater than zero.")
     delivery_charge = normalize_amount(delivery_fee or 0)
+    try:
+        latitude = float(delivery_latitude) if delivery_latitude not in (None, "") else None
+        longitude = float(delivery_longitude) if delivery_longitude not in (None, "") else None
+    except (TypeError, ValueError):
+        raise ValueError("Customer GPS coordinates are invalid.")
+    if (latitude is None) != (longitude is None):
+        raise ValueError("Both customer GPS coordinates are required together.")
+    if latitude is not None and (not math.isfinite(latitude) or not math.isfinite(longitude)
+                                 or not -90 <= latitude <= 90 or not -180 <= longitude <= 180):
+        raise ValueError("Customer GPS coordinates are outside valid map ranges.")
     if delivery_charge is None or delivery_charge < 0:
         raise ValueError("Delivery charge must be a valid non-negative amount.")
     if not is_pos and delivery_charge > 0 and not str(delivery_location or "").strip():
@@ -215,6 +225,8 @@ def create_payment_order(*, business_id, store_id, customer_name, phone, amount,
         customer_phone=phone_norm,
         expected_amount=total,
         delivery_location=(str(delivery_location or "").strip()[:500] or None),
+        delivery_latitude=latitude,
+        delivery_longitude=longitude,
         delivery_distance_km=normalize_amount(delivery_distance_km) if delivery_distance_km not in (None, "") else None,
         estimated_weight_kg=Decimal(str(estimated_weight_kg or 0)).quantize(Decimal("0.001")),
         packaging_weight_kg=Decimal(str(packaging_weight_kg or 0)).quantize(Decimal("0.001")),
