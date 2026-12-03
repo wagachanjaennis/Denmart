@@ -111,6 +111,13 @@ def create_app():
         from bootstrap import bootstrap_database
         with app.app_context():
             bootstrap_database()
+            # Populate a new/empty database from the GitHub catalogue feeder.
+            # Existing live databases are left intact; missing catalogue rows are added idempotently.
+            try:
+                from catalogue_feeder import seed_catalogue_if_empty
+                seed_catalogue_if_empty()
+            except Exception:
+                app.logger.exception("Denmart catalogue feeder could not be applied")
 
     @login_manager.user_loader
     def load_user(user_id):

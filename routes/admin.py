@@ -2900,8 +2900,9 @@ def restore_json():
         # of browser-provided MIME type or filename casing.
         payload = json.loads(raw.decode("utf-8-sig"))
         restore_database_json(payload)
-        session.clear()
-        flash("JSON backup restored. Sign in again with the restored credentials.", "success")
+        # Keep the current admin session after restore. If the restored database
+        # does not contain this account, Flask-Login will naturally reject it later.
+        flash("JSON backup restored successfully. Your current admin session has been retained.", "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()
@@ -2923,8 +2924,9 @@ def restore_sqlite():
     try:
         upload.save(path)
         restore_sqlite_snapshot(path)
-        session.clear()
-        flash("SQLite backup restored. Sign in again with the restored credentials.", "success")
+        # Keep the current admin session after restore. If the restored database
+        # does not contain this account, Flask-Login will naturally reject it later.
+        flash("SQLite backup restored successfully. Your current admin session has been retained.", "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()
