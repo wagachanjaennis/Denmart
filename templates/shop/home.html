@@ -1,14 +1,15 @@
 {% extends 'base.html' %}
 {% block body_class %}denmart-home-page{% endblock %}
 {% block content %}
-<div class="shop-home-layout denmart-home-v2">\n  <div class="mobile-department-menu" data-mobile-department-menu>
-  <button type="button" class="mobile-department-toggle" aria-expanded="false" aria-controls="mobileDepartmentPanel">Browse supermarket departments <span aria-hidden="true">⌄</span></button>
-  <div class="mobile-department-panel" id="mobileDepartmentPanel" hidden>
-    <div class="mobile-department-panel-head"><strong>Shop by department</strong><button type="button" class="mobile-department-close" aria-label="Close departments">×</button></div>
-    <a href="/shop{% if store %}?store={{store.code}}{% endif %}" class="mobile-department-link">All products</a>
-    {% for c in categories %}<a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}" class="mobile-department-link">{{c.name}}</a>{% endfor %}
-  </div>
-</div>
+<div class="shop-home-layout denmart-home-v2">
+  <nav class="denmart-category-menubar" aria-label="Supermarket category menu">
+    <div class="denmart-category-menu-track">
+      <a href="/shop{% if store %}?store={{store.code}}{% endif %}" class="denmart-category-menu-link denmart-category-menu-all">All products</a>
+      {% for c in categories %}
+      <a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}" class="denmart-category-menu-link">{{c.name}}</a>
+      {% endfor %}
+    </div>
+  </nav>
 
   <section class="denmart-ad-display" aria-label="Denmart Supermarket promotions">
     <article class="denmart-ad-screen denmart-welcome-screen">
@@ -40,17 +41,7 @@
       <a class="home-advertise-link" href="/advertisement?view=advertise">Advertise with Denmart</a>
     </section>
 
-    <section class="denmart-explore-hub" aria-label="Supermarket departments and Denmart services">
-      <div class="denmart-departments-head">
-        <div><span class="hub-kicker">SHOP DENMART</span><h2>Find what you need</h2></div>
-        <a href="/shop{% if store %}?store={{store.code}}{% endif %}" class="hub-all-products">View all products <span aria-hidden="true">›</span></a>
-      </div>
-      <details class="denmart-departments" open>
-        <summary><span>Supermarket departments</span><span class="department-count">{{categories|length}} departments</span></summary>
-        <div class="denmart-category-grid">
-          {% for c in categories %}<a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}" class="denmart-category-link"><span class="category-index">{{'%02d'|format(loop.index)}}</span><span>{{c.name}}</span><span class="category-arrow" aria-hidden="true">↗</span></a>{% endfor %}
-        </div>
-      </details>
+    <section class="denmart-explore-hub" aria-label="Denmart services and branch information">
       {% if gateway_links %}
       <div class="denmart-gateway-section">
         <div class="gateway-heading"><span class="hub-kicker">MORE FROM DENMART</span><span>Explore our other services</span></div>

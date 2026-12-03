@@ -806,3 +806,49 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
 
 @media(max-width:760px){.denmart-home-v2 .denmart-ad-display{grid-template-columns:repeat(2,minmax(0,1fr))!important}.denmart-home-v2 .denmart-ad-screen{height:auto!important;aspect-ratio:16/9!important}}
 @media(max-width:360px){.denmart-home-v2 .denmart-ad-display{grid-template-columns:1fr!important}}
+
+
+/* December 4, 2026 — single-row homepage category menu */
+.denmart-home-v2 .denmart-category-menubar{
+  width:100%;min-width:0;margin:0 0 14px;padding:7px 0;
+  border-top:1px solid #292929;border-bottom:1px solid #292929;
+  background:#0d0d0d;
+}
+.denmart-home-v2 .denmart-category-menu-track{
+  display:flex;align-items:center;gap:7px;min-width:0;padding:2px 2px 7px;
+  overflow-x:auto;overflow-y:hidden;white-space:nowrap;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:#f57c00 #242424;
+}
+.denmart-home-v2 .denmart-category-menu-track::-webkit-scrollbar{height:5px}
+.denmart-home-v2 .denmart-category-menu-track::-webkit-scrollbar-track{background:#242424;border-radius:99px}
+.denmart-home-v2 .denmart-category-menu-track::-webkit-scrollbar-thumb{background:#f57c00;border-radius:99px}
+.denmart-home-v2 .denmart-category-menu-link{
+  display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;
+  min-height:45px;padding:0 16px;border:1px solid #343434;border-radius:8px;
+  background:#151515;color:#f7f7f7;font-size:1rem;font-weight:850;
+  line-height:1.15;letter-spacing:.005em;white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+.denmart-home-v2 .denmart-category-menu-link:hover,
+.denmart-home-v2 .denmart-category-menu-link:focus-visible{
+  border-color:#f57c00;background:#21170f;color:#ffb36d;outline:none;
+}
+.denmart-home-v2 .denmart-category-menu-link.denmart-category-menu-all{
+  border-color:#f57c00;background:#f57c00;color:#17100a;font-weight:950;
+}
+.denmart-home-v2 .denmart-category-menu-link.denmart-category-menu-all:hover,
+.denmart-home-v2 .denmart-category-menu-link.denmart-category-menu-all:focus-visible{
+  background:#ff982e;color:#17100a;
+}
+@media(max-width:760px){
+  .denmart-home-v2 .denmart-category-menubar{margin:0 0 10px;padding:6px 0}
+  .denmart-home-v2 .denmart-category-menu-track{gap:6px;padding:2px 1px 7px}
+  .denmart-home-v2 .denmart-category-menu-link{min-height:44px;padding:0 14px;font-size:.96rem}
+}
+@media(max-width:380px){
+  .denmart-home-v2 .denmart-category-menu-link{min-height:43px;padding:0 12px;font-size:.92rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .denmart-home-v2 .denmart-category-menu-link{transition:none}
+}
