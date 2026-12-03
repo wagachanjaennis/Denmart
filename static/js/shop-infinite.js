@@ -95,25 +95,27 @@
     if (!canAdd) {
       const status = document.createElement('span');
       status.className = 'product-stock-status';
-      status.textContent = hasPrice ? 'Out of stock' : 'Price being verified';
-      status.setAttribute('aria-label', status.textContent);
-      info.appendChild(status);
+      if (hasPrice) { status.textContent = 'Out of stock'; status.setAttribute('aria-label', status.textContent); info.appendChild(status); }
     }
 
     const bottom = document.createElement('div');
     bottom.className = 'product-bottom';
     const price = document.createElement('strong');
-    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Price being verified';
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.textContent = canAdd ? 'Add' : 'Unavailable';
-    add.disabled = !canAdd;
-    add.setAttribute('aria-label', canAdd ? 'Add to basket' : (hasPrice ? 'Out of stock' : 'Price being verified'));
-    if (!canAdd) add.title = hasPrice ? 'Currently out of stock' : 'Price is being verified';
-    else add.addEventListener('click', () => {
-      if (typeof window.addToCart === 'function') window.addToCart(id, name, priceValue);
-    });
-    bottom.append(price, add);
+    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Ask for price';
+    if (!hasPrice) price.className = 'product-price-on-request';
+    let action;
+    if (canAdd) {
+      action = document.createElement('button'); action.type = 'button'; action.textContent = 'Add';
+      action.setAttribute('aria-label', 'Add to basket');
+      action.addEventListener('click', () => { if (typeof window.addToCart === 'function') window.addToCart(id, name, priceValue); });
+    } else if (!hasPrice) {
+      action = document.createElement('a'); action.className = 'product-enquire-button'; action.href = href; action.textContent = 'View';
+      action.setAttribute('aria-label', 'View ' + name + ' and ask about its price');
+    } else {
+      action = document.createElement('button'); action.type = 'button'; action.textContent = 'Unavailable'; action.disabled = true;
+      action.setAttribute('aria-label', 'Out of stock'); action.title = 'Currently out of stock';
+    }
+    bottom.append(price, action);
 
     const share = document.createElement('details');
     share.className = 'product-share-menu';

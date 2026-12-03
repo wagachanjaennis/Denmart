@@ -1,113 +1,128 @@
-DENMART EVOLVED — CATALOGUE, MOBILE, SEARCH & SPEED PATCH
-========================================================
+DENMART — 3 DECEMBER 2026 MOBILE STOREFRONT + CUSTOMER MESSAGES PATCH
+======================================================================
 
-BASE VERSION
-------------
-This patch was prepared from the newly uploaded evolved Denmart project archive.
-It is NOT based on the older “Denmart 5” downgrade, and it is NOT a full project.
+THIS IS A PATCH ONLY. It contains only the files to merge into the existing
+Denmart GitHub repository. It is based on the evolved 2 December Denmart source
+and the evolved catalogue/search/speed patch — not the older Denmart 5 build.
 
-UPLOAD ONLY THESE 13 FILES
---------------------------
+WHAT THIS UPDATE CHANGES
+------------------------
+PHONE EXPERIENCE
+- Adds a compact Browse categories & more button immediately below the brand
+  header. It opens a left-side panel containing all supermarket departments,
+  the full catalogue, other Denmart services, branches, advertising, messages
+  and the basket.
+- Applies the same phone menu to the homepage and /shop catalogue page.
+- Removes the department grid / aisle strip from the middle of the phone page;
+  desktop category navigation remains available and is not replaced.
+- Keeps the welcome/ad panels, search, More from Denmart and product catalogue
+  in the main page flow, while giving the mobile ad and search areas more width
+  and breathing room.
+- Refines product card spacing and tap targets on phones.
+
+PRICE DISPLAY
+- Removes the repeated prominent “Price being verified” label from public
+  product cards and live-search product grids.
+- Replaces it with a small, muted “Ask for price” hint and a working View link.
+- Unpriced products remain blocked from basket/checkout. A product detail page
+  offers “Ask Denmart about this item” and links to the new message form.
+- Priced but out-of-stock products continue to show an unavailable state.
+
+SUBTLE EDGE LIGHT
+- Adds a very thin, low-opacity light sweep along the screen edge at an
+  infrequent interval. Its interval and phase vary by browser/device, and it
+  is disabled when reduced motion is requested.
+
+MESSAGE DENMART
+- Adds a public form for general inquiries, complaints, concerns, product
+  questions, order questions, payment issues and delivery inquiries.
+- No shopper account is required. Messages are saved with the selected branch,
+  contact details, timestamp and message category.
+- Adds an owner-only inbox at /control/messages with New, In progress and
+  Resolved states and quick phone/WhatsApp/email follow-up links.
+- Adds a Customer messages shortcut to the admin dashboard and navigation.
+- The database addition is additive: db.create_all() creates the new
+  contact_messages table without dropping existing business data.
+
+PRESERVED
+---------
+The patch retains the evolved search/pagination path, product catalogue,
+advertising screens, branch pages, basket, checkout, M-PESA/PAY safeguards,
+POS, merchant workflows, image data and current owner settings. It does not
+rewrite product prices or stock quantities.
+
+FILES TO UPLOAD TO THE ROOT OF THE EXISTING GITHUB REPOSITORY
+-------------------------------------------------------------
 app.py
 bootstrap.py
+models.py
 routes/admin.py
 routes/api.py
 routes/shop.py
 static/css/app.css
 static/js/app.js
 static/js/shop-infinite.js
+templates/admin/_nav.html
+templates/admin/customer_messages.html                 [NEW FILE]
+templates/admin/dashboard.html
 templates/admin/settings.html
+templates/admin/storefront_order.html
 templates/base.html
 templates/shop/_card.html
 templates/shop/home.html
+templates/shop/product.html
 templates/shop/shop.html
 
-HOW TO UPLOAD
--------------
-1. Back up the current production database using the existing admin backup.
-2. Extract this ZIP directly into the ROOT of the existing Denmart GitHub repo.
-3. Allow the files to merge into the existing folders. Replace matching files only.
-4. Do not upload the folder containing this ZIP as a nested folder.
-5. Commit and push to the same branch already connected to Render.
-6. Do not delete or replace other files, uploaded product photos, environment
-   variables, Render settings, requirements, payment credentials, or the database.
+Keep the folder paths exactly as shown. Extract this ZIP directly into the
+existing GitHub repository root and let the folders merge. Replace matching
+files and add the one new template. Do not upload the enclosing ZIP folder as
+a nested directory. Do not delete any existing files.
 
-WHAT THIS PATCH DOES
---------------------
-- Keeps the evolved Denmart storefront, brand treatment, homepage layout,
-  advertisements, branch presentation, product pages, basket, checkout, POS,
-  M-PESA and merchant workflows in place.
-- Uses a consistent 60-product paginated storefront API for both home and shop.
-  The first page is bounded for fast mobile rendering; scrolling/Load more
-  requests further batches until the store catalogue is exhausted.
-- Adds a visible loading state, retry action and end-of-catalogue state rather
-  than leaving the product area silently blank when a batch fails.
-- Normalizes the public product response fields used by the different catalogue
-  renderers, and avoids a per-product relationship query for each page.
-- Improves the search path, typo-tolerant fallback, category matching, suggestion
-  display and live product-grid filtering. Search remains separate from the full
-  catalogue pager so a search does not load thousands of cards at once.
-- Removes periodic product-card shuffling that caused visual movement and
-  unnecessary client work during long browsing sessions.
-- Adds catalogue/search indexes with IF NOT EXISTS so common list and lookup
-  operations have database indexes without resetting existing records.
-- Adds a one-time, additive catalogue repair for active, identifiable products:
-  missing branch links are created; valid prior prices are restored when found;
-  otherwise the existing Kenyan retail benchmark estimator supplies a STARTER
-  PRICE that is written to price history. Existing positive selling prices are
-  preserved. No price can be considered a verified supplier or shelf price
-  merely because this migration supplied it.
-- Applies the previously requested launch stock baseline of at least 50 units
-  (or reserved quantity + 1 where higher) to the active catalogue and records
-  every increase in the inventory ledger. This is an owner-requested starting
-  baseline, NOT a physical stocktake or confirmation that 50 units are on the
-  shelf at either Toll or Kimbo. Verify quantities before accepting/fulfilling
-  real customer orders.
-- Adds owner controls under Control → Settings for a manually entered public
-  visitor figure, average customer rating, rating count and up to three customer
-  feedback highlights. These are blank until you enter them. The visitor figure
-  is a manual display value, not an automatic analytics count. Publish only real
-  customer feedback with permission; no testimonials are invented by this patch.
-
-DATABASE SAFETY / IMPORTANT NOTES
---------------------------------
-- The patch does NOT contain a SQLite database or JSON backup.
-- Do NOT upload a database backup to GitHub and do NOT replace the live Render
-  database with a local copy.
-- The startup migration uses its own version marker and runs once per business.
-  It adds/updates catalogue rows and records stock/price history; it does not
-  drop or recreate sales, payment, customer, or inventory tables.
-- Estimated starter prices and the 50-unit stock baseline must be checked by
-  the owner against real shelf prices and physically counted stock before
-  fulfilment. The stock ledger records the configured baseline, not a count.
-- The migration scopes products to the business's own category or existing
-  store-product links rather than attaching unrelated global catalogue items.
-
-AFTER DEPLOYMENT
-----------------
-1. Visit the homepage and /shop on desktop and phone while online.
-2. Check the first product batch, then scroll and press Load more. Confirm that
-   the catalogue continues beyond the first few dozen items and eventually
-   reaches its displayed end state.
-3. Search using a full product name, a brand, a barcode/SKU, and a misspelling.
-   Confirm the matching products appear in the search results/grid and clearing
-   the search restores normal catalogue browsing.
-4. Check product prices and branch stock in Control → Inventory. Physically
-   verify stock and correct any estimated prices before accepting orders.
-5. Add a positively priced, in-stock product to the basket. Confirm an item
-   without a positive price or available quantity cannot be added.
-6. Open Control → Settings and enter your own visitor/rating numbers and genuine
-   customer feedback only when you are ready to publish them.
-7. Test basket, checkout, branch selection, POS and payment approval on staging
-   or with a controlled test transaction. This patch intentionally does not
-   replace or relax existing payment/POS safeguards.
-8. Open the installed shopper PWA while online, allow it to refresh, then close
-   and reopen it. Do not clear storage or uninstall a till device that may still
-   have offline sales waiting to sync.
-
-VALIDATION
+DEPLOYMENT
 ----------
-Python compilation, JavaScript syntax checks, the existing search test script,
-M-PESA matcher rules, and Jinja parsing passed in the patch build environment.
-Flask and Flask-SQLAlchemy are not installed there, so a live HTTP/database test,
-Render deployment test, and physical Android/iPhone browser test were not run.
+1. Before deploying, make a fresh backup from the live Denmart Control Centre.
+2. Upload/merge only the 19 application files listed above. The README is
+   optional and is not an application file.
+3. Commit and push to the same branch already connected to the existing Render
+   service. Keep existing environment variables, persistent disk, payment
+   settings and Render configuration unchanged.
+4. Let Render deploy. The additive contact_messages table is created by the
+   existing db.create_all() startup path.
+5. On a phone, test the button below the logo, open/close the side panel, visit
+   a department, go to /shop and confirm the same menu is available there.
+6. Check that the two ad panels and More from Denmart remain in the page flow,
+   and departments no longer occupy the middle of the phone homepage.
+7. Inspect priced, unpriced and out-of-stock items. Confirm unpriced items show
+   the understated Ask for price hint and View action, and cannot enter the
+   basket until a real positive price is configured.
+8. Submit a test message. In the owner Control Centre, open Customer messages
+   or /control/messages, verify the submission, then mark it In progress and
+   Resolved. Delete/close any test message after verification if desired.
+9. Re-test search, Load more, basket, checkout, branch selection, M-PESA/PAY,
+   POS and merchant history using controlled test records/transactions.
+
+DATABASE BACKUPS INCLUDED SEPARATELY
+------------------------------------
+The paired SQLite and JSON files supplied with this patch retain the records
+from the clean backup files available in this conversation. Their internal
+snapshot/export timestamp is 1 December 2026 11:15 UTC. I added an empty
+contact_messages table to the SQLite copy and an empty contact_messages table
+entry to the JSON copy; all pre-existing records are unchanged.
+
+These are recovery/offline backups, not a live Render database download as of
+3 December. Do not upload them to GitHub and do not overwrite the live Render
+persistent database with them during deployment. A fresh live backup should be
+taken immediately before any restore, because live orders, payments, stock,
+and sales may have changed since the snapshot.
+
+VALIDATION PERFORMED
+--------------------
+- Python source compilation: passed.
+- JavaScript syntax checks for app.js and shop-infinite.js: passed.
+- Jinja template parsing: passed.
+- Existing search test script: passed (no failures reported).
+- Existing M-PESA matcher rules: passed.
+- SQLite integrity_check: passed.
+
+A Flask runtime test and real phone/browser test were not available in this
+editing environment. Confirm the listed routes and form on the Render deploy.

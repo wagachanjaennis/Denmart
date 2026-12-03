@@ -3,7 +3,7 @@ import base64
 import mimetypes
 import re
 from functools import lru_cache
-from datetime import date
+from datetime import date, datetime, timezone
 import random
 import json
 from pathlib import Path
@@ -13,11 +13,11 @@ import socket
 import requests
 
 from PIL import Image, ImageDraw, ImageFont
-from flask import Blueprint, render_template, request, session, send_file, Response, redirect, current_app, jsonify, url_for
+from flask import Blueprint, render_template, request, session, send_file, Response, redirect, current_app, jsonify, url_for, flash
 from sqlalchemy import or_, case
 from sqlalchemy.orm import contains_eager
 from extensions import db
-from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting
+from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting, ContactMessage
 from services.search import forgiving_rank
 from services.branding import brand_display_name
 from services.product_images import (public_product_image, has_public_product_image, data_url_to_bytes,
@@ -416,8 +416,62 @@ def shop():
 
 @bp.get("/contact")
 def contact():
-    # The locations page carries the currently configured mart phone and address.
-    return redirect(url_for("shop.locations"))
+    # The public inbox form lives on the homepage; this route takes shoppers to it.
+    return redirect(url_for("shop.home") + "#messageDenmart")
+
+
+@bp.post("/contact")
+def submit_contact_message():
+    """Accept a short public message without requiring a shopper account."""
+    if (request.form.get("website") or "").strip():  # quiet honeypot for basic bot filtering
+        return redirect(url_for("shop.home") + "#messageDenmart")
+
+    name = (request.form.get("name") or "").strip()[:120]
+    phone = (request.form.get("phone") or "").strip()[:40]
+    email = (request.form.get("email") or "").strip()[:160]
+    topic = (request.form.get("topic") or "GENERAL").strip().upper()
+    subject = (request.form.get("subject") or "").strip()[:160]
+    message = (request.form.get("message") or "").strip()[:4000]
+    allowed_topics = {"GENERAL", "COMPLAINT", "CONCERN", "PRODUCT", "ORDER", "PAYMENT", "DELIVERY"}
+    if topic not in allowed_topics:
+        topic = "GENERAL"
+    if not name or len(phone) < 7 or not message or len(message) < 8:
+        flash("Please add your name, a valid phone number and a little more detail so the team can help.", "error")
+        return redirect(url_for("shop.home") + "#messageDenmart")
+    if email and ("@" not in email or len(email) < 5):
+        flash("Please check the email address or leave it blank.", "error")
+        return redirect(url_for("shop.home") + "#messageDenmart")
+
+    # One message per session within 20 seconds helps limit accidental repeat taps.
+    now_ts = datetime.now(timezone.utc).timestamp()
+    try:
+        previous = float(session.get("denmart_contact_last_sent", 0) or 0)
+    except (TypeError, ValueError):
+        previous = 0
+    if now_ts - previous < 20:
+        flash("Your message was just sent. Please give the team a moment before sending another.", "info")
+        return redirect(url_for("shop.home") + "#messageDenmart")
+
+    store = selected_store()
+    business = Business.query.order_by(Business.created_at).first()
+    if not business:
+        flash("The message service is temporarily unavailable. Please try again shortly.", "error")
+        return redirect(url_for("shop.home") + "#messageDenmart")
+
+    contact = ContactMessage(
+        business_id=business.id,
+        store_id=store.id if store else None,
+        name=name, phone=phone, email=email or None,
+        topic=topic, subject=subject or None, message=message,
+        status="NEW", source_path=(request.referrer or "/")[:300],
+        ip_address=(request.remote_addr or "")[:80],
+        user_agent=(request.user_agent.string or "")[:500],
+    )
+    db.session.add(contact)
+    db.session.commit()
+    session["denmart_contact_last_sent"] = now_ts
+    flash("Your message has been sent to Denmart. The team can follow up using the phone number you provided.", "success")
+    return redirect(url_for("shop.home") + "#messageDenmart")
 
 
 @bp.get("/locations")

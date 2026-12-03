@@ -19,7 +19,7 @@ from services.branding import brand_display_name, brand_display_copy
 from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryTransaction, User,
                     AuditLog, Sale, SaleItem, Store, Business, Category, SystemError,
                     Expense, Role, SystemSetting, Permission, Customer, ProductAlias, ProductImage,
-                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, now)
+                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, ContactMessage, now)
 from services.audit import audit
 from services.backup_restore import export_database_json, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
 from services.search import forgiving_rank
@@ -2142,6 +2142,45 @@ def receive_purchase(purchase_id):
     db.session.commit(); audit("PURCHASE_RECEIVED", "PurchaseOrder", po.id, new_values={"status": po.status})
     flash(f"{po.reference_number} received and stock updated.", "success")
     return redirect(url_for("admin.purchases"))
+
+
+@bp.get(f"{ADMIN_BASE}/messages")
+@admin_required()
+def customer_messages():
+    business_id = current_user.business_id
+    status_filter = (request.args.get("status") or "ALL").strip().upper()
+    query = ContactMessage.query.filter_by(business_id=business_id)
+    if status_filter in {"NEW", "IN_PROGRESS", "RESOLVED"}:
+        query = query.filter_by(status=status_filter)
+    rows = query.order_by(ContactMessage.created_at.desc()).limit(500).all()
+    counts = {
+        "NEW": ContactMessage.query.filter_by(business_id=business_id, status="NEW").count(),
+        "IN_PROGRESS": ContactMessage.query.filter_by(business_id=business_id, status="IN_PROGRESS").count(),
+        "RESOLVED": ContactMessage.query.filter_by(business_id=business_id, status="RESOLVED").count(),
+    }
+    return render_template("admin/customer_messages.html", rows=rows,
+                           status_filter=status_filter, counts=counts)
+
+
+@bp.post(f"{ADMIN_BASE}/messages/<message_id>/status")
+@admin_required()
+def update_customer_message_status(message_id):
+    row = ContactMessage.query.filter_by(id=message_id, business_id=current_user.business_id).first_or_404()
+    new_status = (request.form.get("status") or "").strip().upper()
+    if new_status not in {"NEW", "IN_PROGRESS", "RESOLVED"}:
+        flash("Choose a valid message status.", "error")
+        return redirect(url_for("admin.customer_messages"))
+    old_status = row.status
+    row.status = new_status
+    db.session.commit()
+    audit("CUSTOMER_MESSAGE_STATUS_UPDATED", "ContactMessage", row.id,
+          old_values={"status": old_status}, new_values={"status": new_status})
+    flash("Message status updated.", "success")
+    return redirect(url_for("admin.customer_messages", status=status_filter_for_redirect(new_status)))
+
+
+def status_filter_for_redirect(value):
+    return value if value in {"NEW", "IN_PROGRESS", "RESOLVED"} else "ALL"
 
 
 @bp.get(f"{ADMIN_BASE}/customers")
