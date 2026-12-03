@@ -1,0 +1,64 @@
+{% extends 'base.html' %}{% block body_class %}admin-page{% endblock %}{% block chrome %}{% endblock %}
+{% block content %}
+<div class="control-shell">
+{% set admin_sidebar_class = 'control-sidebar' %}{% include 'admin/_nav.html' %}
+<main class="control-main delivery-desk">
+  <header class="control-header"><div><span class="eyebrow">LIVE FULFILMENT</span><h1>Deliveries</h1><p>Approved online orders appear here. One authorised colleague can claim each delivery.</p></div><div class="delivery-alert-tools"><span class="control-user">{{current_user.name}}<small>Delivery authority</small></span><button type="button" class="admin-action" id="enableAdminAlerts">Enable sound alerts</button></div></header>
+  <div class="delivery-alert-status" id="deliveryAlertStatus" role="status">Sound alerts are ready to enable. Keep this page open to hear new approved orders.</div>
+  <section class="delivery-order-list" id="deliveryOrderList">
+  {% for order in orders %}
+    {% set assignment = assignments.get(order.id) %}
+    {% set taker = delivery_staff.get(assignment.assigned_user_id) if assignment else none %}
+    {% set loc = order.delivery_location or '' %}
+    {% if order.delivery_latitude is not none and order.delivery_longitude is not none %}
+      {% set map_href = 'https://www.google.com/maps?q=' ~ order.delivery_latitude ~ ',' ~ order.delivery_longitude %}
+    {% else %}
+      {% set map_href = loc if loc.startswith('http://') or loc.startswith('https://') else ('https://www.google.com/maps/search/?api=1&query=' ~ (loc|urlencode)) %}
+    {% endif %}
+    <article class="delivery-order-card" data-order-id="{{order.id}}">
+      <div class="delivery-order-heading"><div><span class="delivery-order-ref">{{order.reference}}</span><small>{{order.paid_at.strftime('%d %b %Y · %H:%M') if order.paid_at else order.created_at.strftime('%d %b %Y · %H:%M')}}</small></div><span class="admin-badge">{{order.fulfillment_status.replace('_',' ').title()}}</span></div>
+      <div class="delivery-order-body">
+        <div class="delivery-order-customer"><strong>{{order.customer_name}}</strong><span>{{order.customer_phone}}</span><p>{{loc or 'Customer location not supplied'}}</p>{% if order.delivery_latitude is not none and order.delivery_longitude is not none %}<small class="delivery-gps-confirmed">GPS pin captured for this order</small>{% endif %}</div>
+        <div class="delivery-order-lines">
+          {% for item in items_by_order.get(order.id, []) %}<div><span>{{item.product_name_snapshot}} × {{item.quantity|float|round(3)}}</span><strong>KES {{'%.2f'|format(item.line_total|float)}}</strong></div>{% endfor %}
+          <div class="delivery-order-total"><span>Paid order total</span><strong>KES {{'%.2f'|format(order.expected_amount|float)}}</strong></div>
+        </div>
+      </div>
+      <div class="delivery-order-actions">
+        {% if loc %}<a class="admin-action delivery-map-link" href="{{map_href}}" target="_blank" rel="noopener">Open customer location</a>{% else %}<span class="delivery-location-missing">Ask customer for a location pin before dispatch.</span>{% endif %}
+        <span class="delivery-claim-state" data-claim-state>{% if assignment and assignment.status=='ACCEPTED' %}Taken by {{taker.name if taker else 'a delivery colleague'}}{% elif assignment and assignment.status=='COMPLETED' %}Delivered{% else %}Awaiting a delivery colleague{% endif %}</span>
+        {% if not assignment or assignment.status!='ACCEPTED' %}
+        <form method="post" action="/control/deliveries/{{order.id}}/claim"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="admin-action primary" type="submit">Take this delivery</button></form>
+        {% elif assignment.assigned_user_id==current_user.id or current_user.role.name=='OWNER' %}
+        <form method="post" action="/control/deliveries/{{order.id}}/complete" onsubmit="return confirm('Confirm that this customer delivery has been completed?');"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="admin-action primary" type="submit">Mark delivered</button></form>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="admin-panel delivery-empty"><strong>No approved deliveries are waiting.</strong><p>New paid online orders will appear here automatically while this page is open.</p></div>
+  {% endfor %}
+  </section>
+</main>
+</div>
+<script>
+(function(){
+  async function pollAssignments(){
+    try{
+      const response=await fetch('/control/deliveries/feed?since='+encodeURIComponent(new Date().toISOString()),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+      if(!response.ok)return;
+      const data=await response.json();
+      const claims=data.assignments||{};
+      Object.entries(claims).forEach(([id,claim])=>{
+        const card=document.querySelector('[data-order-id="'+CSS.escape(id)+'"]');
+        const label=card?.querySelector('[data-claim-state]');
+        if(label&&claim.status==='ACCEPTED'){
+          label.textContent='Taken by '+(claim.staff||'a delivery colleague');
+          card?.querySelector('form[action$="/claim"]')?.remove();
+        }
+      });
+    }catch(_){}
+  }
+  pollAssignments();window.setInterval(pollAssignments,10000);
+})();
+</script>
+{% endblock %}

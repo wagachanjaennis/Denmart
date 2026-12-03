@@ -1,25 +1,23 @@
 {% extends 'base.html' %}
 {% block body_class %}denmart-home-page{% endblock %}
 {% block content %}
-<div class="shop-home-layout denmart-home-v2">
-  <details class="mobile-shop-drawer">
-    <summary><span class="mobile-drawer-icon" aria-hidden="true">☷</span><span><strong>Browse categories & more</strong><small>Departments, branches and Denmart services</small></span><span class="mobile-drawer-chevron" aria-hidden="true">⌄</span></summary>
-    <button type="button" class="mobile-drawer-backdrop" data-close-mobile-drawer aria-label="Close category menu"></button>
-    <div class="mobile-shop-drawer-panel">
-      <div class="mobile-drawer-heading"><span>DENMART SUPERMARKET</span><strong>Shop by department</strong><button type="button" class="mobile-drawer-close" data-close-mobile-drawer>Close menu ×</button></div>
-      <a class="mobile-drawer-main-link" href="/shop{% if store %}?store={{store.code}}{% endif %}">All supermarket products</a>
-      <div class="mobile-drawer-category-list">{% for c in categories %}<a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}"><span>{{c.name}}</span><span aria-hidden="true">›</span></a>{% endfor %}</div>
-      <div class="mobile-drawer-secondary"><a href="#homeProductGrid">Shop products</a><a href="#denmartServices">More from Denmart</a><a href="/locations">Our branches</a><a href="/advertisement?view=advertise">Advertise with Denmart</a><a href="#messageDenmart">Message Denmart</a><a href="/cart">Basket</a></div>
-    </div>
-  </details>
+<div class="shop-home-layout denmart-home-v2">\n  <div class="mobile-department-menu" data-mobile-department-menu>
+  <button type="button" class="mobile-department-toggle" aria-expanded="false" aria-controls="mobileDepartmentPanel">Browse supermarket departments <span aria-hidden="true">⌄</span></button>
+  <div class="mobile-department-panel" id="mobileDepartmentPanel" hidden>
+    <div class="mobile-department-panel-head"><strong>Shop by department</strong><button type="button" class="mobile-department-close" aria-label="Close departments">×</button></div>
+    <a href="/shop{% if store %}?store={{store.code}}{% endif %}" class="mobile-department-link">All products</a>
+    {% for c in categories %}<a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}" class="mobile-department-link">{{c.name}}</a>{% endfor %}
+  </div>
+</div>
+
   <section class="denmart-ad-display" aria-label="Denmart Supermarket promotions">
     <article class="denmart-ad-screen denmart-welcome-screen">
       <div class="welcome-screen-copy">
         <span class="ad-screen-kicker">DENMART SUPERMARKET</span>
-        <h1>Your neighbourhood supermarket. Now online.</h1>
-        <p>Shop everyday essentials, fresh food, home care and more — with clear KES prices.</p>
+        <h1>Everyday supermarket essentials, ready when you are.</h1>
+        <p>Explore fresh picks, household favourites and useful weekly essentials from Denmart Supermarket.</p>
         <div class="welcome-screen-actions">
-          <a class="welcome-shop-link" href="#homeProductGrid">Shop the supermarket</a>
+          <a class="welcome-shop-link" href="/shop">Explore supermarket offers</a>
           <a class="denmart-qr-mini" href="/app-qr.png" target="_blank" rel="noopener"><img src="/app-qr.png" alt="Scan to open Denmart Supermarket"><span>Scan to shop</span></a>
         </div>
       </div>
@@ -54,7 +52,7 @@
         </div>
       </details>
       {% if gateway_links %}
-      <div class="denmart-gateway-section" id="denmartServices">
+      <div class="denmart-gateway-section">
         <div class="gateway-heading"><span class="hub-kicker">MORE FROM DENMART</span><span>Explore our other services</span></div>
         <div class="denmart-gateway-grid">
           {% for gate in gateway_links %}
@@ -71,16 +69,6 @@
         {% for branch in stores %}<div><span class="hours-branch-name">{{'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre' if branch.code == 'KIMBO' else branch.name)}}</span><span class="branch-open-status" data-branch-open-status>Checking hours…</span></div>{% endfor %}
         <small>Daily trading hours · 6:00 a.m. – 1:00 a.m.</small>
       </div>
-    </section>
-
-    <section class="denmart-message-section" id="messageDenmart" aria-labelledby="messageDenmartTitle">
-      <div class="denmart-message-intro"><span class="hub-kicker">WE ARE LISTENING</span><h2 id="messageDenmartTitle">Message Denmart</h2><p>Have a complaint, concern, product question or an inquiry about an order, payment or delivery? Send the team a message.</p><div class="denmart-message-promise"><span aria-hidden="true">●</span> Your message goes to the Denmart team inbox.</div></div>
-      <form class="denmart-message-form" action="/contact" method="post">
-        <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-        <label class="denmart-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-        <div class="denmart-message-fields"><label>Your name<input name="name" maxlength="120" required autocomplete="name" placeholder="Enter your name"></label><label>Phone number<input name="phone" maxlength="40" required autocomplete="tel" inputmode="tel" placeholder="07xx xxx xxx"></label><label>Email <small>(optional)</small><input name="email" type="email" maxlength="160" autocomplete="email" placeholder="you@example.com"></label><label>What is this about?<select name="topic"><option value="GENERAL">General inquiry</option><option value="COMPLAINT">Complaint</option><option value="CONCERN">Concern or feedback</option><option value="PRODUCT">Product or price question</option><option value="ORDER">Order inquiry</option><option value="PAYMENT">Payment inquiry</option><option value="DELIVERY">Delivery inquiry</option></select></label><label class="message-subject-field">Subject <small>(optional)</small><input name="subject" maxlength="160" placeholder="A short subject"></label><label class="message-body-field">Your message<textarea name="message" rows="4" minlength="8" maxlength="4000" required placeholder="Tell us what happened or how we can help…"></textarea></label></div>
-        <button type="submit">Send message to Denmart <span aria-hidden="true">→</span></button><small class="denmart-message-privacy">Please do not include passwords, PINs or full payment-card details.</small>
-      </form>
     </section>
 
     <section class="catalogue-section home-all-products" aria-label="Denmart Supermarket products">
@@ -116,9 +104,7 @@
     </div>
   </section>
 </div>
-<div class="denmart-edge-glint" aria-hidden="true"></div>
-<script>(function(){var root=document.documentElement;root.style.setProperty('--denmart-glint-duration',(24+Math.random()*19).toFixed(1)+'s');root.style.setProperty('--denmart-glint-delay',(4+Math.random()*13).toFixed(1)+'s')})();</script>
 {% if branch_schema %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@graph':branch_schema}|tojson }}</script>{% endif %}
 <script>try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (_) {}</script>
-<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261203-mobile-drawer-dm-price-glint-v1"></script>
+<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261203-stable-delivery-mobile-v6"></script>
 {% endblock %}
