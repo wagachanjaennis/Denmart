@@ -95,27 +95,25 @@
     if (!canAdd) {
       const status = document.createElement('span');
       status.className = 'product-stock-status';
-      if (hasPrice) { status.textContent = 'Out of stock'; status.setAttribute('aria-label', status.textContent); info.appendChild(status); }
+      status.textContent = hasPrice ? 'Out of stock' : 'Price being verified';
+      status.setAttribute('aria-label', status.textContent);
+      info.appendChild(status);
     }
 
     const bottom = document.createElement('div');
     bottom.className = 'product-bottom';
     const price = document.createElement('strong');
-    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Ask for price';
-    if (!hasPrice) price.className = 'product-price-on-request';
-    let action;
-    if (canAdd) {
-      action = document.createElement('button'); action.type = 'button'; action.textContent = 'Add';
-      action.setAttribute('aria-label', 'Add to basket');
-      action.addEventListener('click', () => { if (typeof window.addToCart === 'function') window.addToCart(id, name, priceValue); });
-    } else if (!hasPrice) {
-      action = document.createElement('a'); action.className = 'product-enquire-button'; action.href = href; action.textContent = 'View';
-      action.setAttribute('aria-label', 'View ' + name + ' and ask about its price');
-    } else {
-      action = document.createElement('button'); action.type = 'button'; action.textContent = 'Unavailable'; action.disabled = true;
-      action.setAttribute('aria-label', 'Out of stock'); action.title = 'Currently out of stock';
-    }
-    bottom.append(price, action);
+    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Price being verified';
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.textContent = canAdd ? 'Add' : 'Unavailable';
+    add.disabled = !canAdd;
+    add.setAttribute('aria-label', canAdd ? 'Add to basket' : (hasPrice ? 'Out of stock' : 'Price being verified'));
+    if (!canAdd) add.title = hasPrice ? 'Currently out of stock' : 'Price is being verified';
+    else add.addEventListener('click', () => {
+      if (typeof window.addToCart === 'function') window.addToCart(id, name, priceValue);
+    });
+    bottom.append(price, add);
 
     const share = document.createElement('details');
     share.className = 'product-share-menu';
@@ -174,7 +172,7 @@
     try {
       const url = new URL('/shop/api/products', location.origin);
       url.searchParams.set('page', String(page + 1));
-      url.searchParams.set('page_size', '60');
+      url.searchParams.set('page_size', '36');
       if (query) url.searchParams.set('q', query);
       if (category) url.searchParams.set('category', category);
       if (storeCode) url.searchParams.set('store', storeCode);
@@ -215,11 +213,10 @@
         sentinel.textContent = loaded ? 'You have reached the end of the catalogue.' : 'No products are available for this selection.';
         sentinel.disabled = true;
         stopWatching();
-      } else if (!added && consecutiveEmptyPages < 3) {
-        sentinel.textContent = 'Checking the next catalogue batch…';
-        queueMicrotask(() => { if (!loading && !ended) loadMore(); });
       } else if (!added) {
-        sentinel.textContent = 'Catalogue paging paused. Tap to continue.';
+        // Do not recursively fetch empty pages: a malformed/slow catalogue response
+        // must never lock the browser into an unbounded scroll-loading loop.
+        sentinel.textContent = 'No new products in this batch. Tap to continue.';
         sentinel.disabled = false;
       } else {
         sentinel.textContent = 'Load more products';
@@ -247,7 +244,7 @@
   if ('IntersectionObserver' in window) {
     observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) loadMore();
-    }, { rootMargin: '900px 0px', threshold: 0 });
+    }, { rootMargin: '420px 0px', threshold: 0 });
     observer.observe(sentinel);
   } else {
     window.addEventListener('scroll', checkNearEnd, { passive: true });

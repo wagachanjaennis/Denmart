@@ -99,7 +99,7 @@
         const subtitle=document.createElement('small');subtitle.className='live-search-option-brand';subtitle.textContent=item.brand||'Everyday essentials';
         copy.append(title,subtitle);
         const meta=document.createElement('span');meta.className='live-search-option-meta';
-        const priceText=document.createElement('strong');priceText.textContent=price>0?'KES '+searchMoney(price):'Ask for price';
+        const priceText=document.createElement('strong');priceText.textContent=price>0?'KES '+searchMoney(price):'Price pending';
         const stockText=document.createElement('small');stockText.textContent=canAdd?'Available':'Unavailable';stockText.classList.add(canAdd?'is-available':'is-unavailable');
         meta.append(priceText,stockText);
         option.append(media,copy,meta);
@@ -126,9 +126,9 @@
         const brand=document.createElement('span');brand.className='product-brand';brand.textContent=item.brand||'Everyday';
         const title=document.createElement('a');title.className='product-title';title.href=href;title.textContent=item.name||'Product';
         info.append(brand,title);
-        if(!inStock&&hasPrice){const stock=document.createElement('span');stock.className='product-stock-status';stock.textContent='Out of stock';info.appendChild(stock)}
-        const bottom=document.createElement('div');bottom.className='product-bottom';const price=document.createElement('strong');price.textContent=hasPrice?'KES '+searchMoney(priceValue):'Ask for price';if(!hasPrice)price.className='product-price-on-request';
-        let add;if(inStock){add=document.createElement('button');add.type='button';add.textContent='Add';add.addEventListener('click',()=>window.addToCart(String(item.id),item.name||'Product',priceValue));}else if(!hasPrice){add=document.createElement('a');add.className='product-enquire-button';add.href=href;add.textContent='View';}else{add=document.createElement('button');add.type='button';add.textContent='Unavailable';add.disabled=true;add.title='Currently out of stock';}
+        if(!inStock){const stock=document.createElement('span');stock.className='product-stock-status';stock.textContent=hasPrice?'Out of stock':'Price being verified';info.appendChild(stock)}
+        const bottom=document.createElement('div');bottom.className='product-bottom';const price=document.createElement('strong');price.textContent=hasPrice?'KES '+searchMoney(priceValue):'Price being verified';
+        const add=document.createElement('button');add.type='button';add.textContent=inStock?'Add':'Unavailable';add.disabled=!inStock;add.setAttribute('aria-label',inStock?'Add '+(item.name||'product')+' to basket':(hasPrice?'Out of stock':'Price being verified'));if(inStock)add.addEventListener('click',()=>window.addToCart(String(item.id),item.name||'Product',priceValue));
         bottom.append(price,add);addShareMenu(bottom,item.name||'Denmart product',href);info.append(bottom);article.append(link,info);fragment.appendChild(article);
       });
       grid.appendChild(fragment);
@@ -178,14 +178,6 @@
     if(input.value.trim().length>=2)search();
   });
 
-  // Close the mobile department drawer from its backdrop, close control or Escape.
-  document.querySelectorAll('[data-close-mobile-drawer]').forEach(control=>{
-    control.addEventListener('click',()=>{const drawer=control.closest('.mobile-shop-drawer');if(drawer)drawer.open=false;});
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape')document.querySelectorAll('.mobile-shop-drawer[open]').forEach(drawer=>{drawer.open=false;});
-  });
-
   // Keyboard-wedge scanners (USB/Bluetooth, 1D or 2D) type into ordinary inputs.
   // Prevent their common Enter suffix from accidentally submitting the whole form.
   document.querySelectorAll('input[name="barcode"]').forEach(input=>{
@@ -195,6 +187,45 @@
     });
     input.addEventListener('input',()=>{input.classList.remove('scanner-captured');input.dataset.lastBarcodeInput=String(Date.now())});
   });
+  // A swipe that begins on a product card is a scroll gesture, not a product click.
+  const productGesture=new WeakMap();
+  document.addEventListener('pointerdown',event=>{
+    const link=event.target.closest('.product-card a');
+    if(link&&event.pointerType!=='mouse')productGesture.set(link,{x:event.clientX,y:event.clientY,moved:false});
+  },true);
+  document.addEventListener('pointermove',event=>{
+    const link=event.target.closest('.product-card a');
+    const start=link&&productGesture.get(link);
+    if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>12)start.moved=true;
+  },true);
+  document.addEventListener('click',event=>{
+    const link=event.target.closest('.product-card a');
+    const start=link&&productGesture.get(link);
+    if(start&&start.moved){event.preventDefault();event.stopPropagation();productGesture.delete(link);}
+  },true);
+
+  // Compact mobile department drawer sits immediately below the brand header.
+  document.querySelectorAll('[data-mobile-department-menu]').forEach(menu=>{
+    const toggle=menu.querySelector('.mobile-department-toggle');
+    const panel=menu.querySelector('.mobile-department-panel');
+    const close=menu.querySelector('.mobile-department-close');
+    const setOpen=open=>{if(!panel||!toggle)return;panel.hidden=!open;toggle.setAttribute('aria-expanded',open?'true':'false');};
+    toggle?.addEventListener('click',()=>setOpen(panel.hidden));
+    close?.addEventListener('click',()=>setOpen(false));
+    document.addEventListener('click',event=>{if(!menu.contains(event.target))setOpen(false);});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')setOpen(false);});
+  });
+
+  // A deliberate refresh returns shoppers to the top instead of restoring a
+  // confusing mid-card position after a long infinite-scroll session.
+  try{
+    const navigation=performance.getEntriesByType('navigation')[0];
+    if(navigation?.type==='reload'){
+      history.scrollRestoration='manual';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,0)));
+    }
+  }catch(_e){}
+
   updateCounts();renderCartPage();cacheRenderedProducts();hydrateCart();if(!location.pathname.startsWith('/control')&&!location.pathname.startsWith('/merchant')&&'serviceWorker' in navigator)navigator.serviceWorker.register('/shop/sw.js',{scope:'/'}).catch(()=>{});
 })();
 function shareDenmartShop(){const data={title:'Denmart Online Shop',text:'Browse Denmart online',url:window.location.origin+'/shop'};if(navigator.share){navigator.share(data).catch(()=>{});return;}if(navigator.clipboard)navigator.clipboard.writeText(data.url).then(()=>alert('Denmart shop link copied.')).catch(()=>{});}
