@@ -114,10 +114,24 @@ def _capture_existing_product_images():
 
 
 def _reconcile_restored_product_images(previous_images):
-    """Preserve matching photos across restores and synchronize the primary image table."""
+    """Apply the GitHub image vault, then preserve any newer admin photo edits."""
     previous_images = previous_images or {}
     from models import Product, ProductImage
     import uuid
+
+    # A restored SQLite backup can contain an older product photo. The GitHub
+    # manifest is authoritative for images captured into the vault, but the
+    # manifest applier keeps a newer ADMIN_UPLOAD/ADMIN_GALLERY edit from the
+    # restored database when its timestamp is later than the manifest snapshot.
+    try:
+        from catalogue_feeder import apply_github_image_manifest
+        apply_github_image_manifest()
+    except Exception:
+        # Image reconciliation must never turn a valid database restore into a
+        # failed restore. The normal product-image preservation below remains.
+        import logging
+        logging.getLogger(__name__).exception("GitHub catalogue image overlay failed during restore")
+        db.session.rollback()
 
     changed = False
     for product in Product.query.all():

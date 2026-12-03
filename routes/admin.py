@@ -2830,7 +2830,7 @@ def security():
 @admin_required("backup.create")
 def backups():
     latest = AuditLog.query.filter_by(business_id=current_user.business_id).filter(
-        AuditLog.action.in_(["BACKUP_JSON_EXPORTED", "BACKUP_SQLITE_EXPORTED", "BACKUP_JSON_RESTORED", "BACKUP_SQLITE_RESTORED"])
+        AuditLog.action.in_(["BACKUP_JSON_EXPORTED", "BACKUP_SQLITE_EXPORTED", "BACKUP_JSON_RESTORED", "BACKUP_SQLITE_RESTORED", "PRICE_INVENTORY_EXPORTED", "PRICE_INVENTORY_RESTORED"])
     ).order_by(AuditLog.created_at.desc()).limit(40).all()
     return render_template("admin/backups.html", latest=latest)
 
@@ -2881,6 +2881,208 @@ def export_sqlite():
             pass
         current_app.logger.exception("SQLite backup generation failed")
         flash(f"SQLite backup could not be generated: {str(exc)[:220]}", "error")
+        return redirect(url_for("admin.backups"))
+
+
+@bp.get(f"{ADMIN_BASE}/export.price-inventory")
+@admin_required("backup.create")
+def export_price_inventory():
+    """Export current per-store prices and stock, without operational history."""
+    from decimal import Decimal
+
+    stores = Store.query.filter_by(business_id=current_user.business_id).all()
+    store_by_id = {store.id: store for store in stores}
+    store_products = (StoreProduct.query.join(Store, Store.id == StoreProduct.store_id)
+                      .filter(Store.business_id == current_user.business_id)
+                      .order_by(Store.code.asc(), StoreProduct.product_id.asc()).all())
+    rows = []
+    for item in store_products:
+        store = store_by_id.get(item.store_id)
+        if not store:
+            continue
+        product = item.product
+        rows.append({
+            "store_code": str(store.code or "").strip().upper(),
+            "store_name": str(store.name or "").strip(),
+            "product_id": str(item.product_id),
+            "product_slug": str(product.slug or "") if product else "",
+            "product_name": str(product.name or "") if product else "",
+            "sku": str(product.sku or "") if product else "",
+            "barcode": str(product.barcode or "") if product else "",
+            "cost_price": str(item.cost_price if item.cost_price is not None else 0),
+            "selling_price": str(item.selling_price if item.selling_price is not None else 0),
+            "minimum_price": str(item.minimum_price if item.minimum_price is not None else 0),
+            "maximum_price": str(item.maximum_price) if item.maximum_price is not None else None,
+            "stock_quantity": str(item.stock_quantity if item.stock_quantity is not None else 0),
+            "reserved_quantity": str(item.reserved_quantity if item.reserved_quantity is not None else 0),
+            "reorder_level": str(item.reorder_level if item.reorder_level is not None else 0),
+            "is_available": bool(item.is_available),
+            "available_online": bool(item.available_online),
+            "available_pos": bool(item.available_pos),
+            "storefront_sort_order": item.storefront_sort_order,
+        })
+
+    payload = {
+        "format": "denmart-price-inventory-v1",
+        "exported_at": now().isoformat(),
+        "currency": "KES",
+        "business_name": str(current_user.business.name or "Denmart Supermarket"),
+        "store_count": len(stores),
+        "row_count": len(rows),
+        "rows": rows,
+    }
+    audit("PRICE_INVENTORY_EXPORTED", "Business", current_user.business_id,
+          new_values={"format": payload["format"], "rows": len(rows), "stores": len(stores)})
+    raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    return send_file(BytesIO(raw), mimetype="application/json", as_attachment=True,
+                     download_name=f"denmart-price-stock-{now().strftime('%Y%m%d-%H%M%S')}.json")
+
+
+@bp.post(f"{ADMIN_BASE}/restore/price-inventory")
+@admin_required("backup.create")
+def restore_price_inventory():
+    """Restore only SKU pricing/inventory state; retain all operational tables."""
+    from decimal import Decimal, InvalidOperation
+
+    upload = request.files.get("price_inventory_file")
+    if request.form.get("confirm_price_inventory") != "APPLY" or not upload:
+        flash("Choose a price and stock snapshot and confirm APPLY before importing.", "error")
+        return redirect(url_for("admin.backups"))
+
+    try:
+        raw = upload.stream.read()
+        if not raw:
+            raise ValueError("The selected price and stock file is empty.")
+        payload = json.loads(raw.decode("utf-8-sig"))
+        if not isinstance(payload, dict) or payload.get("format") != "denmart-price-inventory-v1":
+            raise ValueError("Unsupported file. Choose a Denmart price and stock snapshot.")
+        incoming_rows = payload.get("rows")
+        if not isinstance(incoming_rows, list) or not incoming_rows:
+            raise ValueError("The snapshot has no price and stock rows.")
+        if len(incoming_rows) > 100000:
+            raise ValueError("The snapshot contains too many rows to process safely.")
+
+        target_stores = Store.query.filter_by(business_id=current_user.business_id).all()
+        target_by_code = {str(store.code or "").strip().upper(): store for store in target_stores}
+        source_codes = {str(row.get("store_code") or "").strip().upper()
+                        for row in incoming_rows if isinstance(row, dict)}
+        incoming_product_ids = {str(row.get("product_id") or "").strip()
+                                for row in incoming_rows if isinstance(row, dict)}
+        incoming_product_ids.discard("")
+        incoming_product_slugs = {str(row.get("product_slug") or "").strip()
+                                  for row in incoming_rows if isinstance(row, dict)}
+        incoming_product_slugs.discard("")
+        known_products_by_id = {product.id: product for product in Product.query
+                                .filter(Product.id.in_(incoming_product_ids)).all()} if incoming_product_ids else {}
+        known_products_by_slug = {product.slug: product for product in Product.query
+                                  .filter(Product.slug.in_(incoming_product_slugs)).all()} if incoming_product_slugs else {}
+        # Only infer a branch when both source and destination have exactly one.
+        single_store_fallback = (len(target_stores) == 1 and len(source_codes) == 1)
+        if not target_stores:
+            raise ValueError("No store is configured for this business. Complete setup first.")
+
+        decimal_fields = ("cost_price", "selling_price", "minimum_price", "maximum_price",
+                          "stock_quantity", "reserved_quantity", "reorder_level")
+        boolean_fields = ("is_available", "available_online", "available_pos")
+        seen = set()
+        prepared = []
+        for index, source in enumerate(incoming_rows, start=1):
+            if not isinstance(source, dict):
+                raise ValueError(f"Row {index} is not a valid object.")
+            store_code = str(source.get("store_code") or "").strip().upper()
+            store = target_by_code.get(store_code)
+            if not store and single_store_fallback:
+                store = target_stores[0]
+            if not store:
+                # Do not silently assign one branch's stock to another branch.
+                continue
+            source_product_id = str(source.get("product_id") or "").strip()
+            product_slug = str(source.get("product_slug") or "").strip()
+            if not source_product_id and not product_slug:
+                raise ValueError(f"Row {index} is missing its product ID and slug.")
+            product = known_products_by_id.get(source_product_id)
+            if product and product_slug and product.slug != product_slug:
+                product = None
+            if not product and product_slug:
+                product = known_products_by_slug.get(product_slug)
+            if not product:
+                continue
+            product_id = product.id
+            key = (store.id, product_id)
+            if key in seen:
+                raise ValueError(f"The snapshot contains a duplicate product/store row at row {index}.")
+            seen.add(key)
+            values = {}
+            for field in decimal_fields:
+                value = source.get(field)
+                if value is None and field == "maximum_price":
+                    values[field] = None
+                    continue
+                try:
+                    number = Decimal(str(value if value is not None else 0))
+                except (InvalidOperation, TypeError, ValueError):
+                    raise ValueError(f"Row {index} has an invalid {field.replace('_', ' ')} value.")
+                if not number.is_finite() or number < 0:
+                    raise ValueError(f"Row {index} has a negative or invalid {field.replace('_', ' ')} value.")
+                values[field] = number
+            for field in boolean_fields:
+                value = source.get(field, False)
+                if not isinstance(value, (bool, int)) or value not in (True, False, 0, 1):
+                    raise ValueError(f"Row {index} has an invalid {field.replace('_', ' ')} flag.")
+                values[field] = bool(value)
+            sort_order = source.get("storefront_sort_order")
+            if sort_order is not None:
+                try:
+                    sort_order = int(sort_order)
+                except (TypeError, ValueError):
+                    raise ValueError(f"Row {index} has an invalid storefront order.")
+            values["storefront_sort_order"] = sort_order
+            # Products without a valid selling price must not be switched on for online sales.
+            if values["selling_price"] <= 0:
+                values["available_online"] = False
+                values["available_pos"] = False
+            prepared.append((store, product_id, values))
+
+        if not prepared:
+            raise ValueError("No rows matched products and stores in this database. Check that the GitHub catalogue has loaded and store codes match.")
+
+        target_store_ids = {store.id for store, _, _ in prepared}
+        target_product_ids = {product_id for _, product_id, _ in prepared}
+        existing_rows = (StoreProduct.query.filter(StoreProduct.store_id.in_(target_store_ids),
+                                                   StoreProduct.product_id.in_(target_product_ids)).all()
+                         if target_store_ids and target_product_ids else [])
+        existing_map = {(item.store_id, item.product_id): item for item in existing_rows}
+        pricing_rules = {}
+        applied = created = 0
+        for store, product_id, values in prepared:
+            item = existing_map.get((store.id, product_id))
+            if not item:
+                if store.id not in pricing_rules:
+                    pricing_rules[store.id] = (PricingRule.query.filter_by(
+                        business_id=current_user.business_id, store_id=store.id
+                    ).order_by(PricingRule.priority.asc()).first())
+                active_rule = pricing_rules[store.id]
+                item = StoreProduct(store_id=store.id, product_id=product_id,
+                                    pricing_rule_id=active_rule.id if active_rule else None)
+                db.session.add(item)
+                existing_map[(store.id, product_id)] = item
+                created += 1
+            for field, value in values.items():
+                setattr(item, field, value)
+            applied += 1
+
+        db.session.commit()
+        skipped = len(incoming_rows) - len(prepared)
+        audit("PRICE_INVENTORY_RESTORED", "Business", current_user.business_id,
+              new_values={"format": payload["format"], "rows_applied": applied,
+                          "rows_created": created, "rows_skipped": skipped,
+                          "exported_at": payload.get("exported_at")})
+        flash(f"Price and stock snapshot applied: {applied:,} product/store rows. {created:,} missing rows created; {skipped:,} unmatched rows skipped. Sales, customers, orders and payments were not changed.", "success")
+        return redirect(url_for("admin.backups"))
+    except Exception as exc:
+        db.session.rollback()
+        current_app.logger.exception("Price and stock restore failed")
+        flash(f"Price and stock restore failed: {str(exc)[:220]}", "error")
         return redirect(url_for("admin.backups"))
 
 
