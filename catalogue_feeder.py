@@ -12,7 +12,7 @@ from pathlib import Path
 
 from extensions import db
 from models import (Business, Store, PricingRule, Category, Product, ProductImage,
-                    ProductAlias, StoreProduct)
+                    ProductAlias, StoreProduct, SystemSetting)
 
 log = logging.getLogger(__name__)
 TABLE_ORDER = ("categories", "products", "product_images", "product_aliases")
@@ -389,3 +389,53 @@ def seed_catalogue_if_empty():
         "image_manifest": media,
         "prices_source": "restorable SQLite database only",
     }
+
+
+
+def ensure_market_prices_after_github_seed():
+    """Run the existing Kenyan retail starter-pricing pass after GitHub catalogue import.
+
+    Existing positive selling prices and acceptable price-history values are preserved.
+    Only unpriced rows are estimated, and the bootstrap routine records the estimate
+    source in PriceHistory. This is a one-time, versioned migration.
+    """
+    businesses = Business.query.order_by(Business.created_at).all()
+    if not businesses:
+        return {"processed": False, "reason": "business bootstrap incomplete"}
+
+    version_key = "denmart_github_seed_pricing_after_catalogue_20261203_v1"
+    legacy_key = "denmart_active_catalogue_sellable_20261201_v2"
+    pending = [business for business in businesses if not SystemSetting.query.filter_by(
+        business_id=business.id, key=version_key
+    ).first()]
+    if not pending:
+        return {"processed": False, "reason": "already applied"}
+
+    # The previous bootstrap pass ran before the GitHub feeder on first boot.
+    # Clear its one-time marker for this single post-import pass. The underlying
+    # routine preserves every positive price and restores valid price history.
+    for business in pending:
+        legacy = SystemSetting.query.filter_by(
+            business_id=business.id, key=legacy_key
+        ).first()
+        if legacy:
+            db.session.delete(legacy)
+    db.session.commit()
+
+    from bootstrap import _ensure_denmart_active_catalogue_sellable
+    _ensure_denmart_active_catalogue_sellable()
+
+    for business in pending:
+        marker = SystemSetting.query.filter_by(
+            business_id=business.id, key=version_key
+        ).first()
+        if not marker:
+            db.session.add(SystemSetting(
+                business_id=business.id,
+                key=version_key,
+                value=("Applied once after GitHub catalogue import. Existing positive prices and "
+                       "valid price history preserved; zero-price products priced using the "
+                       "Kenyan retail starter-estimate rules where product identity allowed."),
+            ))
+    db.session.commit()
+    return {"processed": True, "businesses": len(pending), "source": "existing Kenyan market starter estimator"}
