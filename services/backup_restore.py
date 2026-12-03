@@ -230,9 +230,19 @@ def restore_database_json(payload):
     missing = [name for name in known if name not in tables_data]
     if missing:
         raise ValueError("Backup is incomplete; missing application tables: " + ", ".join(missing[:8]))
-    unknown = [name for name in tables_data if name not in known]
+    # Backups can contain empty legacy/optional tables that this application
+    # version no longer models (for example contact_messages). Empty tables
+    # carry no records to lose, so safely ignore them. Never silently discard
+    # a populated unknown table.
+    unknown = [name for name, rows in tables_data.items()
+               if name not in known and isinstance(rows, list) and len(rows) > 0]
+    malformed_unknown = [name for name, rows in tables_data.items()
+                         if name not in known and not isinstance(rows, list)]
+    if malformed_unknown:
+        raise ValueError("Backup contains invalid unsupported tables: " + ", ".join(malformed_unknown[:8]))
     if unknown:
-        raise ValueError("Backup contains unsupported tables: " + ", ".join(unknown[:8]))
+        raise ValueError("Backup contains populated tables unsupported by this version: " + ", ".join(unknown[:8])
+                         + ". Export with the matching application version or migrate these records first.")
 
     # Preflight every column before the destructive transaction starts. Older
     # snapshots may omit only columns that are nullable or have a DB/model default.
@@ -421,10 +431,22 @@ def restore_sqlite_snapshot(path: str | Path, batch_size: int = 2000):
                 "SQLite backup is incomplete; missing tables: " + ", ".join(missing_tables[:8])
                 + (" …" if len(missing_tables) > 8 else "")
             )
+        # Permit empty legacy/optional tables absent from the current ORM.
+        # Reject populated unknown tables rather than silently throwing data away.
         unknown = available - set(known)
+        populated_unknown = []
         if unknown:
+            with sqlite3.connect(str(path)) as raw:
+                for table_name in sorted(unknown):
+                    quoted = table_name.replace('"', '""')
+                    row_count = raw.execute(f'SELECT COUNT(*) FROM "{quoted}"').fetchone()[0]
+                    if row_count:
+                        populated_unknown.append(f"{table_name} ({row_count} rows)")
+        if populated_unknown:
             raise ValueError(
-                "SQLite backup contains unsupported tables: " + ", ".join(sorted(unknown)[:8])
+                "SQLite backup contains populated tables unsupported by this version: "
+                + ", ".join(populated_unknown[:8])
+                + ". No data was restored or discarded; use the matching application version or migrate these records first."
             )
 
         source_metadata = MetaData()
