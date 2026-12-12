@@ -5,11 +5,11 @@ import re
 import hashlib
 from flask import Blueprint, current_app, jsonify, request, url_for
 from flask_login import current_user, login_required
-from sqlalchemy import or_
+from sqlalchemy import or_, and_
 from sqlalchemy.orm import contains_eager
 from extensions import csrf, db
 from models import Product, ProductAlias, StoreProduct, Sale, SaleItem, InventoryTransaction, now, Store, Customer, Business, SystemSetting, GatewaySmsMessage
-from services.search import forgiving_rank
+from services.search import forgiving_rank, normalize_text
 from services.product_images import public_product_image, has_public_product_image
 
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -189,51 +189,78 @@ def _gateway_parse_phone(message):
 
 @bp.get("/products/search")
 def product_search():
-    # PUBLIC catalogue: never expose stock, cost, supplier, internal IDs beyond
-    # the cart-facing StoreProduct token, or operational endpoints.
-    q = request.args.get("q", "").strip(); store_id = request.args.get("store_id")
+    # Public type-ahead search: use an indexed, token-aware SQL candidate scan,
+    # then apply Denmart's field-aware relevance score. Do not load the entire
+    # 1,298+ product catalogue into Python on every keystroke.
+    q = request.args.get("q", "").strip()[:100]
+    store_id = request.args.get("store_id")
     if not store_id:
         store_code = request.args.get("store", "").strip()
         if store_code:
             selected = Store.query.filter_by(code=store_code, is_active=True).first()
             store_id = selected.id if selected else None
-    # Online browsing must show real saved catalogue rows even when stock is zero;
-    # the UI marks those items out of stock and disables purchase instead of hiding them.
+
     query = (StoreProduct.query.join(Product)
              .options(contains_eager(StoreProduct.product))
-             .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True), Product.status == "ACTIVE"))
-    if store_id: query = query.filter(StoreProduct.store_id == store_id)
+             .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
+                     Product.status == "ACTIVE"))
+    if store_id:
+        query = query.filter(StoreProduct.store_id == store_id)
     category_id = request.args.get("category_id", "").strip()
-    if category_id: query = query.filter(or_(Product.category_id == category_id, Product.subcategory_id == category_id))
+    if category_id:
+        query = query.filter(or_(Product.category_id == category_id, Product.subcategory_id == category_id))
+
     if q and len(q) >= 2:
-        needle = f"%{q[:100]}%"
-        alias_ids = db.session.query(ProductAlias.product_id).filter(ProductAlias.alias.ilike(needle)).limit(800)
-        narrowed = query.filter(or_(Product.name.ilike(needle), Product.brand.ilike(needle),
-                                    Product.barcode.ilike(needle), Product.sku.ilike(needle),
-                                    Product.search_keywords.ilike(needle), Product.id.in_(alias_ids)))
-        rows = narrowed.order_by(Product.name).limit(500).all()
-        # Keep typo-tolerant search for unusual misspellings if SQL matching found none.
-        if not rows:
-            # The typo-tolerant fallback must see the complete current store
-            # catalogue, not just the first alphabetical slice. The Denmart
-            # catalogue is a few thousand rows; eager loading avoids N+1 queries.
-            rows = query.order_by(Product.name, Product.id).limit(10000).all()
+        from services.search_indexes import ensure_catalogue_search_indexes
+        trigram_available = ensure_catalogue_search_indexes()
+        tokens = [word for word in normalize_text(q).split() if len(word) > 1]
+        if not tokens:
+            tokens = [q]
+        token_conditions = []
+        for token in tokens[:8]:
+            pattern = f"%{token}%"
+            alias_ids = db.session.query(ProductAlias.product_id).filter(ProductAlias.alias.ilike(pattern))
+            token_conditions.append(or_(
+                Product.name.ilike(pattern), Product.brand.ilike(pattern),
+                Product.barcode.ilike(pattern), Product.sku.ilike(pattern),
+                Product.search_keywords.ilike(pattern), Product.id.in_(alias_ids),
+            ))
+        narrowed = query.filter(and_(*token_conditions))
+        rows = narrowed.order_by(Product.name, Product.id).limit(1200).all()
+
+        # A PostgreSQL trigram fallback catches minor spelling errors without
+        # scanning/returning the entire catalogue. SQLite keeps the exact-token path.
+        if not rows and db.engine.dialect.name == "postgresql" and trigram_available and len(q) >= 3:
+            from sqlalchemy import func as sql_func
+            alias_candidate_ids = db.session.query(ProductAlias.product_id).filter(sql_func.similarity(ProductAlias.alias, q) >= 0.20)
+            fuzzy = or_(
+                sql_func.similarity(Product.name, q) >= 0.16,
+                sql_func.similarity(Product.brand, q) >= 0.20,
+                sql_func.similarity(Product.search_keywords, q) >= 0.15,
+                Product.id.in_(alias_candidate_ids),
+            )
+            rows = query.filter(fuzzy).order_by(Product.name, Product.id).limit(1200).all()
+        if not rows and db.engine.dialect.name != "postgresql":
+            # Typo-tolerant ranking is intentionally bounded on SQLite/dev hosts.
+            any_token = or_(*token_conditions)
+            rows = query.filter(any_token).order_by(Product.name, Product.id).limit(1200).all()
     else:
-        rows = query.order_by(Product.name).limit(300).all()
+        rows = query.order_by(Product.name, Product.id).limit(300).all()
+
     from services.catalogue_feeder import apply_online_feeder_overlay
-    # This is the public online product API. The /api/pos/* endpoints intentionally
-    # do not call the feeder so local scanning and offline stock remain unchanged.
-    business_id = next((r.store.business_id for r in rows if getattr(r, "store", None)), None) or (Store.query.filter_by(id=store_id).first().business_id if store_id and Store.query.filter_by(id=store_id).first() else None)
+    business_id = next((r.store.business_id for r in rows if getattr(r, "store", None)), None)
+    if not business_id and store_id:
+        chosen_store = Store.query.filter_by(id=store_id).first()
+        business_id = chosen_store.business_id if chosen_store else None
     apply_online_feeder_overlay(rows, business_id)
+
     if q:
         aliases_by_product = {}
         ids = [r.product_id for r in rows]
         if ids:
             for alias in ProductAlias.query.filter(ProductAlias.product_id.in_(ids)).all():
                 aliases_by_product.setdefault(alias.product_id, []).append(alias.alias)
-        ranked = forgiving_rank(rows, q, aliases_by_product=aliases_by_product, limit=60)
-        # Search relevance comes first; missing/available images do not change matches.
-        rows = ranked
+        rows = forgiving_rank(rows, q, aliases_by_product=aliases_by_product, limit=60)
     else:
         rows = sorted(rows, key=lambda row: (0 if has_public_product_image(row.product) else 1, row.product.name.lower()))[:60]
     return jsonify(items=[safe_product_payload(r) for r in rows])

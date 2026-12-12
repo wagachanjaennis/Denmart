@@ -799,7 +799,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v32-three-ad-zones";
+    js = r'''const CACHE_VERSION = "denmart-public-v33-photo-search-persistent";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -807,12 +807,12 @@ const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const AD_JSON_CACHE = `${CACHE_VERSION}-ad-json`;
 const AD_MEDIA_CACHE = `${CACHE_VERSION}-ad-media`;
 const STATIC_ASSETS = [
-  "/static/css/app.css?v=20261212-three-ad-zones-v1",
-  "/static/js/app.js?v=20261212-three-ad-zones-v1",
+  "/static/css/app.css?v=20261212-photo-search-v1",
+  "/static/js/app.js?v=20261212-photo-search-v1",
   "/static/js/shop-infinite.js?v=20261202-catalogue-scroll-v5",
   "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
-  "/static/css/advert-player.css?v=20261212-three-ad-zones-v1",
-  "/static/js/advert-player.js?v=20261212-three-ad-zones-v1",
+  "/static/css/advert-player.css?v=20261212-photo-search-v1",
+  "/static/js/advert-player.js?v=20261212-photo-search-v1",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"

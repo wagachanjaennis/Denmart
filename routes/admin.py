@@ -12,7 +12,7 @@ from pathlib import Path
 from functools import wraps, lru_cache
 import requests
 from flask import Blueprint, flash, redirect, render_template, request, url_for, Response, current_app, session, send_file, jsonify, after_this_request
-from flask_login import current_user, login_required, login_user
+from flask_login import current_user, login_required
 from sqlalchemy import or_, tuple_, case
 from extensions import db
 from services.branding import brand_display_name, brand_display_copy
@@ -922,6 +922,68 @@ def product_barcode_lookup():
 
     return jsonify(ok=True, found=False, existing=False, barcode=barcode,
         message="No catalogue details are available for this barcode yet. The barcode is captured; enter the product details manually.")
+
+
+@bp.get(f"{ADMIN_BASE}/catalogue/photo-recovery")
+@admin_required("products.edit")
+def catalogue_photo_recovery_page():
+    """Owner-only control page for persistent, verified product-photo recovery."""
+    from services.catalogue_photo_recovery import get_state, TARGET_NEW_PHOTOS
+    stores = (Store.query.filter_by(business_id=current_user.business_id, is_active=True)
+              .order_by(case((Store.code == "MAIN", 0), (Store.code == "TOLL", 0), else_=1), Store.name).all())
+    state = get_state(current_user.business_id)
+    # SHA-256 values are server-side deduplication state, not UI data.
+    public_state = {key: value for key, value in state.items() if key != "hashes"}
+    return render_template("admin/catalogue_photo_recovery.html", stores=stores, state=public_state,
+                           target_new_photos=TARGET_NEW_PHOTOS)
+
+
+@bp.post(f"{ADMIN_BASE}/api/catalogue/photo-recovery/start")
+@admin_required("products.edit")
+def start_catalogue_photo_recovery():
+    from services.catalogue_photo_recovery import start_recovery, TARGET_NEW_PHOTOS
+    store_id = request.form.get("store_id", "").strip()
+    if not store_id:
+        store = (Store.query.filter_by(business_id=current_user.business_id, code="MAIN", is_active=True).first()
+                 or Store.query.filter_by(business_id=current_user.business_id, is_active=True).order_by(Store.name).first())
+        store_id = store.id if store else ""
+    try:
+        state = start_recovery(current_user.business_id, store_id, TARGET_NEW_PHOTOS)
+        public_state = {key: value for key, value in state.items() if key != "hashes"}
+        return jsonify(ok=True, state=public_state)
+    except ValueError as exc:
+        return jsonify(ok=False, message=str(exc)), 400
+
+
+@bp.post(f"{ADMIN_BASE}/api/catalogue/photo-recovery/batch")
+@admin_required("products.edit")
+def run_catalogue_photo_recovery_batch():
+    from services.catalogue_photo_recovery import process_batch
+    try:
+        state = process_batch(current_user.business_id, batch_size=1)
+        public_state = {key: value for key, value in state.items() if key != "hashes"}
+        return jsonify(ok=True, state=public_state)
+    except Exception as exc:
+        current_app.logger.exception("Denmart catalogue photo recovery batch failed")
+        return jsonify(ok=False, message="The photo batch could not finish. Your saved photos are safe; resume the recovery page to continue."), 500
+
+
+@bp.post(f"{ADMIN_BASE}/api/catalogue/photo-recovery/pause")
+@admin_required("products.edit")
+def pause_catalogue_photo_recovery():
+    from services.catalogue_photo_recovery import pause_recovery
+    state = pause_recovery(current_user.business_id)
+    public_state = {key: value for key, value in state.items() if key != "hashes"}
+    return jsonify(ok=True, state=public_state)
+
+
+@bp.post(f"{ADMIN_BASE}/api/catalogue/photo-recovery/resume")
+@admin_required("products.edit")
+def resume_catalogue_photo_recovery():
+    from services.catalogue_photo_recovery import resume_recovery
+    state = resume_recovery(current_user.business_id)
+    public_state = {key: value for key, value in state.items() if key != "hashes"}
+    return jsonify(ok=True, state=public_state)
 
 
 @bp.post(f"{ADMIN_BASE}/products/resolve-images")
@@ -2787,123 +2849,6 @@ def security():
     return render_template("admin/security.html", users=users, logs=logs)
 
 
-def _restore_keep_owner_session(user_id, username):
-    """Keep the current owner signed in when the restored backup contains that account."""
-    try:
-        db.session.expire_all()
-        restored_user = db.session.get(User, user_id) if user_id else None
-        if restored_user is None and username:
-            restored_user = User.query.filter_by(username=username).first()
-        if restored_user and restored_user.is_active and restored_user.role and restored_user.role.name == "OWNER":
-            login_user(restored_user, remember=True, fresh=True)
-            session["portal"] = "admin"
-            return True
-    except Exception:
-        current_app.logger.exception("Could not preserve the administrator session after database restore")
-    return False
-
-
-def _validate_sqlite_json_pair(sqlite_path, payload):
-    """Verify both selected backups describe the same tables before restoring either."""
-    import sqlite3
-    if not isinstance(payload, dict) or not isinstance(payload.get("tables"), dict):
-        raise ValueError("The JSON file is not a Denmart database backup.")
-    counts = payload.get("table_counts") or {}
-    connection = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
-    try:
-        integrity = connection.execute("PRAGMA integrity_check").fetchone()
-        if not integrity or integrity[0] != "ok":
-            raise ValueError("The SQLite backup failed its integrity check.")
-        for table_name, expected in counts.items():
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(table_name)):
-                raise ValueError("The JSON backup contains an invalid table name.")
-            exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table_name,)).fetchone()
-            if not exists:
-                raise ValueError(f"The SQLite backup is missing table {table_name}.")
-            actual = connection.execute(f'SELECT COUNT(*) FROM "{table_name}"').fetchone()[0]
-            if int(actual) != int(expected):
-                raise ValueError(f"The two backups do not match: {table_name} has {actual} SQLite rows but {expected} JSON rows.")
-        # Equal row counts alone are not enough: compare the full product identity
-        # set and the price/stock values that are most important to this restore.
-        def decoded_number(value):
-            if isinstance(value, dict) and value.get("__type__") == "decimal":
-                return float(value.get("value") or 0)
-            return float(value or 0)
-        json_products = {str(row.get("id")) for row in payload["tables"].get("products", [])}
-        sqlite_products = {str(row[0]) for row in connection.execute("SELECT id FROM products")}
-        if json_products != sqlite_products:
-            raise ValueError("The JSON and SQLite backups contain different product identities.")
-        json_store_rows = {str(row.get("id")): row for row in payload["tables"].get("store_products", [])}
-        for row_id, price, stock in connection.execute("SELECT id,selling_price,stock_quantity FROM store_products"):
-            companion = json_store_rows.get(str(row_id))
-            if companion is None:
-                raise ValueError("The JSON companion is missing a store-product record.")
-            if abs(decoded_number(companion.get("selling_price")) - float(price or 0)) > 0.01:
-                raise ValueError("The JSON and SQLite backups contain different product prices.")
-            if abs(decoded_number(companion.get("stock_quantity")) - float(stock or 0)) > 0.001:
-                raise ValueError("The JSON and SQLite backups contain different stock quantities.")
-    finally:
-        connection.close()
-
-
-@bp.post(f"{ADMIN_BASE}/restore/pair")
-@admin_required("backup.create")
-def restore_backup_pair():
-    import tempfile
-    actor_id = current_user.id
-    actor_username = current_user.username
-    json_upload = request.files.get("json_backup")
-    sqlite_upload = request.files.get("sqlite_backup")
-    has_json = bool(json_upload and json_upload.filename)
-    has_sqlite = bool(sqlite_upload and sqlite_upload.filename)
-    if request.form.get("confirm") != "RESTORE":
-        flash("Confirm the restore before importing a backup.", "error")
-        return redirect(url_for("admin.backups"))
-    if not has_json and not has_sqlite:
-        flash("Choose a JSON backup, a SQLite backup, or both.", "error")
-        return redirect(url_for("admin.backups"))
-    temp_path = None
-    try:
-        if has_json and has_sqlite:
-            raw = json_upload.stream.read()
-            if not raw:
-                raise ValueError("The JSON backup is empty.")
-            payload = json.loads(raw.decode("utf-8-sig"))
-            temp = tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False)
-            temp_path = Path(temp.name); temp.close()
-            sqlite_upload.save(temp_path)
-            _validate_sqlite_json_pair(temp_path, payload)
-            # The SQLite snapshot is the restore authority; JSON is the verified matching companion.
-            restore_sqlite_snapshot(temp_path)
-            restored_format = "matching JSON + SQLite pair"
-        elif has_json:
-            raw = json_upload.stream.read()
-            if not raw:
-                raise ValueError("The JSON backup is empty.")
-            payload = json.loads(raw.decode("utf-8-sig"))
-            restore_database_json(payload)
-            restored_format = "JSON"
-        else:
-            temp = tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False)
-            temp_path = Path(temp.name); temp.close()
-            sqlite_upload.save(temp_path)
-            restore_sqlite_snapshot(temp_path)
-            restored_format = "SQLite"
-        stayed = _restore_keep_owner_session(actor_id, actor_username)
-        flash(f"{restored_format} backup restored successfully. " +
-              ("You remain signed in." if stayed else "Sign in with the credentials contained in that backup."), "success")
-        return redirect("/control")
-    except Exception as exc:
-        db.session.rollback()
-        current_app.logger.exception("Combined database restore failed")
-        flash(f"Restore failed safely: {str(exc)[:240]}", "error")
-        return redirect(url_for("admin.backups"))
-    finally:
-        if temp_path:
-            try: temp_path.unlink(missing_ok=True)
-            except Exception: pass
-
-
 @bp.get(f"{ADMIN_BASE}/backups")
 @admin_required("backup.create")
 def backups():
@@ -2969,8 +2914,6 @@ def restore_json():
     if request.form.get("confirm") != "RESTORE" or not upload:
         flash("Choose a backup and confirm RESTORE before importing.", "error")
         return redirect(url_for("admin.backups"))
-    actor_id = current_user.id
-    actor_username = current_user.username
     try:
         raw = upload.stream.read()
         if not raw:
@@ -2980,8 +2923,8 @@ def restore_json():
         # of browser-provided MIME type or filename casing.
         payload = json.loads(raw.decode("utf-8-sig"))
         restore_database_json(payload)
-        stayed = _restore_keep_owner_session(actor_id, actor_username)
-        flash("JSON backup restored. " + ("You remain signed in." if stayed else "Sign in with the credentials contained in that backup."), "success")
+        session.clear()
+        flash("JSON backup restored. Sign in again with the restored credentials.", "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()
@@ -2994,8 +2937,6 @@ def restore_json():
 @admin_required("backup.create")
 def restore_sqlite():
     import tempfile
-    actor_id = current_user.id
-    actor_username = current_user.username
     upload = request.files.get("backup_file")
     if request.form.get("confirm") != "RESTORE" or not upload:
         flash("Choose a backup and confirm RESTORE before importing.", "error")
@@ -3005,8 +2946,8 @@ def restore_sqlite():
     try:
         upload.save(path)
         restore_sqlite_snapshot(path)
-        stayed = _restore_keep_owner_session(actor_id, actor_username)
-        flash("SQLite backup restored. " + ("You remain signed in." if stayed else "Sign in with the credentials contained in that backup."), "success")
+        session.clear()
+        flash("SQLite backup restored. Sign in again with the restored credentials.", "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()

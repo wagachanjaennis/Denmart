@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block body_class %}admin-page{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="control-shell">{% set admin_sidebar_class='control-sidebar' %}{% include 'admin/_nav.html' %}
+<main class="control-main">
+  <header class="control-header"><div><span class="eyebrow">CATALOGUE QUALITY</span><h1>Verified product-photo recovery</h1><p>Find exact product-pack photos and save the image bytes permanently into Denmart's database.</p></div><div class="control-user"><strong>Up to {{target_new_photos}}</strong><small>additional verified photos</small></div></header>
+  <section class="admin-panel photo-recovery-panel">
+    <div class="panel-heading"><div><span class="eyebrow">PERSISTENT PHOTO CACHE</span><h2>Fill the missing product photos</h2><p class="muted">Denmart checks exact barcodes first, then only accepts strict product-name, brand and package-size matches. Saved photos are served from Denmart's own database, not temporary third-party links.</p></div></div>
+    <div class="photo-recovery-warning"><strong>No look-alike substitutions.</strong><span>For example, Naivas white bread will not receive a Supa Loaf photo. If Denmart cannot prove the product and pack size match, that product stays without a photo.</span></div>
+    <div class="photo-recovery-settings">
+      <label>Branch to scan<select id="photoRecoveryStore" class="admin-input wide">{% for store in stores %}<option value="{{store.id}}" {% if (state.store_id == store.id) or (not state.store_id and store.code == 'MAIN') %}selected{% endif %}>{{store.name}} ({{store.code}})</option>{% endfor %}</select></label>
+      <div class="photo-recovery-actions"><button type="button" class="login-action" id="photoRecoveryStart">Start 500-photo recovery</button><button type="button" class="admin-action secondary-action" id="photoRecoveryResume" hidden>Resume recovery</button><button type="button" class="admin-action secondary-action" id="photoRecoveryPause" hidden>Pause</button></div>
+    </div>
+    <div class="photo-recovery-progress" aria-live="polite">
+      <div class="photo-recovery-progress-head"><strong id="photoRecoveryStatus">Ready to scan</strong><span id="photoRecoveryCount">0 / {{target_new_photos}} cached</span></div>
+      <div class="photo-recovery-track"><span id="photoRecoveryBar" style="width:0%"></span></div>
+      <div class="photo-recovery-current" id="photoRecoveryCurrent">The recovery process will not change prices, stock, availability, new arrivals, orders or sales.</div>
+    </div>
+    <div class="photo-recovery-stats">
+      <div><small>Products checked</small><strong id="photoRecoveryChecked">{{state.checked|default(0)}}</strong></div>
+      <div><small>Photos saved</small><strong id="photoRecoveryCached">{{state.cached|default(0)}}</strong></div>
+      <div><small>Safely skipped</small><strong id="photoRecoverySkipped">{{state.skipped|default(0)}}</strong></div>
+      <div><small>Source errors</small><strong id="photoRecoveryErrors">{{state.errors|default(0)}}</strong></div>
+    </div>
+    <p class="muted photo-recovery-footnote">Photo sources: exact barcode records from Open Food Facts / Open Beauty Facts, Denmart's unique exact-name photo map, and product-specific links explicitly approved by the owner. The system does not scrape random image-search thumbnails or use generic category photos. Source and licence notes are retained in the database. A 500-photo target is an upper target, not a reason to insert an unrelated image when a match cannot be verified.</p>
+    <div class="photo-recovery-last-error" id="photoRecoveryError" hidden></div>
+  </section>
+</main></div>
+<style>
+.photo-recovery-panel{max-width:1100px;margin:18px auto;padding:20px}.photo-recovery-warning{display:grid;gap:4px;padding:13px 15px;margin:15px 0;border:1px solid #e8ddbd;border-radius:10px;background:#fffdf5;color:#574a2b}.photo-recovery-warning strong{font-size:.82rem}.photo-recovery-warning span{font-size:.72rem;line-height:1.5}.photo-recovery-settings{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:16px 0}.photo-recovery-settings label{display:grid;gap:6px;min-width:min(320px,100%);font-size:.74rem;font-weight:800}.photo-recovery-actions{display:flex;gap:8px;flex-wrap:wrap}.photo-recovery-progress{margin-top:18px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#fbfcfb}.photo-recovery-progress-head{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:.8rem}.photo-recovery-progress-head span{color:var(--muted);font-size:.72rem;font-weight:800}.photo-recovery-track{height:10px;margin:11px 0;border-radius:99px;background:#e7ece9;overflow:hidden}.photo-recovery-track span{display:block;height:100%;background:#18724f;border-radius:inherit;transition:width .25s ease}.photo-recovery-current{color:#65736c;font-size:.7rem;line-height:1.45;min-height:1em}.photo-recovery-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.photo-recovery-stats>div{padding:13px;border:1px solid var(--line);border-radius:10px;background:#fff}.photo-recovery-stats small{display:block;color:var(--muted);font-size:.61rem;font-weight:900;text-transform:uppercase;letter-spacing:.05em}.photo-recovery-stats strong{display:block;margin-top:5px;font-size:1.25rem}.photo-recovery-footnote{font-size:.68rem;line-height:1.5}.photo-recovery-last-error{margin-top:12px;padding:10px;border-radius:8px;background:#fff3ef;color:#8b3424;font-size:.72rem}@media(max-width:650px){.photo-recovery-panel{margin:10px 0;padding:12px}.photo-recovery-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-recovery-actions{width:100%}.photo-recovery-actions button{flex:1}}
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+(()=>{
+  const token=document.querySelector('meta[name="csrf-token"]')?.content||'';
+  const initial={{state|tojson}};
+  const target=Number(initial.target||{{target_new_photos}});
+  const $=id=>document.getElementById(id);
+  let state=initial, clientRunning=false, activeRequest=false;
+  const setText=(id,value)=>{const el=$(id);if(el)el.textContent=String(value??'');};
+  const draw=()=>{
+    const cached=Number(state.cached||0),checked=Number(state.checked||0),skipped=Number(state.skipped||0),errors=Number(state.errors||0),goal=Number(state.target||target);
+    const status=state.status||'idle';
+    setText('photoRecoveryStatus',status==='running'?'Finding and saving verified photos…':status==='paused'?'Recovery paused':status==='completed'?'Recovery finished':status==='error'?'Recovery needs attention':'Ready to scan');
+    setText('photoRecoveryCount',`${cached} / ${goal} cached`);
+    setText('photoRecoveryChecked',checked);setText('photoRecoveryCached',cached);setText('photoRecoverySkipped',skipped);setText('photoRecoveryErrors',errors);
+    const bar=$('photoRecoveryBar');if(bar)bar.style.width=Math.min(100,goal?cached/goal*100:0)+'%';
+    setText('photoRecoveryCurrent',state.current_product?`Checking: ${state.current_product}`:(state.message||'Saved photos are stored in the database and remain available after a redeploy.'));
+    const running=clientRunning||status==='running';
+    $('photoRecoveryStart').hidden=running||status==='running';
+    $('photoRecoveryResume').hidden=running||status!=='paused';
+    $('photoRecoveryPause').hidden=!running;
+    $('photoRecoveryStore').disabled=running||status==='paused';
+    const error=$('photoRecoveryError');if(state.last_error){error.hidden=false;error.textContent='Last source issue: '+state.last_error;}else error.hidden=true;
+  };
+  const post=async(path,fields={})=>{
+    const body=new URLSearchParams({...fields,csrf_token:token});
+    const response=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','X-CSRFToken':token,'Accept':'application/json'},body});
+    const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.message||'The request could not be completed.');return data.state;
+  };
+  const run=async()=>{
+    if(activeRequest)return;clientRunning=true;activeRequest=true;draw();
+    try{
+      while(clientRunning){
+        state=await post('/control/api/catalogue/photo-recovery/batch');draw();
+        if(state.status!=='running')break;
+        await new Promise(resolve=>setTimeout(resolve,180));
+      }
+    }catch(error){setText('photoRecoveryCurrent',error.message||'Connection interrupted. Open this page and resume to continue.');clientRunning=false;}
+    finally{activeRequest=false;clientRunning=false;draw();}
+  };
+  $('photoRecoveryStart').addEventListener('click',async()=>{
+    try{state=await post('/control/api/catalogue/photo-recovery/start',{store_id:$('photoRecoveryStore').value});draw();run();}
+    catch(error){setText('photoRecoveryCurrent',error.message);}
+  });
+  $('photoRecoveryResume').addEventListener('click',async()=>{
+    try{state=await post('/control/api/catalogue/photo-recovery/resume');draw();run();}
+    catch(error){setText('photoRecoveryCurrent',error.message);}
+  });
+  $('photoRecoveryPause').addEventListener('click',async()=>{
+    clientRunning=false;
+    try{state=await post('/control/api/catalogue/photo-recovery/pause');draw();}
+    catch(error){setText('photoRecoveryCurrent',error.message);}
+  });
+  draw();if(state.status==='running')run();
+})();
+</script>
+{% endblock %}
