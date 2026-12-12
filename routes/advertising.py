@@ -755,16 +755,53 @@ def cancel_schedule():
     return jsonify(ok=True, scheduled_ids=[str(item.get("id")) for item in filtered])
 
 
+def _latest_saved_campaign(business_id):
+    """Return the newest ordinary saved campaign when no publication exists yet.
+
+    The studio stores drafts in ``advert_campaigns`` and publications separately in
+    ``advert_published_campaign``. Historically, a missing publication always showed
+    the built-in emerald welcome advert, which made saved campaigns appear to vanish
+    from the public screen until the owner explicitly published one. The first saved
+    non-scheduled campaign now becomes the screen's initial fallback. Once a real
+    publication exists, it remains authoritative until another campaign is published.
+    """
+    candidates = [
+        item for item in _campaign_list(business_id)
+        if isinstance(item, dict)
+        and isinstance(item.get("slides"), list)
+        and item.get("slides")
+        and not item.get("schedule_enabled")
+    ]
+    if not candidates:
+        return None
+    # ISO timestamps sort chronologically. List position breaks ties for legacy rows.
+    return max(enumerate(candidates), key=lambda pair: (str(pair[1].get("updated_at") or ""), pair[0]))[1]
+
+
 def _campaign_for_public():
     business = _business()
     if not business:
         return default_campaign()
-    # The immediately published campaign is the fallback, including before/after
-    # a scheduled campaign's window. A scheduled ad can never blank the screen.
-    fallback = _published_campaign(business.id)
+
+    # A publication is kept in its own setting. When it is absent (for example, on
+    # a fresh database where only drafts have been saved), use the latest ordinary
+    # saved campaign instead of making the public screen repeat the built-in green
+    # welcome creative. Do not allow a future scheduled draft to go live early.
+    fallback = None
+    published_raw = _setting(business.id, PUBLISHED_KEY, "")
+    if published_raw:
+        try:
+            published = json.loads(published_raw)
+            if isinstance(published, dict) and isinstance(published.get("slides"), list) and published["slides"]:
+                fallback = published
+        except Exception:
+            current_app.logger.exception("Could not read the published advertisement campaign")
+
+    if fallback is None:
+        fallback = _latest_saved_campaign(business.id) or default_campaign()
+
     local_now = _local_now()
     today = local_now.date().isoformat()
-
     active = []
     for item in _scheduled_campaigns(business.id):
         if _within_schedule(item, today, local_now.time(), local_now.weekday()):
