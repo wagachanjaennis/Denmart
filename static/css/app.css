@@ -859,3 +859,45 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
 .denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen iframe{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:#080b0a!important}
 @media(max-width:700px){.denmart-home-v2 .denmart-ad-display{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}.denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen{height:auto!important;aspect-ratio:4/5!important;min-height:170px!important;max-height:245px!important;border-radius:7px!important}}
 @media(max-width:360px){.denmart-home-v2 .denmart-ad-display{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}.denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen{min-height:150px!important}}
+
+/* Desktop visibility correction: both independent ad screens stay in normal page flow at every PC width.
+   Versioned through base.html so an older cached stylesheet cannot keep the panels hidden. */
+.denmart-home-v2 section.denmart-ad-display[aria-label="Denmart Supermarket advertising screens"]{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  height:auto!important;min-height:0!important;
+  position:relative!important;visibility:visible!important;opacity:1!important;
+  overflow:visible!important;align-items:stretch!important;
+}
+.denmart-home-v2 section.denmart-ad-display > .denmart-ad-screen.denmart-live-ad-screen{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;float:none!important;
+  width:100%!important;min-width:0!important;
+  min-height:0!important;max-width:none!important;
+}
+.denmart-home-v2 section.denmart-ad-display > .denmart-ad-screen.denmart-live-ad-screen iframe{
+  display:block!important;visibility:visible!important;opacity:1!important;
+}
+@media(min-width:701px){
+  .denmart-home-v2 section.denmart-ad-display{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
+  }
+  .denmart-home-v2 section.denmart-ad-display > .denmart-ad-screen.denmart-live-ad-screen{
+    height:clamp(250px,24vw,390px)!important;
+    aspect-ratio:16/9!important;
+  }
+}
+@media(max-width:700px){
+  .denmart-home-v2 section.denmart-ad-display{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;
+  }
+  .denmart-home-v2 section.denmart-ad-display > .denmart-ad-screen.denmart-live-ad-screen{
+    height:auto!important;aspect-ratio:4/5!important;
+    min-height:160px!important;max-height:245px!important;
+  }
+}
+@media(max-width:360px){
+  .denmart-home-v2 section.denmart-ad-display{gap:4px!important}
+  .denmart-home-v2 section.denmart-ad-display > .denmart-ad-screen.denmart-live-ad-screen{min-height:145px!important}
+}
