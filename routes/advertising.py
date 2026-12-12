@@ -813,6 +813,78 @@ def _campaign_for_public():
     return fallback
 
 
+@bp.get("/advertcontrol/api/storage-status")
+@_require_developer
+def advertising_storage_status():
+    """Read-only check of saved advertising data in the currently connected database."""
+    business = _business()
+    if not business:
+        return jsonify(ok=False, error="No Denmart business database is configured."), 503
+
+    campaigns = _campaign_list(business.id)
+    scheduled = _scheduled_campaigns(business.id)
+    published_raw = _setting(business.id, PUBLISHED_KEY, "")
+    try:
+        published = json.loads(published_raw) if published_raw else None
+    except Exception:
+        published = None
+
+    setting_rows = SystemSetting.query.filter_by(business_id=business.id).all()
+    video_assets = [row for row in setting_rows if str(row.key or "").startswith("advert_asset_")]
+    audio_assets = [row for row in setting_rows if str(row.key or "").startswith("advert_audio_")]
+    summaries = []
+    for item in campaigns:
+        summaries.append({
+            "id": str(item.get("id") or ""),
+            "name": str(item.get("name") or "Untitled campaign"),
+            "slides": len(item.get("slides") or []),
+            "updated_at": str(item.get("updated_at") or ""),
+            "scheduled": bool(item.get("schedule_enabled")),
+        })
+
+    return jsonify(
+        ok=True,
+        campaigns_count=len(campaigns),
+        campaigns=summaries,
+        published_campaign_saved=bool(isinstance(published, dict) and published.get("slides")),
+        published_campaign_name=(str(published.get("name") or "") if isinstance(published, dict) else ""),
+        scheduled_campaigns_count=len(scheduled),
+        uploaded_video_assets=len(video_assets),
+        uploaded_audio_assets=len(audio_assets),
+        business_id=str(business.id),
+    )
+
+
+@bp.get("/advertcontrol/api/export-backup.json")
+@_require_developer
+def export_advertising_backup():
+    """Download a backup of campaign JSON and its separately stored media assets."""
+    business = _business()
+    if not business:
+        return jsonify(ok=False, error="No Denmart business database is configured."), 503
+
+    settings = {}
+    for row in SystemSetting.query.filter_by(business_id=business.id).all():
+        key = str(row.key or "")
+        if (key in {CAMPAIGNS_KEY, PUBLISHED_KEY, SCHEDULED_KEY}
+                or key.startswith("advert_asset_") or key.startswith("advert_audio_")):
+            settings[key] = {"value": row.value, "updated_at": row.updated_at.isoformat() if row.updated_at else None}
+
+    payload = {
+        "format": "denmart-advertising-backup-v1",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "business_id": str(business.id),
+        "settings": settings,
+    }
+    response = current_app.response_class(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        mimetype="application/json",
+    )
+    response.headers["Content-Disposition"] = 'attachment; filename="denmart-advertising-backup.json"'
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
+
+
 @bp.get("/advertisement/current.json")
 def current_public_campaign():
     response = current_app.response_class(json.dumps({"campaign": _campaign_for_public()}), mimetype="application/json")

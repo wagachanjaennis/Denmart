@@ -237,6 +237,46 @@ def _static_manifest_photo_url(product) -> str:
 
 
 @lru_cache(maxsize=1)
+def _admin_uploaded_vault_photos_by_slug() -> dict[str, str]:
+    """Find older administrator-uploaded photos retained in the GitHub vault.
+
+    The original product IDs can change during a restore, so these fallback photos
+    are matched by the stable product slug. Only explicitly tagged ADMIN_UPLOAD
+    entries with a real, bundled file are eligible.
+    """
+    import json
+    from pathlib import Path
+
+    manifest = Path(__file__).resolve().parents[1] / "seed" / "catalogue_image_manifest.json"
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+        entries = payload.get("images", {}) if isinstance(payload, dict) else {}
+    except Exception:
+        return {}
+
+    photos: dict[str, str] = {}
+    if not isinstance(entries, dict):
+        return photos
+    for item in entries.values():
+        if not isinstance(item, dict) or str(item.get("source_type") or "").upper() != "ADMIN_UPLOAD":
+            continue
+        slug = str(item.get("product_slug") or "").strip().casefold()
+        candidate = str(item.get("image_url") or "").strip()
+        if (not slug or not candidate.startswith("/static/catalogue/github-vault/")
+                or not _local_static_image(candidate)):
+            continue
+        photos.setdefault(slug, candidate)
+    return photos
+
+
+def _admin_uploaded_vault_photo_url(product) -> str:
+    slug = str(getattr(product, "slug", "") or "").strip().casefold()
+    if not slug:
+        return ""
+    return _admin_uploaded_vault_photos_by_slug().get(slug, "")
+
+
+@lru_cache(maxsize=1)
 def _explicit_real_photo_ids() -> set[str]:
     """IDs of real bundled photos shipped with this patch, independent of old manifests."""
     from pathlib import Path
@@ -370,6 +410,11 @@ def product_image_sources(product) -> list[str]:
     add_if_local_or_data(current_image)
     for saved in (getattr(product, "_denmart_gallery_image_urls", None) or []):
         add_if_local_or_data(saved)
+
+    # Retain administrator-uploaded photos that were exported to the GitHub media
+    # vault before a database restore replaced their ProductImage rows with automatic
+    # offline-cache copies. Current database admin overrides above always win.
+    add(_admin_uploaded_vault_photo_url(product))
 
     # 2) Persistent cache and bundled assets are fallbacks only when no admin
     # override exists.
