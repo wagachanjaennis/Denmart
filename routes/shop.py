@@ -552,8 +552,18 @@ def _product_for_image(product_id):
     try:
         image_rows = (ProductImage.query.filter_by(product_id=product.id)
                       .order_by(ProductImage.is_primary.desc(), ProductImage.sort_order, ProductImage.created_at).all())
-        durable = [str(row.image_url or "").strip() for row in image_rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") == "denmart-offline-cache"]
-        gallery = [str(row.image_url or "").strip() for row in image_rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") != "denmart-offline-cache"]
+        durable, gallery = [], []
+        for image_row in image_rows:
+            source_type = str(getattr(image_row, "source_type", "") or "")
+            # Older cached rows sometimes retain the local WEBP data URL only in
+            # thumbnail_url while image_url points to the original remote CDN. Try
+            # the durable local copy first so a dead supplier URL cannot cause 404.
+            candidates = (image_row.thumbnail_url, image_row.image_url) if source_type == "denmart-offline-cache" else (image_row.image_url, image_row.thumbnail_url)
+            target = durable if source_type == "denmart-offline-cache" else gallery
+            for candidate in candidates:
+                value = str(candidate or "").strip()
+                if value and value not in target:
+                    target.append(value)
         product._denmart_durable_image_urls = durable
         if gallery:
             product._denmart_saved_image_url = gallery[0]

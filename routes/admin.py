@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 from pathlib import Path
 from functools import wraps, lru_cache
 import requests
-from flask import Blueprint, flash, redirect, render_template, request, url_for, Response, current_app, session, send_file, jsonify, after_this_request
+from flask import Blueprint, flash, redirect, render_template, request, url_for, Response, current_app, session, send_file, jsonify
 from flask_login import current_user, login_required
 from sqlalchemy import or_, tuple_, case
 from extensions import db
@@ -21,7 +21,7 @@ from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryT
                     Expense, Role, SystemSetting, Permission, Customer, ProductAlias, ProductImage,
                     Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, now)
 from services.audit import audit
-from services.backup_restore import export_database_json, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
+from services.backup_restore import export_database_json_file, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
 from services.search import forgiving_rank
 from services.product_images import is_data_image_url, IMAGE_REMOVED_SENTINEL
 
@@ -137,7 +137,7 @@ def admin_manifest():
 
 @bp.get(f"{ADMIN_BASE}/sw.js")
 def admin_service_worker():
-    js = r"""const CACHE='denmart-admin-offline-v3';
+    js = r"""const CACHE='denmart-admin-offline-v4';
 const STATIC=CACHE+'-static', PAGES=CACHE+'-pages', IMAGES=CACHE+'-images', DB='denmart-device-v2', STORE='records';
 const ASSETS=['/static/css/app.css','/static/js/app.js','/static/js/offline-core.js','/static/pwa/icon.svg','/control/manifest.webmanifest','/control/offline-login'];
 async function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'key'});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
@@ -148,7 +148,7 @@ async function cachePage(request,response){try{if(!response.ok||response.redirec
 async function offlinePage(request){const url=new URL(request.url);const path=url.pathname;if(path==='/control/offline-login')return (await caches.match('/control/offline-login'))||new Response('Offline. Open Denmart online once and sign in to enable this device.',{status:503});if(await allowedOffline()){const cache=await caches.open(PAGES);const hit=await cache.match(request)||await cache.match(url.origin+path);if(hit)return hit;const home=await cache.match('/control')||await cache.match('/control/');if(home)return home;}return (await caches.match('/control/offline-login'))||new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><h1>Denmart Admin offline</h1><p>Connect and sign in once to enable offline access on this device.</p>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});}
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(STATIC);await Promise.all(ASSETS.map(async u=>{try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r);}catch(_){}}));await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('denmart-admin-')&&k!==STATIC&&k!==PAGES&&k!==IMAGES).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET')return;if(req.destination==='image'){e.respondWith((async()=>{const c=await caches.open(IMAGES);const old=await c.match(req);const refresh=fetch(req).then(async r=>{if(r.ok||r.type==='opaque'){try{await c.put(req,r.clone());}catch(_){}}return r;}).catch(()=>null);if(old){e.waitUntil(refresh);return old;}return await refresh||new Response('',{status:504});})());return;}if(u.origin!==location.origin)return;const asset=req.destination==='style'||req.destination==='script'||req.destination==='font'||['/static/css/app.css','/static/js/app.js','/static/js/offline-core.js','/static/pwa/icon.svg','/control/manifest.webmanifest'].includes(u.pathname);if(asset){e.respondWith((async()=>{const c=await caches.open(STATIC);try{const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r;}catch(_){return await c.match(req,{ignoreSearch:true})||new Response('',{status:503});}})());return;}if(u.pathname==='/control/offline-login'||u.pathname==='/control'||u.pathname.startsWith('/control/')){if(u.pathname==='/control/sw.js')return;e.respondWith((async()=>{try{const r=await fetch(req);if(req.mode==='navigate')await cachePage(req,r);return r;}catch(_){if(req.mode==='navigate')return offlinePage(req);return new Response('Offline. This action needs a connection; entered form data is saved locally as a draft.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());}});
+self.addEventListener('fetch',e=>{const req=e.request,u=new URL(req.url);if(req.method!=='GET')return;if(u.origin===location.origin&&/^\/control\/(?:backups|export\.(?:json|sqlite)|restore\/(?:json|sqlite|pair))$/.test(u.pathname))return;if(req.destination==='image'){e.respondWith((async()=>{const c=await caches.open(IMAGES);const old=await c.match(req);const refresh=fetch(req).then(async r=>{if(r.ok||r.type==='opaque'){try{await c.put(req,r.clone());}catch(_){}}return r;}).catch(()=>null);if(old){e.waitUntil(refresh);return old;}return await refresh||new Response('',{status:504});})());return;}if(u.origin!==location.origin)return;const asset=req.destination==='style'||req.destination==='script'||req.destination==='font'||['/static/css/app.css','/static/js/app.js','/static/js/offline-core.js','/static/pwa/icon.svg','/control/manifest.webmanifest'].includes(u.pathname);if(asset){e.respondWith((async()=>{const c=await caches.open(STATIC);try{const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r;}catch(_){return await c.match(req,{ignoreSearch:true})||new Response('',{status:503});}})());return;}if(u.pathname==='/control/offline-login'||u.pathname==='/control'||u.pathname.startsWith('/control/')){if(u.pathname==='/control/sw.js')return;e.respondWith((async()=>{try{const r=await fetch(req);if(req.mode==='navigate')await cachePage(req,r);return r;}catch(_){if(req.mode==='navigate')return offlinePage(req);return new Response('Offline. This action needs a connection; entered form data is saved locally as a draft.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());}});
 """
     return Response(js, mimetype="application/javascript", headers={"Service-Worker-Allowed": "/control", "Cache-Control": "no-cache"})
 @bp.get(f"{ADMIN_BASE}/api/notifications")
@@ -2866,11 +2866,30 @@ def backups():
 @bp.get(f"{ADMIN_BASE}/export.json")
 @admin_required("backup.create")
 def export_json():
-    payload = export_database_json()
-    audit("BACKUP_JSON_EXPORTED", "Business", current_user.business_id, new_values={"format": "json"})
-    raw = json.dumps(payload, ensure_ascii=False, indent=2, default=str).encode("utf-8")
-    return send_file(BytesIO(raw), mimetype="application/json", as_attachment=True,
-                     download_name=f"real-mart-backup-{now().strftime('%Y%m%d-%H%M%S')}.json")
+    """Create a disk-backed JSON download so large backups do not exhaust RAM."""
+    import tempfile
+    tmp = tempfile.NamedTemporaryFile(prefix="denmart-backup-", suffix=".json", delete=False)
+    tmp.close()
+    path = Path(tmp.name)
+    try:
+        export_database_json_file(path, batch_size=200)
+        audit("BACKUP_JSON_EXPORTED", "Business", current_user.business_id, new_values={"format": "json"})
+        response = send_file(
+            path, mimetype="application/json", as_attachment=True, conditional=False,
+            max_age=0, download_name=f"real-mart-backup-{now().strftime('%Y%m%d-%H%M%S')}.json",
+        )
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.call_on_close(lambda: path.unlink(missing_ok=True))
+        return response
+    except Exception as exc:
+        try:
+            path.unlink(missing_ok=True)
+        except Exception:
+            pass
+        current_app.logger.exception("JSON backup generation failed")
+        flash(f"JSON backup could not be generated: {str(exc)[:240]}", "error")
+        return redirect(url_for("admin.backups"))
 
 
 @bp.get(f"{ADMIN_BASE}/export.sqlite")
@@ -2885,23 +2904,19 @@ def export_sqlite():
         create_sqlite_snapshot(path)
         audit("BACKUP_SQLITE_EXPORTED", "Business", current_user.business_id, new_values={"format": "sqlite"})
 
-        @after_this_request
-        def cleanup(response):
-            try:
-                path.unlink(missing_ok=True)
-            except Exception:
-                current_app.logger.warning("Could not remove temporary SQLite backup %s", path)
-            return response
-
-        return send_file(
+        response = send_file(
             path,
             mimetype="application/vnd.sqlite3",
             as_attachment=True,
-            conditional=True,
+            conditional=False,
             etag=False,
             max_age=0,
             download_name=f"real-mart-backup-{now().strftime('%Y%m%d-%H%M%S')}.sqlite",
         )
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.call_on_close(lambda: path.unlink(missing_ok=True))
+        return response
     except Exception as exc:
         try:
             path.unlink(missing_ok=True)
@@ -2953,7 +2968,7 @@ def _restore_uploaded_backup(upload):
 
 
 def _restore_from_request():
-    confirmation = (request.form.get("confirm") or request.form.get("confirm_restore")
+    confirmation = (request.form.get("restore_ack") or request.form.get("confirm") or request.form.get("confirm_restore")
                     or request.form.get("confirm_pair") or request.form.get("restore_confirm")
                     or request.form.get("confirmation") or "").strip().upper()
     if confirmation not in {"RESTORE", "RESTORE PAIR", "YES", "TRUE", "1", "ON"}:

@@ -178,6 +178,66 @@ def export_database_json():
     }
 
 
+def export_database_json_file(path: str | Path, batch_size: int = 250):
+    """Write a portable JSON backup incrementally to disk, never loading the full DB.
+
+    This produces the same denmart-database-v2 structure accepted by
+    restore_database_json(), while keeping memory bounded for large catalogues,
+    image data URLs, and growing audit/order tables.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = db.session.connection()
+    tables = db.metadata.sorted_tables
+    from sqlalchemy import func, select
+
+    # Counts are small scalar queries. They let the existing restore validator
+    # detect truncated downloads without materializing any table rows.
+    counts = {}
+    for table in tables:
+        counts[table.name] = int(connection.execute(
+            select(func.count()).select_from(table)
+        ).scalar_one())
+
+    exported_at = datetime.now(timezone.utc).isoformat()
+    encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"), default=str)
+    with path.open("w", encoding="utf-8", newline="") as target:
+        target.write('{"format":"denmart-database-v2","exported_at":')
+        target.write(encoder.encode(exported_at))
+        target.write(',"dialect":')
+        target.write(encoder.encode(db.engine.url.get_backend_name()))
+        target.write(',"table_counts":')
+        target.write(encoder.encode(counts))
+        target.write(',"tables":{')
+
+        for table_index, table in enumerate(tables):
+            if table_index:
+                target.write(',')
+            target.write(encoder.encode(table.name))
+            target.write(':[')
+            result = connection.execution_options(stream_results=True).execute(
+                table.select().execution_options(stream_results=True)
+            ).mappings()
+            first = True
+            try:
+                while True:
+                    batch = result.fetchmany(max(25, min(int(batch_size or 250), 1000)))
+                    if not batch:
+                        break
+                    for row in batch:
+                        if not first:
+                            target.write(',')
+                        target.write(encoder.encode(_jsonable(dict(row))))
+                        first = False
+            finally:
+                result.close()
+            target.write(']')
+
+        target.write('}}')
+        target.flush()
+    return {"path": str(path), "table_counts": counts, "exported_at": exported_at}
+
+
 def _ensure_restore_schema():
     """Create missing tables and apply only the additive columns needed by this build."""
     db.create_all()
@@ -230,19 +290,9 @@ def restore_database_json(payload):
     missing = [name for name in known if name not in tables_data]
     if missing:
         raise ValueError("Backup is incomplete; missing application tables: " + ", ".join(missing[:8]))
-    # Backups can contain empty legacy/optional tables that this application
-    # version no longer models (for example contact_messages). Empty tables
-    # carry no records to lose, so safely ignore them. Never silently discard
-    # a populated unknown table.
-    unknown = [name for name, rows in tables_data.items()
-               if name not in known and isinstance(rows, list) and len(rows) > 0]
-    malformed_unknown = [name for name, rows in tables_data.items()
-                         if name not in known and not isinstance(rows, list)]
-    if malformed_unknown:
-        raise ValueError("Backup contains invalid unsupported tables: " + ", ".join(malformed_unknown[:8]))
+    unknown = [name for name in tables_data if name not in known]
     if unknown:
-        raise ValueError("Backup contains populated tables unsupported by this version: " + ", ".join(unknown[:8])
-                         + ". Export with the matching application version or migrate these records first.")
+        raise ValueError("Backup contains unsupported tables: " + ", ".join(unknown[:8]))
 
     # Preflight every column before the destructive transaction starts. Older
     # snapshots may omit only columns that are nullable or have a DB/model default.
@@ -320,7 +370,7 @@ def _sqlite_value(column, value):
     return value
 
 
-def _stream_table_rows(connection, table, batch_size=2000):
+def _stream_table_rows(connection, table, batch_size=250):
     result = connection.execution_options(stream_results=True).execute(table.select()).mappings()
     while True:
         batch = result.fetchmany(batch_size)
@@ -343,7 +393,7 @@ def _write_backup_manifest(connection, counts, source_dialect):
     )
 
 
-def create_sqlite_snapshot(path: str | Path, batch_size: int = 2000):
+def create_sqlite_snapshot(path: str | Path, batch_size: int = 250):
     """Create and verify a complete SQLite snapshot of every application table."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -351,9 +401,14 @@ def create_sqlite_snapshot(path: str | Path, batch_size: int = 2000):
         path.unlink()
 
     source_engine = db.engine
-    target_engine = create_engine(f"sqlite:///{path}", future=True)
+    target_engine = create_engine(f"sqlite:///{path}", future=True, connect_args={"timeout": 30})
     counts = {}
     try:
+        with target_engine.connect() as target_config:
+            target_config.exec_driver_sql("PRAGMA journal_mode=OFF")
+            target_config.exec_driver_sql("PRAGMA synchronous=OFF")
+            target_config.exec_driver_sql("PRAGMA temp_store=FILE")
+            target_config.exec_driver_sql("PRAGMA cache_size=-8000")
         db.metadata.create_all(target_engine)
         source_conn = db.session.connection()
         for table in db.metadata.sorted_tables:
@@ -374,8 +429,8 @@ def create_sqlite_snapshot(path: str | Path, batch_size: int = 2000):
             integrity = conn.execute("PRAGMA integrity_check").fetchone()
             if not integrity or integrity[0] != "ok":
                 raise ValueError("SQLite integrity check failed while creating the backup.")
-            fk_errors = conn.execute("PRAGMA foreign_key_check").fetchall()
-            if fk_errors:
+            fk_error = conn.execute("PRAGMA foreign_key_check").fetchone()
+            if fk_error:
                 raise ValueError("SQLite foreign-key verification failed while creating the backup.")
             for table_name, expected in counts.items():
                 quoted = table_name.replace('"', '""')
@@ -431,22 +486,10 @@ def restore_sqlite_snapshot(path: str | Path, batch_size: int = 2000):
                 "SQLite backup is incomplete; missing tables: " + ", ".join(missing_tables[:8])
                 + (" …" if len(missing_tables) > 8 else "")
             )
-        # Permit empty legacy/optional tables absent from the current ORM.
-        # Reject populated unknown tables rather than silently throwing data away.
         unknown = available - set(known)
-        populated_unknown = []
         if unknown:
-            with sqlite3.connect(str(path)) as raw:
-                for table_name in sorted(unknown):
-                    quoted = table_name.replace('"', '""')
-                    row_count = raw.execute(f'SELECT COUNT(*) FROM "{quoted}"').fetchone()[0]
-                    if row_count:
-                        populated_unknown.append(f"{table_name} ({row_count} rows)")
-        if populated_unknown:
             raise ValueError(
-                "SQLite backup contains populated tables unsupported by this version: "
-                + ", ".join(populated_unknown[:8])
-                + ". No data was restored or discarded; use the matching application version or migrate these records first."
+                "SQLite backup contains unsupported tables: " + ", ".join(sorted(unknown)[:8])
             )
 
         source_metadata = MetaData()
