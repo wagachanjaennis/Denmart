@@ -2973,10 +2973,32 @@ def _restore_from_request():
 
     try:
         restored_format = _restore_uploaded_backup(upload)
+        price_recovery = None
+        price_recovery_warning = None
+        try:
+            # Keep restoration in this existing workflow: no new page, link, or
+            # second database upload is needed to recover saved missing prices.
+            from services.recovered_price_merge import recover_missing_prices
+            price_recovery = recover_missing_prices()
+        except Exception as price_exc:
+            current_app.logger.exception("Backup restored, but saved-price recovery did not complete")
+            price_recovery_warning = (
+                "The database backup was restored, but the saved catalogue-price repair did not complete. "
+                "The restored database remains in place; no other data was intentionally changed by the repair."
+            )
         # Invalidate the old login because a restored snapshot can replace user
         # accounts and permissions. The success message is kept for the login page.
         session.clear()
         flash(f"{restored_format} database backup restored and verified. Sign in again using the restored credentials.", "success")
+        if price_recovery_warning:
+            flash(price_recovery_warning, "warning")
+        elif price_recovery and price_recovery.get("updated"):
+            flash(
+                f"Recovered {price_recovery['updated']} missing catalogue prices from the saved Denmart starter-price reference. "
+                "Existing positive prices were preserved; stock, cost, images, orders and sales were not changed by this price repair. "
+                "These are benchmark estimates, not confirmed shelf prices.",
+                "success",
+            )
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()

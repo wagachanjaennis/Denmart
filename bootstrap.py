@@ -5,16 +5,8 @@ from decimal import Decimal
 from extensions import db
 from seed import seed_defaults
 from models import (Business, Store, SystemSetting, StoreProduct, InventoryTransaction, PaySettings,
-                    Product, Category, PriceHistory, Permission)
+                    Product, Category, PriceHistory)
 import secrets
-
-
-def _ensure_delivery_permission():
-    """Expose the delivery desk as an assignable staff permission."""
-    row = Permission.query.filter_by(code="deliveries.manage").first()
-    if row is None:
-        db.session.add(Permission(code="deliveries.manage", description="Claim, manage and complete approved online deliveries"))
-        db.session.commit()
 
 
 def _ensure_gateway_secret():
@@ -59,8 +51,6 @@ def _ensure_payment_columns():
     additions = {
         "pos_cashier_id": "VARCHAR(36)",
         "delivery_location": "VARCHAR(500)",
-        "delivery_latitude": "DOUBLE PRECISION" if db.engine.url.get_backend_name() == "postgresql" else "FLOAT",
-        "delivery_longitude": "DOUBLE PRECISION" if db.engine.url.get_backend_name() == "postgresql" else "FLOAT",
         "delivery_distance_km": "NUMERIC(10,2)",
         "estimated_weight_kg": "NUMERIC(14,3)",
         "packaging_weight_kg": "NUMERIC(14,3) DEFAULT 0",
@@ -444,7 +434,7 @@ def _ensure_denmart_active_catalogue_sellable():
             # catalogue starting quantities, not a physical stocktake.
             old_stock = Decimal(str(row.stock_quantity or 0))
             reserved = Decimal(str(row.reserved_quantity or 0))
-            target_stock = old_stock if old_stock > reserved else max(Decimal("50"), reserved + Decimal("1"))
+            target_stock = max(Decimal("50"), reserved + Decimal("1"))
             if old_stock < target_stock:
                 row.stock_quantity = target_stock
                 add_stock_ledger(
@@ -506,7 +496,7 @@ def _ensure_denmart_active_catalogue_sellable():
                 target.cost_price = source.cost_price
             old_stock = Decimal(str(target.stock_quantity or 0))
             reserved = Decimal(str(target.reserved_quantity or 0))
-            target_stock = old_stock if old_stock > reserved else max(Decimal("50"), reserved + Decimal("1"))
+            target_stock = max(Decimal("50"), reserved + Decimal("1"))
             if old_stock < target_stock:
                 target.stock_quantity = target_stock
                 add_stock_ledger(
@@ -714,7 +704,7 @@ def _ensure_denmart_catalogue_sellable_v3():
 
             old_stock = Decimal(str(row.stock_quantity or 0))
             reserved = Decimal(str(row.reserved_quantity or 0))
-            target_stock = old_stock if old_stock > reserved else max(Decimal("50"), reserved + Decimal("1"))
+            target_stock = max(Decimal("50"), reserved + Decimal("1"))
             if old_stock < target_stock:
                 row.stock_quantity = target_stock
                 add_stock_ledger(row, target_stock - old_stock, main_store.name or "Toll Branch")
@@ -767,7 +757,7 @@ def _ensure_denmart_catalogue_sellable_v3():
                     target.cost_price = source.cost_price
                 old_stock = Decimal(str(target.stock_quantity or 0))
                 reserved = Decimal(str(target.reserved_quantity or 0))
-                target_stock = old_stock if old_stock > reserved else max(Decimal("50"), reserved + Decimal("1"))
+                target_stock = max(Decimal("50"), reserved + Decimal("1"))
                 if old_stock < target_stock:
                     target.stock_quantity = target_stock
                     add_stock_ledger(target, target_stock - old_stock, branch_name)
@@ -775,40 +765,6 @@ def _ensure_denmart_catalogue_sellable_v3():
                 target.is_available = True
                 target.available_online = True
                 target.available_pos = True
-
-        # The owner requested that the catalogue database contain no zero-price
-        # rows. Inactive/archived catalogue records receive a clearly recorded
-        # starter estimate for internal completeness, but remain unavailable for sale.
-        all_business_rows = (StoreProduct.query.join(Store)
-                             .filter(Store.business_id == business.id).all())
-        for row in all_business_rows:
-            if Decimal(str(row.selling_price or 0)) > 0:
-                continue
-            product = row.product
-            if not product:
-                continue
-            category_id = str(product.subcategory_id or product.category_id or "")
-            suggested, method = estimate_market_retail_price(product, categories.get(category_id, ""))
-            price = Decimal(str(suggested or 0))
-            if price <= 0:
-                price = Decimal("100")
-                method = "Archived catalogue placeholder estimate; product is not available for sale"
-            cost = Decimal(str(row.cost_price or 0))
-            if cost > 0 and price < cost * Decimal("1.15"):
-                price = ((cost * Decimal("1.15") / Decimal("5")).to_integral_value(
-                    rounding=__import__("decimal").ROUND_UP) * Decimal("5"))
-                method = "Adjusted to at least 15% above recorded cost; verify actual purchase and shelf price"
-            row.selling_price = price
-            if Decimal(str(row.minimum_price or 0)) <= 0:
-                row.minimum_price = price
-            if row.maximum_price is None:
-                row.maximum_price = (price * Decimal("1.30")).quantize(Decimal("0.01"))
-            db.session.add(PriceHistory(
-                store_product_id=row.id, old_price=Decimal("0"), new_price=price,
-                reason=(f"{method}; internal KES starter estimate, not a supplier invoice. "
-                        "Inactive catalogue records remain unavailable for sale.")[:240],
-                source="INACTIVE_CATALOGUE_STARTER_ESTIMATE_V3",
-            ))
 
         db.session.add(SystemSetting(
             business_id=business.id, key=marker_key,
@@ -828,6 +784,17 @@ def bootstrap_database():
     _ensure_public_catalogue_indexes()
     _ensure_denmart_storefront_upgrade()
     _ensure_denmart_two_branch_setup()
+    # Restore known Denmart catalogue prices before the existing sellable-catalogue
+    # migrations run. This only fills zero/missing StoreProduct.selling_price values;
+    # existing positive prices and all other inventory fields remain untouched.
+    try:
+        from services.recovered_price_merge import recover_missing_prices
+        recover_missing_prices()
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Denmart saved-price recovery could not run during bootstrap"
+        )
     _ensure_denmart_active_catalogue_sellable()
     _ensure_denmart_catalogue_sellable_v3()
     _ensure_gateway_secret()
