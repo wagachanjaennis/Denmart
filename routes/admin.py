@@ -2855,7 +2855,12 @@ def backups():
     latest = AuditLog.query.filter_by(business_id=current_user.business_id).filter(
         AuditLog.action.in_(["BACKUP_JSON_EXPORTED", "BACKUP_SQLITE_EXPORTED", "BACKUP_JSON_RESTORED", "BACKUP_SQLITE_RESTORED"])
     ).order_by(AuditLog.created_at.desc()).limit(40).all()
-    return render_template("admin/backups.html", latest=latest)
+    response = current_app.make_response(render_template("admin/backups.html", latest=latest))
+    # Do not let a stale cached restore form submit to a retired endpoint.
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 
 @bp.get(f"{ADMIN_BASE}/export.json")
@@ -2907,55 +2912,102 @@ def export_sqlite():
         return redirect(url_for("admin.backups"))
 
 
-@bp.post(f"{ADMIN_BASE}/restore/json")
-@admin_required("backup.create")
-def restore_json():
-    upload = request.files.get("backup_file")
-    if request.form.get("confirm") != "RESTORE" or not upload:
-        flash("Choose a backup and confirm RESTORE before importing.", "error")
-        return redirect(url_for("admin.backups"))
+def _restore_uploaded_backup(upload):
+    """Restore one uploaded Denmart backup, detecting its real format by content.
+
+    This is shared by the normal JSON/SQLite forms and the retired restore/pair
+    compatibility endpoint. It never renders a new page or changes backup files.
+    """
+    import tempfile
+
+    if not upload or not getattr(upload, "filename", ""):
+        raise ValueError("Choose a JSON or SQLite backup file first.")
+
+    # File names and browser MIME types are not reliable; SQLite has a fixed
+    # 16-byte header. Anything else must parse as the application's JSON export.
+    header = upload.stream.read(32)
+    upload.stream.seek(0)
+    if header.startswith(b"SQLite format 3\x00"):
+        tmp = tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False)
+        path = Path(tmp.name)
+        tmp.close()
+        try:
+            upload.save(path)
+            restore_sqlite_snapshot(path)
+            return "SQLite"
+        finally:
+            try:
+                path.unlink(missing_ok=True)
+            except Exception:
+                current_app.logger.warning("Could not remove temporary uploaded SQLite backup %s", path)
+
+    raw = upload.stream.read()
+    if not raw:
+        raise ValueError("The selected backup file is empty.")
     try:
-        raw = upload.stream.read()
-        if not raw:
-            raise ValueError("The selected backup file is empty.")
-        # UTF-8 BOMs and filename extensions are both accepted; the content is
-        # the authority, so files exported by Real Mart are accepted regardless
-        # of browser-provided MIME type or filename casing.
         payload = json.loads(raw.decode("utf-8-sig"))
-        restore_database_json(payload)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("The selected file is neither a valid Denmart SQLite backup nor a UTF-8 JSON backup.") from exc
+    restore_database_json(payload)
+    return "JSON"
+
+
+def _restore_from_request():
+    confirmation = (request.form.get("confirm") or request.form.get("confirm_restore")
+                    or request.form.get("confirm_pair") or request.form.get("restore_confirm")
+                    or request.form.get("confirmation") or "").strip().upper()
+    if confirmation not in {"RESTORE", "RESTORE PAIR", "YES", "TRUE", "1", "ON"}:
+        flash("Select the confirmation box before restoring the database. Nothing was changed.", "error")
+        return redirect(url_for("admin.backups"))
+
+    upload = None
+    for field_name in ("backup_file", "database_file", "db_file", "database_backup",
+                       "sqlite_file", "json_file", "restore_file", "backup", "file"):
+        candidate = request.files.get(field_name)
+        if candidate and getattr(candidate, "filename", ""):
+            upload = candidate
+            break
+    if upload is None:
+        flash("Choose a JSON or SQLite backup file. Nothing was changed.", "error")
+        return redirect(url_for("admin.backups"))
+
+    try:
+        restored_format = _restore_uploaded_backup(upload)
+        # Invalidate the old login because a restored snapshot can replace user
+        # accounts and permissions. The success message is kept for the login page.
         session.clear()
-        flash("JSON backup restored. Sign in again with the restored credentials.", "success")
+        flash(f"{restored_format} database backup restored and verified. Sign in again using the restored credentials.", "success")
         return redirect("/control")
     except Exception as exc:
         db.session.rollback()
-        current_app.logger.exception("JSON restore failed")
-        flash(f"Restore failed: {str(exc)[:220]}", "error")
+        current_app.logger.exception("Denmart database restore failed (%s)", getattr(upload, "filename", "unknown file"))
+        message = str(exc).strip() or exc.__class__.__name__
+        flash(f"Database restore failed. Your current database was not replaced: {message[:600]}", "error")
         return redirect(url_for("admin.backups"))
+
+
+@bp.post(f"{ADMIN_BASE}/restore/json")
+@admin_required("backup.create")
+def restore_json():
+    return _restore_from_request()
 
 
 @bp.post(f"{ADMIN_BASE}/restore/sqlite")
 @admin_required("backup.create")
 def restore_sqlite():
-    import tempfile
-    upload = request.files.get("backup_file")
-    if request.form.get("confirm") != "RESTORE" or not upload:
-        flash("Choose a backup and confirm RESTORE before importing.", "error")
-        return redirect(url_for("admin.backups"))
-    tmp = tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False)
-    path = Path(tmp.name)
-    try:
-        upload.save(path)
-        restore_sqlite_snapshot(path)
-        session.clear()
-        flash("SQLite backup restored. Sign in again with the restored credentials.", "success")
-        return redirect("/control")
-    except Exception as exc:
-        db.session.rollback()
-        current_app.logger.exception("SQLite restore failed")
-        flash(f"Restore failed: {str(exc)[:220]}", "error")
-        return redirect(url_for("admin.backups"))
-    finally:
-        try: path.unlink(missing_ok=True)
-        except Exception: pass
+    return _restore_from_request()
 
 
+@bp.route(f"{ADMIN_BASE}/restore/pair", methods=["GET", "POST"])
+@admin_required("backup.create")
+def restore_pair_compatibility():
+    """Retire the stray restore/pair screen while accepting old cached POST forms.
+
+    GET requests are sent back to the existing Backups page. POST requests from
+    an old cached form are restored through the same verified code path above.
+    There is deliberately no separate pair page or navigation link.
+    """
+    if request.method == "GET":
+        flash("The old restore address has been retired. Use the restore controls on this Backups page.", "info")
+        return redirect(url_for("admin.backups"))
+    return _restore_from_request()

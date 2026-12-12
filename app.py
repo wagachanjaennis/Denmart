@@ -299,6 +299,8 @@ def create_app():
         if request.path.startswith("/control") and request.method == "POST":
             from flask import flash
             flash("Your admin security token expired. The action was not submitted; refresh the page and try again.", "warning")
+            if request.path.startswith("/control/restore"):
+                return redirect(url_for("admin.backups"))
             return redirect(url_for("admin.dashboard"))
         return render_template("errors/server_error.html"), 400
 
