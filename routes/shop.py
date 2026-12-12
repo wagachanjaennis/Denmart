@@ -799,7 +799,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v31-catalogue-reliable-load";
+    js = r'''const CACHE_VERSION = "denmart-public-v32-three-ad-zones";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -807,12 +807,12 @@ const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const AD_JSON_CACHE = `${CACHE_VERSION}-ad-json`;
 const AD_MEDIA_CACHE = `${CACHE_VERSION}-ad-media`;
 const STATIC_ASSETS = [
-  "/static/css/app.css?v=20261202-catalogue-search-stock-v5",
-  "/static/js/app.js?v=20261202-catalogue-search-stock-v5",
+  "/static/css/app.css?v=20261212-three-ad-zones-v1",
+  "/static/js/app.js?v=20261212-three-ad-zones-v1",
   "/static/js/shop-infinite.js?v=20261202-catalogue-scroll-v5",
   "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
-  "/static/css/advert-player.css?v=20261023-studio-v3",
-  "/static/js/advert-player.js?v=20261023-studio-v3",
+  "/static/css/advert-player.css?v=20261212-three-ad-zones-v1",
+  "/static/js/advert-player.js?v=20261212-three-ad-zones-v1",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"
@@ -843,6 +843,9 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
       const oldCache = await caches.open(oldKey);
       const newCache = await caches.open(destination);
       for (const request of await oldCache.keys()) {
+        // Drop legacy advertisement page entries: the former cache key collapsed
+        // all query-string screens into one canonical URL and could replay the green fallback.
+        try { if (new URL(request.url).pathname.startsWith("/advertisement")) continue; } catch (_) {}
         if (await newCache.match(request)) continue;
         const response = await oldCache.match(request);
         if (response) {
@@ -910,7 +913,10 @@ async function savePage(request, response, url) {
     // Both use /advertisement with different query strings, so never let the
     // contact page overwrite the canonical offline player cache.
     const advertiserInfo = url.pathname === "/advertisement" && url.searchParams.get("view") === "advertise";
-    if (!advertiserInfo) {
+    const advertZone = url.searchParams.get("zone") || "main";
+    // Each embedded shop screen is a separate offline resource. Never let the
+    // left/right player overwrite the canonical full-screen advertisement cache.
+    if (!advertiserInfo && (!url.pathname.startsWith("/advertisement") || advertZone === "main")) {
       const canonical = new Request(url.origin + url.pathname);
       await cache.put(canonical, response.clone());
     }
@@ -919,13 +925,17 @@ async function savePage(request, response, url) {
 
 async function offlinePage(request, url) {
   const pages = await caches.open(PAGE_CACHE);
-  return await pages.match(request) || await pages.match(new Request(url.origin + url.pathname)) || null;
+  const exact = await pages.match(request);
+  if (exact) return exact;
+  // Zone-specific advert URLs must never fall back to another screen's cache.
+  if (url.pathname.startsWith("/advertisement") && url.searchParams.has("zone") && url.searchParams.get("zone") !== "main") return null;
+  return await pages.match(new Request(url.origin + url.pathname)) || null;
 }
 
 // Save the most recently successful public rotation JSON. No private/admin data is cached.
 async function advertisementJson(request, url) {
   const cache = await caches.open(AD_JSON_CACHE);
-  const key = new Request(url.origin + "/advertisement/current.json");
+  const key = new Request(url.href);
   try {
     const response = await fetch(request);
     if (response.ok) {

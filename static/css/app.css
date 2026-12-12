@@ -852,3 +852,10 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){
   .denmart-home-v2 .denmart-category-menu-link{transition:none}
 }
+
+/* Three-screen Denmart advertising system: the shop has two equal, unobstructed players. */
+.denmart-home-v2 .denmart-ad-display{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:0!important;margin:0 0 14px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;align-items:stretch!important}
+.denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen{display:block!important;position:relative!important;width:100%!important;height:clamp(260px,28vw,430px)!important;min-width:0!important;min-height:0!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;border-radius:10px!important;background:#080b0a!important;box-shadow:none!important}
+.denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen iframe{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:#080b0a!important}
+@media(max-width:700px){.denmart-home-v2 .denmart-ad-display{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}.denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen{height:auto!important;aspect-ratio:4/5!important;min-height:170px!important;max-height:245px!important;border-radius:7px!important}}
+@media(max-width:360px){.denmart-home-v2 .denmart-ad-display{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}.denmart-home-v2 .denmart-ad-screen.denmart-live-ad-screen{min-height:150px!important}}

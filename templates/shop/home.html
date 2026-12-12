@@ -11,21 +11,12 @@
     </div>
   </nav>
 
-  <section class="denmart-ad-display" aria-label="Denmart Supermarket promotions">
-    <article class="denmart-ad-screen denmart-welcome-screen">
-      <div class="welcome-screen-copy">
-        <span class="ad-screen-kicker">DENMART SUPERMARKET</span>
-        <h1>Everyday supermarket essentials, ready when you are.</h1>
-        <p>Explore fresh picks, household favourites and useful weekly essentials from Denmart Supermarket.</p>
-        <div class="welcome-screen-actions">
-          <a class="welcome-shop-link" href="/shop">Explore supermarket offers</a>
-          <a class="denmart-qr-mini" href="/app-qr.png" target="_blank" rel="noopener"><img src="/app-qr.png" alt="Scan to open Denmart Supermarket"><span>Scan to shop</span></a>
-        </div>
-      </div>
-      <div class="welcome-screen-image"><img src="{{url_for('static',filename='catalogue/new-arrivals/IMG-20261107-WA0018.webp')}}" alt="Everyday home and supermarket essentials" loading="eager"><span>Everyday essentials, closer to home</span></div>
+  <section class="denmart-ad-display" aria-label="Denmart Supermarket advertising screens">
+    <article class="denmart-ad-screen denmart-live-ad-screen denmart-left-ad-screen" aria-label="Denmart left advertising screen">
+      <iframe title="Denmart left advertising screen" src="/advertisement/screen?zone=left&amp;embed=1" loading="eager" allow="autoplay"></iframe>
     </article>
-    <article class="denmart-ad-screen denmart-live-ad-screen" aria-label="Current Denmart advertising campaign">
-      <iframe title="Denmart Supermarket advertising screen" src="/advertisement/screen?embed=1" loading="lazy" allow="autoplay"></iframe>
+    <article class="denmart-ad-screen denmart-live-ad-screen denmart-right-ad-screen" aria-label="Denmart right advertising screen">
+      <iframe title="Denmart right advertising screen" src="/advertisement/screen?zone=right&amp;embed=1" loading="eager" allow="autoplay"></iframe>
     </article>
   </section>
 

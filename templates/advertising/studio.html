@@ -5,7 +5,21 @@
 <div class="ad-studio-shell">
   <nav class="ad-studio-nav" aria-label="Advertising workspace"><a class="ad-studio-brand" href="/advertcontrol"><span class="ad-studio-mark">D</span><span><b>DENMART</b><small>Creative studio</small></span></a><div class="ad-studio-nav-actions"><span class="ad-workspace-label">CREATIVE WORKSPACE</span><a class="admin-action secondary-action" href="/" target="_blank" rel="noopener">Open public site ↗</a></div></nav>
 <main class="advert-studio-main ad-workspace">
-  <header class="ad-workspace-header"><div><span class="eyebrow">CAMPAIGN WORKSPACE</span><h1>Build, preview and schedule ads</h1><p>Edit the creative, preview every change, arrange time slots, and publish only when you are satisfied. Product choices come from Denmart’s real catalogue.</p></div><div class="advert-header-actions"><span class="status-pill {% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}good{% else %}neutral{% endif %}">{% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}CURRENTLY LIVE{% elif current_campaign.id in scheduled_ids %}SCHEDULED CAMPAIGN{% else %}DRAFT WORKSPACE{% endif %}</span></div></header>
+  <script type="application/json" id="advertZone">{{advert_zone|tojson}}</script>
+  <section class="advert-zone-switcher" aria-label="Choose an advertisement screen">
+    <a class="{% if advert_zone=='main' %}active{% endif %}" href="/advertcontrol?zone=main"><strong>01 · Main advertisement</strong><small>Large-screen campaign</small></a>
+    <a class="{% if advert_zone=='left' %}active{% endif %}" href="/advertcontrol?zone=left"><strong>02 · Shop left screen</strong><small>Independent left panel</small></a>
+    <a class="{% if advert_zone=='right' %}active{% endif %}" href="/advertcontrol?zone=right"><strong>03 · Shop right screen</strong><small>Independent right panel</small></a>
+  </section>
+  {% if advert_zone in ['left','right'] %}
+  <form class="advert-zone-link-panel" id="advertZoneLinkForm">
+    <label for="advertZoneLinkMode">How should this shop screen run?</label>
+    <select id="advertZoneLinkMode" class="admin-input"><option value="independent" {% if advert_link_mode=='independent' %}selected{% endif %}>Use this screen's own campaigns</option><option value="main" {% if advert_link_mode=='main' %}selected{% endif %}>Mirror the main advertisement</option></select>
+    <button class="admin-action" type="submit">Save screen connection</button>
+    <small>Independent campaigns have their own drafts, schedules and publishing. Mirroring uses the main advertisement without copying it.</small>
+  </form>
+  {% endif %}
+  <header class="ad-workspace-header"><div><span class="eyebrow">CAMPAIGN WORKSPACE</span><h1>{% if advert_zone=='main' %}Main advertisement{% elif advert_zone=='left' %}Online shop · Left advertisement{% else %}Online shop · Right advertisement{% endif %}</h1><p>Build, preview, schedule and publish this screen independently. Each screen has its own saved campaigns and publishing schedule.</p></div><div class="advert-header-actions"><span class="status-pill {% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}good{% else %}neutral{% endif %}">{% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}CURRENTLY LIVE{% elif current_campaign.id in scheduled_ids %}SCHEDULED CAMPAIGN{% else %}DRAFT WORKSPACE{% endif %}</span></div></header>
   {% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}
   <section class="ad-creative-shell" id="adCreativeShell" aria-label="Advertisement design studio">
     <header class="ad-creative-toolbar">
@@ -119,12 +133,12 @@
     </aside>
   </div>
 </main></div>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261023-design-v4">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261212-three-ad-zones-v1">
 <script id="adCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdPublished" type="application/json">{{published|tojson}}</script>
 <script id="initialAdScheduled" type="application/json">{{scheduled_ids|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261023-design-v4"></script>
-<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261119-audio-fx-v1"></script>
-<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261119-design-v4"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261212-three-ad-zones-v1"></script>
+<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261212-three-ad-zones-v1"></script>
+<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261212-three-ad-zones-v1"></script>
 {% endblock %}

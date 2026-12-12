@@ -38,9 +38,9 @@ THEMES = {"emerald", "midnight", "sunrise", "christmas", "school", "ocean", "plu
 def default_campaign():
     return {
         "id": "denmart-welcome-2026",
-        "name": "Welcome to Denmart Online",
-        "theme": "emerald",
-        "ticker": "WELCOME TO DENMART  •  EVERYDAY ESSENTIALS  •  ONLINE ORDERING OPENS 5 NOVEMBER 2026  •  DENMART.CO.KE",
+        "name": "Denmart Screen — Safe Fallback",
+        "theme": "midnight",
+        "ticker": "DENMART  •  EVERYDAY ESSENTIALS  •  ONLINE ORDERING OPENS 5 NOVEMBER 2026  •  DENMART.CO.KE",
         "website": "denmart.co.ke",
         "show_qr": True,
         "duration": 6,
@@ -88,24 +88,56 @@ def _put_setting(business_id, key, value):
     return row
 
 
-def _campaign_list(business_id):
+def _zone_name(value=None):
+    value = str(value or request.args.get("zone") or "main").strip().lower()
+    return value if value in {"main", "left", "right"} else "main"
+
+
+def _zone_keys(zone="main"):
+    zone = _zone_name(zone)
+    if zone == "main":
+        return CAMPAIGNS_KEY, PUBLISHED_KEY, SCHEDULED_KEY
+    return (f"advert_zone_{zone}_campaigns", f"advert_zone_{zone}_published_campaign",
+            f"advert_zone_{zone}_scheduled_campaigns")
+
+
+def _zone_link_mode(business_id, zone):
+    if zone == "main":
+        return "independent"
+    return "main" if _setting(business_id, f"advert_zone_{zone}_link_mode", "independent") == "main" else "independent"
+
+
+def _campaign_list(business_id, zone="main"):
+    campaigns_key, _, _ = _zone_keys(zone)
     try:
-        data = json.loads(_setting(business_id, CAMPAIGNS_KEY, "[]"))
+        data = json.loads(_setting(business_id, campaigns_key, "[]"))
         return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
     except Exception:
+        current_app.logger.exception("Could not read %s advertisement drafts", zone)
         return []
 
 
-def _published_campaign(business_id):
+def _published_campaign(business_id, zone="main"):
+    zone = _zone_name(zone)
+    if zone != "main" and _zone_link_mode(business_id, zone) == "main":
+        return _published_campaign(business_id, "main")
+    _, published_key, _ = _zone_keys(zone)
     try:
-        raw = _setting(business_id, PUBLISHED_KEY, "")
+        raw = _setting(business_id, published_key, "")
         campaign = json.loads(raw) if raw else None
         if isinstance(campaign, dict) and isinstance(campaign.get("slides"), list) and campaign["slides"]:
             return campaign
     except Exception:
-        current_app.logger.exception("Could not read published advertisement campaign")
+        current_app.logger.exception("Could not read published %s advertisement campaign", zone)
+    # If a publish pointer was lost during a restore, recover the newest saved,
+    # non-scheduled draft instead of unexpectedly showing the built-in green screen.
+    campaigns = _campaign_list(business_id, zone)
+    scheduled_ids = {str(x.get("id")) for x in _scheduled_campaigns(business_id, zone)}
+    fallbacks = [x for x in campaigns if x.get("slides") and str(x.get("id")) not in scheduled_ids and not x.get("schedule_enabled")]
+    if fallbacks:
+        fallbacks.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
+        return fallbacks[0]
     return default_campaign()
-
 
 def _require_developer(fn):
     @wraps(fn)
@@ -310,22 +342,24 @@ def studio():
     business = _business()
     if not business:
         return "No Denmart business database is configured.", 503
-    campaigns = _campaign_list(business.id)
-    published = _published_campaign(business.id)
+    zone = _zone_name()
+    campaigns = _campaign_list(business.id, zone)
+    published = _published_campaign(business.id, zone)
     if not campaigns:
-        campaigns = [default_campaign()]
+        campaigns = [published or default_campaign()]
     current = next((x for x in campaigns if x.get("id") == published.get("id")), campaigns[0])
-    scheduled_ids = [str(item.get("id")) for item in _scheduled_campaigns(business.id)
+    scheduled_ids = [str(item.get("id")) for item in _scheduled_campaigns(business.id, zone)
                      if isinstance(item, dict) and item.get("id")]
     return render_template("advertising/studio.html", campaigns=campaigns, current_campaign=current,
-                           published=published, scheduled_ids=scheduled_ids)
+                           published=published, scheduled_ids=scheduled_ids, advert_zone=zone,
+                           advert_link_mode=_zone_link_mode(business.id, zone))
 
 
 @bp.get("/advertcontrol/api/campaign/<campaign_id>")
 @_require_developer
 def load_campaign(campaign_id):
     business = _business()
-    campaign = next((x for x in _campaign_list(business.id) if str(x.get("id")) == campaign_id), None) if business else None
+    campaign = next((x for x in _campaign_list(business.id, _zone_name()) if str(x.get("id")) == campaign_id), None) if business else None
     if not campaign and campaign_id == "denmart-welcome-2026":
         campaign = default_campaign()
     if not campaign:
@@ -429,6 +463,23 @@ def _ad_product_with_gallery(product_id):
     except Exception:
         current_app.logger.exception("Could not add supplier image to advertising gallery")
     return product
+
+
+@bp.post("/advertcontrol/api/zone-link")
+@_require_developer
+def set_zone_link_mode():
+    business = _business()
+    if not business:
+        return jsonify(ok=False, error="No Denmart database is configured."), 503
+    payload = request.get_json(silent=True) or {}
+    zone = _zone_name(payload.get("zone"))
+    if zone == "main":
+        return jsonify(ok=False, error="The main advertisement is the master screen and cannot link to itself."), 400
+    mode = "main" if str(payload.get("mode") or "independent").lower() == "main" else "independent"
+    _put_setting(business.id, f"advert_zone_{zone}_link_mode", mode)
+    db.session.commit()
+    return jsonify(ok=True, zone=zone, mode=mode,
+                   message=("This shop panel now mirrors the main advertisement." if mode == "main" else "This shop panel now uses its own independent campaign."))
 
 
 @bp.post("/advertcontrol/api/upload-video")
@@ -576,6 +627,8 @@ def save_campaign():
     if not business:
         return jsonify(ok=False, error="No Denmart database is configured."), 503
     payload = request.get_json(silent=True) or {}
+    zone = _zone_name(payload.get("zone"))
+    campaigns_key, published_key, scheduled_key = _zone_keys(zone)
     try:
         campaign = _valid_campaign(payload.get("campaign"))
         if campaign.get("media_asset_id") and not _setting(business.id, "advert_asset_" + campaign["media_asset_id"], ""):
@@ -583,13 +636,13 @@ def save_campaign():
         if campaign.get("audio_asset_id") and not _setting(business.id, "advert_audio_" + campaign["audio_asset_id"], ""):
             raise ValueError("The uploaded background audio is no longer available. Upload it again before saving this campaign.")
         publish = bool(payload.get("publish"))
-        live_campaign = _published_campaign(business.id) if publish and campaign.get("schedule_enabled") else None
+        live_campaign = _published_campaign(business.id, zone) if publish and campaign.get("schedule_enabled") else None
         same_as_live = bool(live_campaign and str(campaign.get("id")) == str(live_campaign.get("id")))
         if same_as_live:
             # The live ad and its future update need separate IDs so the old
             # screen can remain live before the scheduled start date.
             campaign["id"] = (str(campaign["id"])[:55] + "-scheduled-" + secrets.token_hex(3))[:80]
-        raw_campaigns = _campaign_list(business.id)
+        raw_campaigns = _campaign_list(business.id, zone)
         if publish and campaign.get("schedule_enabled") and live_campaign:
             if same_as_live:
                 # Restore the still-live snapshot in the library if a draft had
@@ -613,33 +666,33 @@ def save_campaign():
         if not replaced:
             raw_campaigns.append(campaign)
         raw_campaigns = raw_campaigns[-25:]
-        _put_setting(business.id, CAMPAIGNS_KEY, json.dumps(raw_campaigns, separators=(",", ":")))
+        _put_setting(business.id, campaigns_key, json.dumps(raw_campaigns, separators=(",", ":")))
         saved_ids = {str(item.get("id")) for item in raw_campaigns if isinstance(item, dict)}
-        scheduled_campaigns = [item for item in _scheduled_campaigns(business.id)
+        scheduled_campaigns = [item for item in _scheduled_campaigns(business.id, zone)
                                if isinstance(item, dict) and str(item.get("id")) in saved_ids]
         if publish and campaign.get("schedule_enabled"):
             # A scheduled publication must not replace the live campaign before its
             # start date. Keep a separate published schedule list in SystemSetting.
             scheduled_campaigns = [x for x in scheduled_campaigns if str(x.get("id")) != campaign["id"]]
             scheduled_campaigns.append(campaign)
-            _put_setting(business.id, SCHEDULED_KEY, json.dumps(scheduled_campaigns[-25:], separators=(",", ":")))
+            _put_setting(business.id, scheduled_key, json.dumps(scheduled_campaigns[-25:], separators=(",", ":")))
             message = "Campaign saved to the publishing schedule. The current advert stays live until this date window begins."
             audit_action = "ADVERT_CAMPAIGN_SCHEDULED"
         elif publish:
-            _put_setting(business.id, PUBLISHED_KEY, json.dumps(campaign, separators=(",", ":")))
+            _put_setting(business.id, published_key, json.dumps(campaign, separators=(",", ":")))
             # Immediate publication takes control of the screen now: cancel old
             # schedules already active today, while preserving future campaigns.
             today = _local_today()
             scheduled_campaigns = [x for x in scheduled_campaigns
                                    if str(x.get("id")) != campaign["id"] and not _within_schedule(x, today)]
-            _put_setting(business.id, SCHEDULED_KEY, json.dumps(scheduled_campaigns, separators=(",", ":")))
+            _put_setting(business.id, scheduled_key, json.dumps(scheduled_campaigns, separators=(",", ":")))
             message = "Saved and published to the public ad screen."
             audit_action = "ADVERT_CAMPAIGN_PUBLISHED"
         else:
             message = "Draft saved. The public screen changes only when you publish."
             audit_action = "ADVERT_CAMPAIGN_SAVED"
         _audit(audit_action, campaign["id"],
-               {"name": campaign["name"], "scenes": len(campaign["slides"]), "theme": campaign["theme"]})
+               {"name": campaign["name"], "scenes": len(campaign["slides"]), "theme": campaign["theme"], "zone": zone})
         db.session.commit()
         return jsonify(ok=True, campaign=campaign, publish=publish, scheduled=bool(publish and campaign.get("schedule_enabled")), message=message)
     except Exception as exc:
@@ -654,23 +707,25 @@ def delete_campaign():
     if not business:
         return jsonify(ok=False, error="No Denmart database is configured."), 503
     payload = request.get_json(silent=True) or {}
+    zone = _zone_name(payload.get("zone"))
+    campaigns_key, published_key, scheduled_key = _zone_keys(zone)
     campaign_id = str(payload.get("id") or "")[:80]
-    campaigns = _campaign_list(business.id)
+    campaigns = _campaign_list(business.id, zone)
     campaign = next((x for x in campaigns if str(x.get("id")) == campaign_id), None)
     if not campaign:
         return jsonify(ok=False, error="Campaign not found."), 404
     if len(campaigns) <= 1:
         return jsonify(ok=False, error="Keep at least one saved campaign."), 400
     campaigns = [x for x in campaigns if str(x.get("id")) != campaign_id]
-    _put_setting(business.id, CAMPAIGNS_KEY, json.dumps(campaigns, separators=(",", ":")))
-    scheduled = [x for x in _scheduled_campaigns(business.id) if str(x.get("id")) != campaign_id]
-    _put_setting(business.id, SCHEDULED_KEY, json.dumps(scheduled, separators=(",", ":")))
-    published = _published_campaign(business.id)
+    _put_setting(business.id, campaigns_key, json.dumps(campaigns, separators=(",", ":")))
+    scheduled = [x for x in _scheduled_campaigns(business.id, zone) if str(x.get("id")) != campaign_id]
+    _put_setting(business.id, scheduled_key, json.dumps(scheduled, separators=(",", ":")))
+    published = _published_campaign(business.id, zone)
     if published.get("id") == campaign_id:
         scheduled_ids = {str(item.get("id")) for item in scheduled}
         fallbacks = [item for item in campaigns if str(item.get("id")) not in scheduled_ids and not item.get("schedule_enabled")]
         replacement = fallbacks[0] if fallbacks else default_campaign()
-        _put_setting(business.id, PUBLISHED_KEY, json.dumps(replacement, separators=(",", ":")))
+        _put_setting(business.id, published_key, json.dumps(replacement, separators=(",", ":")))
     db.session.commit()
     return jsonify(ok=True, campaigns=campaigns)
 
@@ -720,9 +775,10 @@ def _within_schedule(item, today, current_time=None, weekday=None):
         return False
 
 
-def _scheduled_campaigns(business_id):
+def _scheduled_campaigns(business_id, zone="main"):
+    _, _, scheduled_key = _zone_keys(zone)
     try:
-        data = json.loads(_setting(business_id, SCHEDULED_KEY, "[]"))
+        data = json.loads(_setting(business_id, scheduled_key, "[]"))
         return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
     except Exception:
         current_app.logger.exception("Could not read scheduled advertisement campaigns")
@@ -736,74 +792,42 @@ def cancel_schedule():
     if not business:
         return jsonify(ok=False, error="No Denmart database is configured."), 503
     payload = request.get_json(silent=True) or {}
+    zone = _zone_name(payload.get("zone"))
+    _, _, scheduled_key = _zone_keys(zone)
     campaign_id = str(payload.get("id") or "")[:80]
-    scheduled = _scheduled_campaigns(business.id)
+    scheduled = _scheduled_campaigns(business.id, zone)
     filtered = [item for item in scheduled if str(item.get("id")) != campaign_id]
     if len(filtered) == len(scheduled):
         return jsonify(ok=False, error="That campaign is not in the publishing schedule."), 404
-    _put_setting(business.id, SCHEDULED_KEY, json.dumps(filtered, separators=(",", ":")))
+    _put_setting(business.id, scheduled_key, json.dumps(filtered, separators=(",", ":")))
     # A cancelled schedule remains available as a normal draft, rather than
     # reopening with a checked schedule box that no longer exists.
-    campaigns = _campaign_list(business.id)
+    campaigns = _campaign_list(business.id, zone)
     for item in campaigns:
         if str(item.get("id")) == campaign_id:
             item["schedule_enabled"] = False
             break
-    _put_setting(business.id, CAMPAIGNS_KEY, json.dumps(campaigns, separators=(",", ":")))
+    _put_setting(business.id, _zone_keys(zone)[0], json.dumps(campaigns, separators=(",", ":")))
     _audit("ADVERT_CAMPAIGN_SCHEDULE_CANCELLED", campaign_id, {})
     db.session.commit()
     return jsonify(ok=True, scheduled_ids=[str(item.get("id")) for item in filtered])
 
 
-def _latest_saved_campaign(business_id):
-    """Return the newest ordinary saved campaign when no publication exists yet.
-
-    The studio stores drafts in ``advert_campaigns`` and publications separately in
-    ``advert_published_campaign``. Historically, a missing publication always showed
-    the built-in emerald welcome advert, which made saved campaigns appear to vanish
-    from the public screen until the owner explicitly published one. The first saved
-    non-scheduled campaign now becomes the screen's initial fallback. Once a real
-    publication exists, it remains authoritative until another campaign is published.
-    """
-    candidates = [
-        item for item in _campaign_list(business_id)
-        if isinstance(item, dict)
-        and isinstance(item.get("slides"), list)
-        and item.get("slides")
-        and not item.get("schedule_enabled")
-    ]
-    if not candidates:
-        return None
-    # ISO timestamps sort chronologically. List position breaks ties for legacy rows.
-    return max(enumerate(candidates), key=lambda pair: (str(pair[1].get("updated_at") or ""), pair[0]))[1]
-
-
-def _campaign_for_public():
+def _campaign_for_public(zone="main"):
+    zone = _zone_name(zone)
     business = _business()
     if not business:
         return default_campaign()
-
-    # A publication is kept in its own setting. When it is absent (for example, on
-    # a fresh database where only drafts have been saved), use the latest ordinary
-    # saved campaign instead of making the public screen repeat the built-in green
-    # welcome creative. Do not allow a future scheduled draft to go live early.
-    fallback = None
-    published_raw = _setting(business.id, PUBLISHED_KEY, "")
-    if published_raw:
-        try:
-            published = json.loads(published_raw)
-            if isinstance(published, dict) and isinstance(published.get("slides"), list) and published["slides"]:
-                fallback = published
-        except Exception:
-            current_app.logger.exception("Could not read the published advertisement campaign")
-
-    if fallback is None:
-        fallback = _latest_saved_campaign(business.id) or default_campaign()
-
+    if zone != "main" and _zone_link_mode(business.id, zone) == "main":
+        return _campaign_for_public("main")
+    # The immediately published campaign is the fallback, including before/after
+    # a scheduled campaign's window. A scheduled ad can never blank the screen.
+    fallback = _published_campaign(business.id, zone)
     local_now = _local_now()
     today = local_now.date().isoformat()
+
     active = []
-    for item in _scheduled_campaigns(business.id):
+    for item in _scheduled_campaigns(business.id, zone):
         if _within_schedule(item, today, local_now.time(), local_now.weekday()):
             active.append(item)
     if active:
@@ -813,81 +837,10 @@ def _campaign_for_public():
     return fallback
 
 
-@bp.get("/advertcontrol/api/storage-status")
-@_require_developer
-def advertising_storage_status():
-    """Read-only check of saved advertising data in the currently connected database."""
-    business = _business()
-    if not business:
-        return jsonify(ok=False, error="No Denmart business database is configured."), 503
-
-    campaigns = _campaign_list(business.id)
-    scheduled = _scheduled_campaigns(business.id)
-    published_raw = _setting(business.id, PUBLISHED_KEY, "")
-    try:
-        published = json.loads(published_raw) if published_raw else None
-    except Exception:
-        published = None
-
-    setting_rows = SystemSetting.query.filter_by(business_id=business.id).all()
-    video_assets = [row for row in setting_rows if str(row.key or "").startswith("advert_asset_")]
-    audio_assets = [row for row in setting_rows if str(row.key or "").startswith("advert_audio_")]
-    summaries = []
-    for item in campaigns:
-        summaries.append({
-            "id": str(item.get("id") or ""),
-            "name": str(item.get("name") or "Untitled campaign"),
-            "slides": len(item.get("slides") or []),
-            "updated_at": str(item.get("updated_at") or ""),
-            "scheduled": bool(item.get("schedule_enabled")),
-        })
-
-    return jsonify(
-        ok=True,
-        campaigns_count=len(campaigns),
-        campaigns=summaries,
-        published_campaign_saved=bool(isinstance(published, dict) and published.get("slides")),
-        published_campaign_name=(str(published.get("name") or "") if isinstance(published, dict) else ""),
-        scheduled_campaigns_count=len(scheduled),
-        uploaded_video_assets=len(video_assets),
-        uploaded_audio_assets=len(audio_assets),
-        business_id=str(business.id),
-    )
-
-
-@bp.get("/advertcontrol/api/export-backup.json")
-@_require_developer
-def export_advertising_backup():
-    """Download a backup of campaign JSON and its separately stored media assets."""
-    business = _business()
-    if not business:
-        return jsonify(ok=False, error="No Denmart business database is configured."), 503
-
-    settings = {}
-    for row in SystemSetting.query.filter_by(business_id=business.id).all():
-        key = str(row.key or "")
-        if (key in {CAMPAIGNS_KEY, PUBLISHED_KEY, SCHEDULED_KEY}
-                or key.startswith("advert_asset_") or key.startswith("advert_audio_")):
-            settings[key] = {"value": row.value, "updated_at": row.updated_at.isoformat() if row.updated_at else None}
-
-    payload = {
-        "format": "denmart-advertising-backup-v1",
-        "exported_at": datetime.now(timezone.utc).isoformat(),
-        "business_id": str(business.id),
-        "settings": settings,
-    }
-    response = current_app.response_class(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-        mimetype="application/json",
-    )
-    response.headers["Content-Disposition"] = 'attachment; filename="denmart-advertising-backup.json"'
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return response
-
-
 @bp.get("/advertisement/current.json")
 def current_public_campaign():
-    response = current_app.response_class(json.dumps({"campaign": _campaign_for_public()}), mimetype="application/json")
+    zone = _zone_name()
+    response = current_app.response_class(json.dumps({"campaign": _campaign_for_public(zone), "zone": zone}), mimetype="application/json")
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
 
@@ -915,8 +868,9 @@ def public_screen():
         response = current_app.make_response(render_template("advertising/advertise_info.html", business=business, phone=phone, whatsapp_phone=phone_digits, email=email))
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         return response
-    campaign = _campaign_for_public()
-    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign))
+    zone = _zone_name()
+    campaign = _campaign_for_public(zone)
+    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign, advert_zone=zone))
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
