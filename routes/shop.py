@@ -809,7 +809,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v33-photo-search-persistent";
+    js = r'''const CACHE_VERSION = "denmart-public-v35-bright-product-promotions";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -823,6 +823,16 @@ const STATIC_ASSETS = [
   "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
   "/static/css/advert-player.css?v=20261212-photo-search-v1",
   "/static/js/advert-player.js?v=20261212-photo-search-v1",
+  "/static/css/photo-advertising.css?v=20261214-bright-ads-v2",
+  "/static/js/photo-advertising.js?v=20261214-bright-ads-v2",
+  "/static/advertising/product-ads/manifest.json",
+  "/static/advertising/product-ads/cake-hero.webp",
+  "/static/advertising/product-ads/golden-fry-cooking-oil-5l.webp",
+  "/static/advertising/product-ads/daawat-basmati-rice-1kg.webp",
+  "/static/advertising/product-ads/coca-cola-2l.webp",
+  "/static/advertising/product-ads/fanta-orange-300ml.webp",
+  "/static/advertising/product-ads/cadbury-dairy-milk-180g.webp",
+  "/static/advertising/product-ads/nescafe-gold-100g.webp",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "source": "Six genuine product photographs extracted from the supplied 2026-12-14 SQLite backup; the cake is a separate promotional creative. No prices, stock or availability are included.",
+  "cake": {
+    "id": "cake-for-every-occasion",
+    "title": "Cakes for every occasion",
+    "copy": "Make every moment sweeter.",
+    "image": "/static/advertising/product-ads/cake-hero.webp",
+    "link": "/shop?q=cake"
+  },
+  "products": [
+    {
+      "id": "golden-fry-cooking-oil-5l",
+      "name": "Golden Fry Cooking Oil 5L",
+      "title": "A kitchen favourite",
+      "copy": "Bring something special to the table.",
+      "image": "/static/advertising/product-ads/golden-fry-cooking-oil-5l.webp",
+      "link": "/shop?q=Golden+Fry+Cooking+Oil+5L"
+    },
+    {
+      "id": "daawat-basmati-rice-1kg",
+      "name": "Daawat Basmati Rice 1kg",
+      "title": "Make meals memorable",
+      "copy": "Flavour worth sharing.",
+      "image": "/static/advertising/product-ads/daawat-basmati-rice-1kg.webp",
+      "link": "/shop?q=Daawat+Basmati+Rice+1kg"
+    },
+    {
+      "id": "coca-cola-2l",
+      "name": "Coca-Cola 2L",
+      "title": "Share the moment",
+      "copy": "Bring everyone together.",
+      "image": "/static/advertising/product-ads/coca-cola-2l.webp",
+      "link": "/shop?q=Coca-Cola+2L"
+    },
+    {
+      "id": "fanta-orange-300ml",
+      "name": "Fanta Orange 300ml",
+      "title": "A burst of fun",
+      "copy": "Brighten the little moments.",
+      "image": "/static/advertising/product-ads/fanta-orange-300ml.webp",
+      "link": "/shop?q=Fanta+Orange+300ml"
+    },
+    {
+      "id": "cadbury-dairy-milk-180g",
+      "name": "Cadbury Dairy Milk 180g",
+      "title": "A little chocolate joy",
+      "copy": "Make snack time sweeter.",
+      "image": "/static/advertising/product-ads/cadbury-dairy-milk-180g.webp",
+      "link": "/shop?q=Cadbury+Dairy+Milk+180g"
+    },
+    {
+      "id": "nescafe-gold-100g",
+      "name": "Nescafe Gold 100g",
+      "title": "Make time for coffee",
+      "copy": "A moment worth enjoying.",
+      "image": "/static/advertising/product-ads/nescafe-gold-100g.webp",
+      "link": "/shop?q=Nescafe+Gold+100g"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffcf24">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Denmart · Product Promotions</title>
+<link rel="stylesheet" href="{{url_for('static',filename='css/photo-advertising.css')}}?v=20261214-bright-ads-v2">
+</head>
+<body class="photo-ad-body photo-board-body">
+<main class="photo-ad-board" aria-label="Denmart product promotions">
+  <header class="photo-board-header">
+    <a class="photo-brand" href="/" target="_top" aria-label="Denmart Supermarket home">
+      <span class="photo-brand-mark" aria-hidden="true">D</span>
+      <span>Denmart <small>SUPERMARKET</small></span>
+    </a>
+    <span class="photo-board-tagline">GOOD THINGS. GREAT EVERYDAY FINDS.</span>
+    <div class="photo-header-actions">
+      <button class="photo-fullscreen" id="photoFullscreen" type="button">Full screen</button>
+      <button class="photo-share" id="photoShare" type="button">Share ↗</button>
+    </div>
+  </header>
+
+  <section class="photo-board-content">
+    <a class="photo-cake-feature" href="{{cake.link if cake and cake.link else '/shop?q=cake'}}" target="_top" aria-label="Explore cakes for every occasion">
+      <img class="photo-cake-backdrop" src="{{cake.image if cake and cake.image else url_for('static',filename='advertising/product-ads/cake-hero.webp')}}" alt="Chocolate and strawberry celebration cake">
+      <div class="feature-copy">
+        <span class="feature-chip">SOMETHING TO CELEBRATE</span>
+        <h1>Cakes for <em>every</em> occasion<span>!</span></h1>
+        <p>Make every moment sweeter.</p>
+        <span class="feature-cta">Explore cakes <b aria-hidden="true">↗</b></span>
+      </div>
+      <span class="feature-glint" aria-hidden="true"></span>
+    </a>
+
+    <section class="photo-product-grid" aria-label="Featured products">
+      {% for ad in products %}
+      <a class="photo-product-ad photo-product-ad-{{loop.index}}" href="{{ad.link or '/shop'}}" target="_top">
+        <div class="product-ad-copy">
+          <span class="product-ad-kicker">{{ad.title}}</span>
+          <strong>{{ad.name}}</strong>
+          <small>{{ad.copy}}</small>
+          <b class="product-ad-link">Shop now ↗</b>
+        </div>
+        <div class="product-ad-image"><img src="{{ad.image}}" alt="{{ad.name}}" loading="eager"></div>
+      </a>
+      {% endfor %}
+    </section>
+  </section>
+
+  <footer class="photo-board-footer">
+    <span>FRESH PICKS. EVERYDAY FAVOURITES.</span>
+    <a href="/shop" target="_top">Explore the supermarket <b aria-hidden="true">↗</b></a>
+  </footer>
+  <p class="photo-share-status" id="photoShareStatus" aria-live="polite"></p>
+</main>
+<script src="{{url_for('static',filename='js/photo-advertising.js')}}?v=20261214-bright-ads-v2" defer></script>
+</body>
+</html>
