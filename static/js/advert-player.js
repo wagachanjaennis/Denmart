@@ -94,68 +94,7 @@
       else drawOne(el,alpha,oy,scale,rot,clip);
     }
   }
-  function drawCake3DScene(slide,index,t,progress,localT){
-    const elapsed=Number.isFinite(localT)?localT:Math.max(0,Number(progress)||0)*Math.max(3,Number(slide.duration)||9);
-    const kind=String(slide.scene_kind||'hero');
-    const narrow=(window.innerWidth/Math.max(1,window.innerHeight))<1.22;
-    const cx=W/2;
-    const bob=Math.sin(elapsed*1.08+index*.55)*12;
-    const sway=Math.sin(elapsed*.62+index*.7)*.018;
-    const bg=ctx.createLinearGradient(0,0,W,H);
-    bg.addColorStop(0,'#07172b');bg.addColorStop(.42,'#182c58');bg.addColorStop(.72,'#30124d');bg.addColorStop(1,'#07101f');
-    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    const glow=(x,y,r,color,alpha)=>{ctx.save();ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();};
-    glow(cx,520,760,'#ff7a18',.25);glow(360,280,420,'#ff3f81',.13);glow(1570,780,500,'#27d7e8',.11);
-    // Fine gold orbit rings create a layered, dimensional stage around the cake.
-    ctx.save();ctx.translate(cx,620+bob*.25);ctx.rotate(-.13+Math.sin(elapsed*.34)*.035);ctx.scale(1,.34);
-    for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(0,0,430+i*54,260+i*25,0,0,Math.PI*2);ctx.strokeStyle=i%2?'rgba(255,255,255,.22)':'rgba(255,190,45,.48)';ctx.lineWidth=i===0?4:2;ctx.stroke();}
-    ctx.restore();
-    // A softly lit pedestal glow remains visible beneath the photoreal cake render.
-    ctx.save();const plinth=ctx.createRadialGradient(cx,940,25,cx,940,590);plinth.addColorStop(0,'rgba(255,190,45,.34)');plinth.addColorStop(.42,'rgba(255,63,129,.18)');plinth.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=plinth;ctx.fillRect(250,700,1420,380);ctx.restore();
-    const cakeImage=getImage(slide.image_url||'/static/advertising/cake-hero-3d.webp');
-    if(cakeImage&&cakeImage.complete&&cakeImage.naturalWidth){
-      let imageW=narrow?980:(kind==='celebrate'?1280:kind==='shop'?1100:1160);
-      let imageH=imageW*(cakeImage.naturalHeight/cakeImage.naturalWidth);
-      const centerY=(narrow?665:660)+(kind==='shop'?20:0)+bob;
-      ctx.save();ctx.translate(cx,centerY);ctx.rotate(sway);ctx.transform(1,.008*Math.sin(elapsed*.7),.035*Math.sin(elapsed*.58),.985,0,0);
-      ctx.shadowColor='rgba(39,215,232,.34)';ctx.shadowBlur=54;ctx.filter='saturate(1.08) contrast(1.04)';
-      ctx.drawImage(cakeImage,-imageW/2,-imageH/2,imageW,imageH);ctx.restore();
-    }
-    // Orbiting highlights and chocolate flecks sit in front of the cake, adding depth.
-    ctx.save();
-    for(let i=0;i<42;i++){
-      const phase=elapsed*(.18+(i%5)*.035)+i*1.71;
-      const radius=170+(i*37%420);
-      const x=cx+Math.cos(phase)*radius;
-      const y=590+Math.sin(phase*1.17)*Math.min(260,radius*.58)+Math.sin(elapsed+i)*12;
-      if(narrow&&(x<530||x>1390))continue;
-      const size=1.8+(i%4)*1.25;ctx.globalAlpha=.26+.4*(.5+.5*Math.sin(elapsed*2+i));
-      ctx.fillStyle=i%4===0?'#fff0c9':i%3===0?'#ffad55':'#e8c18a';
-      ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();
-    }
-    // A fine rotating elliptical light arc moves across the foreground.
-    ctx.globalAlpha=.48;ctx.translate(cx,740+bob*.45);ctx.rotate(.12+Math.sin(elapsed*.5)*.10);ctx.scale(1,.25);
-    ctx.beginPath();ctx.ellipse(0,0,narrow?430:590,narrow?285:340,0,Math.PI*.08,Math.PI*.94);ctx.strokeStyle='rgba(255,190,45,.88)';ctx.lineWidth=4;ctx.shadowColor='#ff7a18';ctx.shadowBlur=18;ctx.stroke();ctx.restore();
-    // Dark vignette keeps the message crisp on both wide and narrow shop screens.
-    const vignette=ctx.createRadialGradient(cx,540,250,cx,540,1120);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(.72,'rgba(8,3,3,.10)');vignette.addColorStop(1,'rgba(2,8,24,.58)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
-    // Brand line and campaign headline are kept in the centre-safe area for mobile crops.
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.72)';ctx.shadowBlur=18;
-    ctx.fillStyle='#9ef5ff';ctx.font=`800 ${narrow?20:22}px Inter,system-ui,sans-serif`;ctx.letterSpacing='5px';ctx.fillText('FRESHLY BAKED  •  READY TO CELEBRATE',cx,48);
-    const maxTitleWidth=narrow?810:1440;const titleSize=narrow?58:76;const titleLines=fitText(String(slide.headline||'MAKE EVERY MOMENT SWEETER'),maxTitleWidth,titleSize,900).slice(0,2);
-    const titleGradient=ctx.createLinearGradient(0,100,0,220);titleGradient.addColorStop(0,'#ffffff');titleGradient.addColorStop(.48,'#fff05a');titleGradient.addColorStop(1,'#ff7a18');ctx.fillStyle=titleGradient;ctx.font=`900 ${titleSize}px Inter,system-ui,sans-serif`;
-    const titleStart=narrow?128:(titleLines.length>1?115:150);titleLines.forEach((line,i)=>ctx.fillText(line,cx,titleStart+i*(titleSize*1.02),maxTitleWidth));
-    ctx.shadowBlur=8;ctx.fillStyle='rgba(255,255,255,.96)';ctx.font=`500 ${narrow?25:29}px Inter,system-ui,sans-serif`;
-    const bodyLines=fitText(String(slide.body||'Explore cake treats and bakery favourites at Denmart.'),narrow?770:1260,narrow?25:29,500).slice(0,2);
-    const bodyY=titleStart+titleLines.length*(titleSize*1.02)+12;bodyLines.forEach((line,i)=>ctx.fillText(line,cx,bodyY+i*(narrow?34:39),narrow?790:1280));
-    // Premium, warm-gold call-to-action button.
-    const ctaW=narrow?510:560,ctaH=76,ctaY=956;ctx.save();ctx.shadowColor='rgba(244,135,42,.5)';ctx.shadowBlur=28;ctx.shadowOffsetY=8;
-    const ctaFill=ctx.createLinearGradient(cx-ctaW/2,ctaY,cx+ctaW/2,ctaY+ctaH);ctaFill.addColorStop(0,'#fff05a');ctaFill.addColorStop(.5,'#ff7a18');ctaFill.addColorStop(1,'#df5318');rr(ctx,cx-ctaW/2,ctaY-ctaH/2,ctaW,ctaH,38);ctx.fillStyle=ctaFill;ctx.fill();ctx.restore();
-    ctx.fillStyle='#24100b';ctx.font=`900 ${narrow?27:28}px Inter,system-ui,sans-serif`;ctx.fillText(String(slide.cta||'EXPLORE CAKE TREATS'),cx,ctaY+1,ctaW-52);
-    ctx.restore();
-    if(!narrow){ctx.save();ctx.globalAlpha=.58;ctx.fillStyle='#f5c27c';ctx.font='700 15px Inter,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('SWEETEN THE EVERYDAY',92,568);ctx.save();ctx.translate(1824,568);ctx.rotate(Math.PI/2);ctx.textAlign='center';ctx.fillText('A LITTLE JOY IN EVERY SLICE',0,0);ctx.restore();ctx.restore();}
-    ctx.save();ctx.textAlign='center';ctx.fillStyle='rgba(255,232,205,.72)';ctx.font=`600 ${narrow?15:17}px Inter,system-ui,sans-serif`;ctx.fillText('MAYFAIR CAKE SLICES  •  FIND THEM ONLINE AT DENMART.CO.KE',cx,1034,narrow?820:1450);ctx.restore();
-  }
-  function drawScene(slide,index,t,progress,localT){const p=palette();if(slide&&slide.visual_mode==='cake_3d'){drawCake3DScene(slide,index,t,progress,localT);return;}if(slide&&slide.design&&slide.design.enabled){drawCanvasDesign(slide,t,progress,Number.isFinite(localT)?localT:Math.max(0,Number(progress)||0)*Math.max(3,Number(slide.duration)||6));return;}if(campaign.media_asset_id){if(typeof video!=='undefined'&&video&&video.readyState>=2){ctx.drawImage(video,0,0,W,H);}else{ctx.fillStyle='#080b10';ctx.fillRect(0,0,W,H);}return;}drawBackground(t);drawBrand(t);const headline=String(slide.headline||'Your everyday essentials');const body=String(slide.body||'');const cta=String(slide.cta||'SHOP ONLINE');const gallery=(Array.isArray(slide.image_urls)?slide.image_urls:[]).filter(Boolean);if(slide.image_url&&!gallery.includes(slide.image_url))gallery.unshift(slide.image_url);const photoIndex=gallery.length?Math.floor(t/2.2)%gallery.length:0;const imageUrl=String(gallery[photoIndex]||'');
+  function drawScene(slide,index,t,progress,localT){const p=palette();if(slide&&slide.design&&slide.design.enabled){drawCanvasDesign(slide,t,progress,Number.isFinite(localT)?localT:Math.max(0,Number(progress)||0)*Math.max(3,Number(slide.duration)||6));return;}if(campaign.media_asset_id){if(typeof video!=='undefined'&&video&&video.readyState>=2){ctx.drawImage(video,0,0,W,H);}else{ctx.fillStyle='#080b10';ctx.fillRect(0,0,W,H);}return;}drawBackground(t);drawBrand(t);const headline=String(slide.headline||'Your everyday essentials');const body=String(slide.body||'');const cta=String(slide.cta||'SHOP ONLINE');const gallery=(Array.isArray(slide.image_urls)?slide.image_urls:[]).filter(Boolean);if(slide.image_url&&!gallery.includes(slide.image_url))gallery.unshift(slide.image_url);const photoIndex=gallery.length?Math.floor(t/2.2)%gallery.length:0;const imageUrl=String(gallery[photoIndex]||'');
     const fade=Math.min(1,progress*4+0.06);ctx.save();ctx.globalAlpha=fade;ctx.translate(0,(1-fade)*25);
     ctx.fillStyle=p.accent;ctx.font='800 17px Inter,system-ui,sans-serif';ctx.textBaseline='top';ctx.fillText(String(campaign.name||'DENMART').toUpperCase(),101,179);
     const titleSize=headline.length>32?65:headline.length>23?76:88;
