@@ -19,7 +19,6 @@ from functools import wraps
 from io import BytesIO
 from urllib.parse import quote
 
-from sqlalchemy.exc import IntegrityError
 import qrcode
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, send_file, url_for
 
@@ -188,16 +187,6 @@ def _valid_campaign(raw):
         if image_url and image_url not in image_urls:
             image_urls.insert(0, image_url[:620_000])
         image_urls = image_urls[:8]
-        visual_mode = str(item.get("visual_mode") or "").strip().lower()
-        if visual_mode not in {"", "cake_3d"}:
-            visual_mode = ""
-        scene_kind = str(item.get("scene_kind") or "hero").strip().lower()
-        if scene_kind not in {"hero", "celebrate", "shop"}:
-            scene_kind = "hero"
-        visual_mode = str(item.get("visual_mode") or "").strip().lower()
-        if visual_mode not in {"", "cake_3d"}: visual_mode = ""
-        scene_kind = str(item.get("scene_kind") or "hero").strip().lower()
-        if scene_kind not in {"hero", "celebrate", "shop"}: scene_kind = "hero"
         slide_out = {
             "headline": re.sub(r"\s+", " ", str(item.get("headline") or "Your everyday essentials")).strip()[:120],
             "body": re.sub(r"\s+", " ", str(item.get("body") or "")).strip()[:280],
@@ -208,8 +197,6 @@ def _valid_campaign(raw):
             "product_name": re.sub(r"\s+", " ", str(item.get("product_name") or "")).strip()[:180],
             "show_qr": bool(item.get("show_qr", False)),
             "duration": max(3, min(15, int(item.get("duration") or 6))),
-            "visual_mode": visual_mode,
-            "scene_kind": scene_kind,
         }
         # The visual editor stores layers inside the existing campaign JSON setting.
         # No new database table or migration is required.
@@ -311,14 +298,9 @@ def _valid_campaign(raw):
     audio_asset_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(raw.get("audio_asset_id") or ""))[:80]
     try: audio_volume = max(0.0, min(1.0, float(raw.get("audio_volume", 0.28))))
     except (TypeError, ValueError): audio_volume = 0.28
-    target_url = str(raw.get("target_url") or "").strip()[:500]
-    # Campaign click-throughs are local shop routes only; never store an open redirect.
-    if not target_url.startswith("/") or target_url.startswith("//") or "\\" in target_url:
-        target_url = ""
     campaign = {
         "id": campaign_id, "name": title or "Denmart advert", "theme": theme, "ticker": ticker,
-        "website": website or "denmart.co.ke", "target_url": target_url,
-        "show_qr": bool(raw.get("show_qr", True)),
+        "website": website or "denmart.co.ke", "show_qr": bool(raw.get("show_qr", True)),
         "duration": max(3, min(15, int(raw.get("duration") or 6))),
         "schedule_enabled": bool(raw.get("schedule_enabled", False)),
         "start_date": str(raw.get("start_date") or "")[:10],
@@ -354,50 +336,6 @@ def _valid_campaign(raw):
     return campaign
 
 
-def _cake_3d_slides():
-    """Short, colourful cake promotion slides; no invented price or stock claims."""
-    hero = "/static/advertising/cake-hero-3d.webp"
-    return [
-        {"headline":"CAKES FOR EVERY OCCASION", "body":"A little joy in every slice.", "cta":"EXPLORE CAKES", "image_url":hero,
-         "image_urls":[hero], "product_id":"", "product_name":"", "show_qr":False, "duration":10,
-         "visual_mode":"cake_3d", "scene_kind":"hero"},
-        {"headline":"MAKE EVERY MOMENT SWEETER", "body":"Find your next sweet favourite.", "cta":"DISCOVER CAKES", "image_url":hero,
-         "image_urls":[hero], "product_id":"", "product_name":"", "show_qr":False, "duration":9,
-         "visual_mode":"cake_3d", "scene_kind":"celebrate"},
-    ]
-
-
-def _ensure_cake_campaign(business_id, zone):
-    """Add cake slides to existing main/left rotations without replacing any campaigns."""
-    if zone not in {"main", "left"}:
-        return
-    marker_key = f"advert_zone_{zone}_cake_slides_v2"
-    if _setting(business_id, marker_key):
-        return
-    if zone == "left":
-        _put_setting(business_id, "advert_zone_left_link_mode", "independent")
-    current = _published_campaign(business_id, zone)
-    campaign = dict(current or default_campaign())
-    slides = list(campaign.get("slides") or [])
-    if not any(str(x.get("visual_mode") or "") == "cake_3d" for x in slides if isinstance(x, dict)):
-        slides.extend(_cake_3d_slides())
-    campaign["slides"] = slides
-    campaign["updated_at"] = "cake-slides-added-2026-12-14"
-    campaigns_key, published_key, _ = _zone_keys(zone)
-    campaigns = _campaign_list(business_id, zone)
-    campaign_id = str(campaign.get("id") or "denmart-existing-campaign")
-    replaced = False
-    for index, saved in enumerate(campaigns):
-        if str(saved.get("id")) == campaign_id:
-            campaigns[index] = campaign; replaced = True; break
-    if not replaced:
-        campaigns.append(campaign)
-    _put_setting(business_id, campaigns_key, json.dumps(campaigns[-25:], separators=(",", ":")))
-    _put_setting(business_id, published_key, json.dumps(campaign, separators=(",", ":")))
-    _put_setting(business_id, marker_key, "appended without removing existing slides")
-    db.session.commit()
-
-
 @bp.get("/advertcontrol")
 @_require_developer
 def studio():
@@ -405,8 +343,6 @@ def studio():
     if not business:
         return "No Denmart business database is configured.", 503
     zone = _zone_name()
-    if zone in {"main", "left"}:
-        _ensure_cake_campaign(business.id, zone)
     campaigns = _campaign_list(business.id, zone)
     published = _published_campaign(business.id, zone)
     if not campaigns:
@@ -882,8 +818,6 @@ def _campaign_for_public(zone="main"):
     business = _business()
     if not business:
         return default_campaign()
-    if zone in {"main", "left"}:
-        _ensure_cake_campaign(business.id, zone)
     if zone != "main" and _zone_link_mode(business.id, zone) == "main":
         return _campaign_for_public("main")
     # The immediately published campaign is the fallback, including before/after
@@ -931,12 +865,7 @@ def public_screen():
             phone_digits = "254" + phone_digits[1:]
         elif phone_digits and not phone_digits.startswith("254"):
             phone_digits = "254" + phone_digits
-        response = current_app.make_response(render_template(
-            "advertising/advertise_info.html", business=business, phone=phone,
-            whatsapp_phone=phone_digits, email=email,
-            title="Advertise with Denmart",
-            meta_description="Promote products and campaigns on Denmart's online supermarket advertising screens.",
-        ))
+        response = current_app.make_response(render_template("advertising/advertise_info.html", business=business, phone=phone, whatsapp_phone=phone_digits, email=email))
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         return response
     zone = _zone_name()
