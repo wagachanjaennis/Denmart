@@ -776,6 +776,34 @@ def _ensure_denmart_catalogue_sellable_v3():
         db.session.commit()
 
 
+
+def _ensure_denmart_stock_floor_v2():
+    """One-time repair: ensure every Denmart store-product row has at least 50 units."""
+    businesses = Business.query.order_by(Business.created_at).all()
+    for business in businesses:
+        marker_key = "denmart_storefront_stock_floor_20261214_v2"
+        if SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first():
+            continue
+        rows = StoreProduct.query.join(Store).filter(Store.business_id == business.id).all()
+        changed = 0
+        for row in rows:
+            old = Decimal(str(row.stock_quantity or 0))
+            reserved = Decimal(str(row.reserved_quantity or 0))
+            target = max(Decimal("50"), reserved + Decimal("1"))
+            if old < target:
+                delta = target - old
+                row.stock_quantity = target
+                db.session.add(InventoryTransaction(
+                    store_id=row.store_id, product_id=row.product_id,
+                    transaction_type="OWNER_STOCK_FLOOR", quantity=delta,
+                    unit_cost=row.cost_price or 0, reference_type="STOCK_FLOOR_REPAIR",
+                    reference_id=row.id,
+                    notes="One-time repair of Denmart catalogue stock baseline requested by owner: minimum 50 units."))
+                changed += 1
+        db.session.add(SystemSetting(business_id=business.id, key=marker_key,
+            value=f"Applied one-time >=50 stock floor to {changed} rows; pre-existing higher quantities preserved."))
+    db.session.commit()
+
 def bootstrap_database():
     db.create_all()
     _ensure_payment_columns()
@@ -783,6 +811,7 @@ def bootstrap_database():
     _ensure_storefront_order_column()
     _ensure_public_catalogue_indexes()
     _ensure_denmart_storefront_upgrade()
+    _ensure_denmart_stock_floor_v2()
     _ensure_denmart_two_branch_setup()
     # Restore known Denmart catalogue prices before the existing sellable-catalogue
     # migrations run. This only fills zero/missing StoreProduct.selling_price values;
