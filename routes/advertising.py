@@ -19,6 +19,7 @@ from functools import wraps
 from io import BytesIO
 from urllib.parse import quote
 
+from sqlalchemy.exc import IntegrityError
 import qrcode
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, send_file, url_for
 
@@ -187,6 +188,12 @@ def _valid_campaign(raw):
         if image_url and image_url not in image_urls:
             image_urls.insert(0, image_url[:620_000])
         image_urls = image_urls[:8]
+        visual_mode = str(item.get("visual_mode") or "").strip().lower()
+        if visual_mode not in {"", "cake_3d"}:
+            visual_mode = ""
+        scene_kind = str(item.get("scene_kind") or "hero").strip().lower()
+        if scene_kind not in {"hero", "celebrate", "shop"}:
+            scene_kind = "hero"
         slide_out = {
             "headline": re.sub(r"\s+", " ", str(item.get("headline") or "Your everyday essentials")).strip()[:120],
             "body": re.sub(r"\s+", " ", str(item.get("body") or "")).strip()[:280],
@@ -197,6 +204,8 @@ def _valid_campaign(raw):
             "product_name": re.sub(r"\s+", " ", str(item.get("product_name") or "")).strip()[:180],
             "show_qr": bool(item.get("show_qr", False)),
             "duration": max(3, min(15, int(item.get("duration") or 6))),
+            "visual_mode": visual_mode,
+            "scene_kind": scene_kind,
         }
         # The visual editor stores layers inside the existing campaign JSON setting.
         # No new database table or migration is required.
@@ -298,9 +307,14 @@ def _valid_campaign(raw):
     audio_asset_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(raw.get("audio_asset_id") or ""))[:80]
     try: audio_volume = max(0.0, min(1.0, float(raw.get("audio_volume", 0.28))))
     except (TypeError, ValueError): audio_volume = 0.28
+    target_url = str(raw.get("target_url") or "").strip()[:500]
+    # Campaign click-throughs are local shop routes only; never store an open redirect.
+    if not target_url.startswith("/") or target_url.startswith("//") or "\\" in target_url:
+        target_url = ""
     campaign = {
         "id": campaign_id, "name": title or "Denmart advert", "theme": theme, "ticker": ticker,
-        "website": website or "denmart.co.ke", "show_qr": bool(raw.get("show_qr", True)),
+        "website": website or "denmart.co.ke", "target_url": target_url,
+        "show_qr": bool(raw.get("show_qr", True)),
         "duration": max(3, min(15, int(raw.get("duration") or 6))),
         "schedule_enabled": bool(raw.get("schedule_enabled", False)),
         "start_date": str(raw.get("start_date") or "")[:10],
@@ -336,6 +350,96 @@ def _valid_campaign(raw):
     return campaign
 
 
+def _cake_3d_campaign():
+    """Premium cake creative for the online shop's left advertising screen."""
+    hero = "/static/advertising/cake-hero-3d.webp"
+    return {
+        "id": "denmart-cake-3d-2026",
+        "name": "Denmart · Make Every Moment Sweeter",
+        "theme": "plum",
+        "ticker": "DENMART BAKERY & BREAD  •  CAKE TREATS  •  MAYFAIR CAKE SLICES  •  DENMART.CO.KE",
+        "website": "denmart.co.ke",
+        "target_url": "/shop?q=Mayfair%20Cake%20Slices",
+        "show_qr": False,
+        "duration": 10,
+        "schedule_enabled": False,
+        "start_date": "",
+        "end_date": "",
+        "daily_start_time": "",
+        "daily_end_time": "",
+        "schedule_days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        "priority": 0,
+        "darken_screen": False,
+        "overlay_opacity": 0.34,
+        "flow_text_enabled": False,
+        "flow_text": "",
+        "media_asset_id": "",
+        "media_name": "",
+        "media_mime": "",
+        "audio_asset_id": "",
+        "audio_name": "",
+        "audio_mime": "",
+        "audio_volume": 0.18,
+        "audio_loop": True,
+        "slides": [
+            {
+                "headline": "MAKE EVERY MOMENT SWEETER",
+                "body": "Explore cake treats and bakery favourites in Denmart's Bakery & Bread collection.",
+                "cta": "EXPLORE CAKE TREATS",
+                "image_url": hero, "image_urls": [hero], "product_id": "", "product_name": "",
+                "show_qr": False, "duration": 10,
+                "visual_mode": "cake_3d", "scene_kind": "hero",
+            },
+            {
+                "headline": "A LITTLE JOY IN EVERY SLICE",
+                "body": "Discover Mayfair Cake Slices and more sweet bakery favourites at Denmart.",
+                "cta": "DISCOVER BAKERY & BREAD",
+                "image_url": hero, "image_urls": [hero], "product_id": "", "product_name": "",
+                "show_qr": False, "duration": 9,
+                "visual_mode": "cake_3d", "scene_kind": "celebrate",
+            },
+            {
+                "headline": "SWEETEN YOUR NEXT SHOPPING LIST",
+                "body": "Browse cake treats and everyday bakery favourites online at Denmart.",
+                "cta": "SHOP CAKE TREATS ONLINE",
+                "image_url": hero, "image_urls": [hero], "product_id": "", "product_name": "",
+                "show_qr": False, "duration": 9,
+                "visual_mode": "cake_3d", "scene_kind": "shop",
+            },
+        ],
+        "updated_at": "denmart-cake-3d-seed-v1",
+    }
+
+
+def _ensure_left_cake_campaign(business_id):
+    """Publish the new left-screen campaign once, preserving previous drafts."""
+    marker_key = "advert_zone_left_cake_seed_v1"
+    if _setting(business_id, marker_key):
+        return
+    campaign = _valid_campaign(_cake_3d_campaign())
+    campaigns = _campaign_list(business_id, "left")
+    replaced = False
+    for index, saved in enumerate(campaigns):
+        if str(saved.get("id")) == campaign["id"]:
+            campaigns[index] = campaign
+            replaced = True
+            break
+    if not replaced:
+        campaigns.append(campaign)
+    campaigns_key, published_key, _ = _zone_keys("left")
+    _put_setting(business_id, campaigns_key, json.dumps(campaigns, separators=(",", ":")))
+    _put_setting(business_id, published_key, json.dumps(campaign, separators=(",", ":")))
+    # This request is specifically for the online shop's left creative, not a mirror of main.
+    _put_setting(business_id, "advert_zone_left_link_mode", "independent")
+    _put_setting(business_id, marker_key, campaign["id"])
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Multiple storefront visitors can request the empty left screen at once.
+        # The first request wins; a competing one rolls back and reads that saved campaign.
+        db.session.rollback()
+
+
 @bp.get("/advertcontrol")
 @_require_developer
 def studio():
@@ -343,6 +447,8 @@ def studio():
     if not business:
         return "No Denmart business database is configured.", 503
     zone = _zone_name()
+    if zone == "left":
+        _ensure_left_cake_campaign(business.id)
     campaigns = _campaign_list(business.id, zone)
     published = _published_campaign(business.id, zone)
     if not campaigns:
@@ -818,6 +924,8 @@ def _campaign_for_public(zone="main"):
     business = _business()
     if not business:
         return default_campaign()
+    if zone == "left":
+        _ensure_left_cake_campaign(business.id)
     if zone != "main" and _zone_link_mode(business.id, zone) == "main":
         return _campaign_for_public("main")
     # The immediately published campaign is the fallback, including before/after
@@ -865,7 +973,12 @@ def public_screen():
             phone_digits = "254" + phone_digits[1:]
         elif phone_digits and not phone_digits.startswith("254"):
             phone_digits = "254" + phone_digits
-        response = current_app.make_response(render_template("advertising/advertise_info.html", business=business, phone=phone, whatsapp_phone=phone_digits, email=email))
+        response = current_app.make_response(render_template(
+            "advertising/advertise_info.html", business=business, phone=phone,
+            whatsapp_phone=phone_digits, email=email,
+            title="Advertise with Denmart",
+            meta_description="Promote products and campaigns on Denmart's online supermarket advertising screens.",
+        ))
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         return response
     zone = _zone_name()
