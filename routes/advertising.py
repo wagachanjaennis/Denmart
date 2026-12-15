@@ -35,42 +35,184 @@ SCHEDULED_KEY = "advert_scheduled_campaigns"
 THEMES = {"emerald", "midnight", "sunrise", "christmas", "school", "ocean", "plum"}
 
 
-def default_campaign():
-    return {
-        "id": "denmart-welcome-2026",
-        "name": "Denmart Screen — Safe Fallback",
-        "theme": "midnight",
-        "ticker": "DENMART  •  EVERYDAY ESSENTIALS  •  ONLINE ORDERING OPENS 5 NOVEMBER 2026  •  DENMART.CO.KE",
-        "website": "denmart.co.ke",
-        "show_qr": True,
-        "duration": 6,
-        "schedule_enabled": False,
-        "start_date": "",
-        "end_date": "",
-        "daily_start_time": "",
-        "daily_end_time": "",
-        "schedule_days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
-        "priority": 0,
-        "darken_screen": False,
-        "overlay_opacity": 0.52,
-        "flow_text_enabled": False,
-        "flow_text": "",
-        "media_asset_id": "",
-        "media_name": "",
-        "media_mime": "",
-        "audio_asset_id": "",
-        "audio_name": "",
-        "audio_mime": "",
-        "audio_volume": 0.28,
-        "audio_loop": True,
-        "slides": [
-            {"headline": "WELCOME TO DENMART ONLINE", "body": "Everyday essentials. A simpler way to shop.", "cta": "VISIT DENMART.CO.KE", "image_url": "", "image_urls": [], "show_qr": True, "duration": 6},
-            {"headline": "THE THINGS YOUR HOME NEEDS", "body": "Discover groceries, laundry care, bathing essentials and everyday favourites in one convenient place.", "cta": "YOUR EVERYDAY STORE, ONLINE", "image_url": "", "image_urls": [], "show_qr": False, "duration": 6},
-            {"headline": "WE'RE GETTING READY FOR YOU", "body": "Online ordering opens 5 November 2026.", "cta": "SAVE THE DATE  •  DENMART.CO.KE", "image_url": "", "image_urls": [], "show_qr": True, "duration": 7},
-        ],
-        "updated_at": "built-in-welcome-v1",
-    }
+def _default_scene_design(headline, body, cta, image_url, prefix, background, background2,
+                          *, show_qr=True, brand="DENMART SUPERMARKET", ticker="DENMART SUPERMARKET  •  DENMART.CO.KE"):
+    """Create an immediately editable, image-backed default scene for a screen zone."""
+    elements = [
+        {"id": f"{prefix}-brand", "type": "text", "text": brand, "x": 105, "y": 78, "w": 900, "h": 58,
+         "font_size": 30, "weight": 900, "font_family": "Inter, system-ui, sans-serif", "color": "#ffffff",
+         "stroke": "#061a2b", "stroke_width": 1, "align": "left", "opacity": 1, "effect": "fade",
+         "motion_duration": 0.8, "delay": 0, "shadow": True},
+        {"id": f"{prefix}-headline", "type": "text", "text": headline, "x": 105, "y": 225, "w": 880, "h": 230,
+         "font_size": 76, "weight": 900, "font_family": "Inter, system-ui, sans-serif", "color": "#ffffff",
+         "stroke": "#071a2c", "stroke_width": 2, "align": "left", "opacity": 1, "effect": "rise",
+         "motion_duration": 1.1, "delay": 0.15, "shadow": True},
+        {"id": f"{prefix}-body", "type": "text", "text": body, "x": 112, "y": 490, "w": 845, "h": 175,
+         "font_size": 31, "weight": 600, "font_family": "Inter, system-ui, sans-serif", "color": "#eaf5ff",
+         "stroke": "#071a2c", "stroke_width": 0, "align": "left", "opacity": 1, "effect": "fade",
+         "motion_duration": 1.0, "delay": 0.3, "shadow": True},
+        {"id": f"{prefix}-cta-bg", "type": "rect", "text": "", "x": 105, "y": 745, "w": 650, "h": 105,
+         "font_size": 24, "weight": 800, "color": "#10243a", "fill": "#d5ff72", "stroke": "#ffffff",
+         "stroke_width": 1, "radius": 32, "opacity": 1, "effect": "rise", "motion_duration": 0.9,
+         "delay": 0.4, "shadow": True},
+        {"id": f"{prefix}-cta", "type": "text", "text": cta, "x": 140, "y": 765, "w": 590, "h": 70,
+         "font_size": 28, "weight": 900, "font_family": "Inter, system-ui, sans-serif", "color": "#10243a",
+         "fill": "#d5ff72", "stroke": "#d5ff72", "stroke_width": 0, "align": "center", "opacity": 1,
+         "effect": "pop", "motion_duration": 0.8, "delay": 0.55, "shadow": False},
+        {"id": f"{prefix}-visual", "type": "image", "text": "", "image_url": image_url, "x": 1090, "y": 150,
+         "w": 720, "h": 730, "font_size": 48, "weight": 700, "color": "#ffffff", "fill": "#ffffff",
+         "stroke": "#ffffff", "stroke_width": 0, "fit": "contain", "opacity": 1, "rotation": -1.2,
+         "effect": "float", "motion_duration": 3.2, "delay": 0.25, "shadow": True},
+        {"id": f"{prefix}-ticker", "type": "text", "text": ticker, "x": 100, "y": 985, "w": 1680, "h": 54,
+         "font_size": 22, "weight": 800, "font_family": "Inter, system-ui, sans-serif", "color": "#ffffff",
+         "stroke": "#071a2c", "stroke_width": 1, "align": "left", "opacity": 0.94,
+         "effect": "pulse", "motion_duration": 2.0, "delay": 0.5, "shadow": True},
+    ]
+    if show_qr:
+        elements.append({"id": f"{prefix}-qr", "type": "qr", "text": "", "image_url": "", "x": 1660,
+                         "y": 865, "w": 150, "h": 150, "font_size": 20, "weight": 800,
+                         "color": "#ffffff", "fill": "#ffffff", "stroke": "#ffffff", "stroke_width": 0,
+                         "fit": "contain", "opacity": 1, "effect": "fade", "motion_duration": 0.8,
+                         "delay": 0.8, "shadow": True})
+    return {"headline": headline, "body": body, "cta": cta, "image_url": image_url,
+            "image_urls": [image_url] if image_url else [], "show_qr": bool(show_qr), "duration": 8,
+            "design": {"enabled": True, "background": background, "background2": background2,
+                        "gradient": True, "background_effect": "sparkles", "video_tint": background,
+                        "video_tint_opacity": 0, "elements": elements}}
 
+
+def _prepare_campaign_for_zone(campaign, zone="main"):
+    """Return a non-mutating editable display copy with the appropriate bundled animated art."""
+    if not isinstance(campaign, dict):
+        campaign = default_campaign(zone)
+    result = json.loads(json.dumps(campaign))
+    slides = result.get("slides") if isinstance(result.get("slides"), list) else []
+    if not slides:
+        return default_campaign(zone)
+    is_cake = zone == "left" and any(term in str(result.get("name") or "").lower()
+                                      for term in ("cake", "eglah"))
+    if zone == "left":
+        fallback_art, bg1, bg2 = "/static/advertising/gifs/eglahs-cake-artwork-loop.gif", "#1a0c20", "#67314e"
+    elif zone == "right":
+        fallback_art, bg1, bg2 = "/static/advertising/gifs/denmart-supermarket-shopping.gif", "#07162b", "#12558b"
+    else:
+        fallback_art, bg1, bg2 = "/static/advertising/gifs/denmart-supermarket-colorful.gif", "#061b27", "#08756c"
+    for index, scene in enumerate(slides):
+        if not isinstance(scene, dict):
+            continue
+        design = scene.get("design") if isinstance(scene.get("design"), dict) else {}
+        elements = design.get("elements") if isinstance(design.get("elements"), list) else []
+        image_layers = [layer for layer in elements if isinstance(layer, dict) and layer.get("type") == "image"]
+        has_visual = any(str(layer.get("image_url") or "").strip() for layer in image_layers)
+        if not design.get("enabled") or not elements:
+            image_url = str(scene.get("image_url") or "").strip() or fallback_art
+            built = _default_scene_design(str(scene.get("headline") or "WELCOME TO DENMART ONLINE"),
+                    str(scene.get("body") or "Everyday essentials. A simpler way to shop."),
+                    str(scene.get("cta") or "VISIT DENMART.CO.KE"), image_url,
+                    f"{zone}-scene-{index+1}", str(design.get("background") or bg1),
+                    str(design.get("background2") or bg2),
+                    show_qr=bool(scene.get("show_qr", result.get("show_qr", True))),
+                    ticker=str(result.get("ticker") or "DENMART SUPERMARKET  •  DENMART.CO.KE"),
+                    brand="DENMART PRESENTS  ·  EGLAH’S CAKES" if is_cake else "DENMART SUPERMARKET")
+            scene["design"] = built["design"]
+            if not scene.get("image_url"):
+                scene["image_url"] = image_url
+            scene["image_urls"] = [image_url]
+            elements = scene["design"]["elements"]
+            image_layers = [layer for layer in elements if layer.get("type") == "image"]
+            has_visual = True
+        else:
+            design["enabled"] = True
+            design.setdefault("background", bg1)
+            design.setdefault("background2", bg2)
+            design.setdefault("gradient", True)
+            design.setdefault("background_effect", "sparkles")
+            if is_cake:
+                # Replace the old full-screen cake poster with a looped cake cut-out.
+                # The cropped loop excludes its expired “Our Last Day / Launching Today” ribbon.
+                visual = image_layers[0] if image_layers else None
+                if visual is None:
+                    visual = {"id": f"left-cake-art-{index+1}", "type": "image", "text": ""}
+                    elements.insert(0, visual)
+                visual.update({"image_url": fallback_art, "x": 980, "y": 170, "w": 850, "h": 760,
+                               "fit": "contain", "opacity": 1, "rotation": -2.0, "effect": "float",
+                               "motion_duration": 3.2, "delay": 0.25, "shadow": True})
+                for extra in image_layers[1:]:
+                    extra["opacity"] = 0
+                design.update({"background": "#1a0c20", "background2": "#67314e",
+                               "gradient": True, "background_effect": "sparkles"})
+                scene["design"] = design
+                scene["image_url"] = fallback_art
+                scene["image_urls"] = [fallback_art]
+            elif not has_visual:
+                elements.append({"id": f"{zone}-auto-art-{index+1}", "type": "image", "text": "",
+                                 "image_url": fallback_art, "x": 1090, "y": 150, "w": 720, "h": 730,
+                                 "font_size": 48, "weight": 700, "color": "#ffffff", "fill": "#ffffff",
+                                 "stroke": "#ffffff", "stroke_width": 0, "fit": "contain", "opacity": 1,
+                                 "rotation": -1.2, "effect": "float", "motion_duration": 3.2,
+                                 "delay": 0.25, "shadow": True})
+                scene["design"] = design
+                if not scene.get("image_url"):
+                    scene["image_url"] = fallback_art
+                    scene["image_urls"] = [fallback_art]
+    return result
+
+
+def default_campaign(zone="main"):
+    """Editable GIF-backed fallback campaign for each public advert screen."""
+    zone = str(zone or "main").strip().lower()
+    if zone not in {"main", "left", "right"}:
+        zone = "main"
+    common = {"website": "denmart.co.ke", "schedule_enabled": False, "start_date": "", "end_date": "",
+              "daily_start_time": "", "daily_end_time": "",
+              "schedule_days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "priority": 0,
+              "darken_screen": False, "overlay_opacity": 0.52, "flow_text_enabled": False, "flow_text": "",
+              "media_asset_id": "", "media_name": "", "media_mime": "", "audio_asset_id": "",
+              "audio_name": "", "audio_mime": "", "audio_volume": 0.28, "audio_loop": True,
+              "updated_at": "built-in-editable-gif-v2"}
+    if zone == "left":
+        image = "/static/advertising/gifs/eglahs-cake-artwork-loop.gif"
+        slides = [_default_scene_design("EGLAH’S CAKES",
+                  "Custom cakes for birthdays, weddings, celebrations and every special moment.",
+                  "CALL / WHATSAPP +254 794 241 177", image, "left-cake-1", "#1a0c20", "#67314e",
+                  show_qr=False, brand="DENMART PRESENTS  ·  EGLAH’S CAKES",
+                  ticker="EGLAH’S CAKES  •  CUSTOM CAKES FOR EVERY OCCASION  •  +254 794 241 177")]
+        visual = next((item for item in slides[0]["design"]["elements"] if item.get("id") == "left-cake-1-visual"), None)
+        if visual:
+            visual.update({"x": 980, "y": 170, "w": 850, "h": 760, "rotation": -2.0,
+                           "effect": "float", "motion_duration": 3.2, "shadow": True})
+        return {**common, "id": "denmart-eglahs-cakes-fallback-2026", "name": "Eglah’s Cakes · Animated Showcase",
+                "theme": "plum", "ticker": "EGLAH’S CAKES  •  +254 794 241 177  •  DENMART.CO.KE",
+                "show_qr": False, "duration": 10, "slides": slides}
+    if zone == "right":
+        slides = [
+            _default_scene_design("YOUR EVERYDAY STORE", "Groceries, home care and daily essentials in one convenient place.",
+                "EXPLORE DENMART ONLINE", "/static/advertising/gifs/denmart-supermarket-shopping.gif",
+                "right-scene-1", "#07162b", "#12558b", show_qr=True,
+                ticker="SHOP SMART  •  LIVE BETTER  •  DENMART.CO.KE"),
+            _default_scene_design("QUALITY PRODUCTS. GREAT PRICES.", "Make your everyday shopping list with Denmart.",
+                "VISIT DENMART.CO.KE", "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+                "right-scene-2", "#07162b", "#12558b", show_qr=True,
+                ticker="DENMART SUPERMARKET  •  YOUR EVERYDAY SHOPPING DESTINATION")]
+        return {**common, "id": "denmart-right-screen-fallback-2026", "name": "Denmart · Right Screen Showcase",
+                "theme": "midnight", "ticker": "SHOP SMART  •  LIVE BETTER  •  DENMART.CO.KE",
+                "show_qr": True, "duration": 8, "slides": slides}
+    slides = [
+        _default_scene_design("WELCOME TO DENMART ONLINE", "Everyday essentials. A simpler way to shop.",
+            "VISIT DENMART.CO.KE", "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+            "main-scene-1", "#061b27", "#08756c", show_qr=True,
+            ticker="WELCOME TO DENMART  •  EVERYDAY ESSENTIALS  •  DENMART.CO.KE"),
+        _default_scene_design("SHOP SMART. LIVE BETTER.", "Find the products your home and family need, all in one place.",
+            "EXPLORE DENMART ONLINE", "/static/advertising/gifs/denmart-supermarket-shopping.gif",
+            "main-scene-2", "#061b27", "#08756c", show_qr=True,
+            ticker="QUALITY PRODUCTS  •  GREAT PRICES  •  DENMART.CO.KE"),
+        _default_scene_design("EXPERIENCE DENMART SUPERMARKET", "A more convenient way to shop for everyday favourites.",
+            "SHOP AT DENMART TODAY", "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+            "main-scene-3", "#061b27", "#08756c", show_qr=True,
+            ticker="DENMART SUPERMARKET  •  SHOP SMART  •  LIVE BETTER")]
+    return {**common, "id": "denmart-welcome-2026", "name": "Denmart Screen — Editable Animated Showcase",
+            "theme": "emerald", "ticker": "DENMART  •  EVERYDAY ESSENTIALS  •  DENMART.CO.KE",
+            "show_qr": True, "duration": 8, "slides": slides}
 
 def _setting(business_id, key, default=""):
     row = SystemSetting.query.filter_by(business_id=business_id, key=key).first()
@@ -137,7 +279,7 @@ def _published_campaign(business_id, zone="main"):
     if fallbacks:
         fallbacks.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
         return fallbacks[0]
-    return default_campaign()
+    return default_campaign(zone)
 
 def _require_developer(fn):
     @wraps(fn)
@@ -242,7 +384,7 @@ def _valid_campaign(raw):
                 effect = str(layer.get("effect") or "fade").lower()
                 elements.append({
                     "id": re.sub(r"[^A-Za-z0-9_-]", "", str(layer.get("id") or secrets.token_hex(5)))[:48],
-                    "type": layer_type, "text": str(layer.get("text") or "")[:240],
+                    "type": layer_type, "text": str(layer.get("text") or "")[:600],
                     "image_url": image_url[:460_000], "x": x, "y": y, "w": width, "h": height,
                     "font_size": font_size, "font_family": str(layer.get("font_family") or "Inter, system-ui, sans-serif")[:100],
                     "weight": weight, "align": str(layer.get("align") or "left") if str(layer.get("align") or "left") in {"left", "center", "right"} else "left",
@@ -346,8 +488,10 @@ def studio():
     campaigns = _campaign_list(business.id, zone)
     published = _published_campaign(business.id, zone)
     if not campaigns:
-        campaigns = [published or default_campaign()]
+        campaigns = [published or default_campaign(zone)]
     current = next((x for x in campaigns if x.get("id") == published.get("id")), campaigns[0])
+    current = _prepare_campaign_for_zone(current, zone)
+    published = _prepare_campaign_for_zone(published, zone)
     scheduled_ids = [str(item.get("id")) for item in _scheduled_campaigns(business.id, zone)
                      if isinstance(item, dict) and item.get("id")]
     cache_raw = str(_setting(business.id, "advert_cache_enabled", "true") or "true").strip().lower()
@@ -363,11 +507,12 @@ def studio():
 def load_campaign(campaign_id):
     business = _business()
     campaign = next((x for x in _campaign_list(business.id, _zone_name()) if str(x.get("id")) == campaign_id), None) if business else None
-    if not campaign and campaign_id == "denmart-welcome-2026":
-        campaign = default_campaign()
+    zone = _zone_name()
+    if not campaign and campaign_id == default_campaign(zone).get("id"):
+        campaign = default_campaign(zone)
     if not campaign:
         return jsonify(ok=False, error="Campaign not found."), 404
-    return jsonify(ok=True, campaign=campaign)
+    return jsonify(ok=True, campaign=_prepare_campaign_for_zone(campaign, _zone_name()))
 
 
 @bp.get("/advertcontrol/api/products")
@@ -727,7 +872,7 @@ def delete_campaign():
     if published.get("id") == campaign_id:
         scheduled_ids = {str(item.get("id")) for item in scheduled}
         fallbacks = [item for item in campaigns if str(item.get("id")) not in scheduled_ids and not item.get("schedule_enabled")]
-        replacement = fallbacks[0] if fallbacks else default_campaign()
+        replacement = fallbacks[0] if fallbacks else default_campaign(zone)
         _put_setting(business.id, published_key, json.dumps(replacement, separators=(",", ":")))
     published = _published_campaign(business.id, zone)
     scheduled_ids = [str(item.get("id")) for item in scheduled if isinstance(item, dict) and item.get("id")]
@@ -822,12 +967,12 @@ def _campaign_for_public(zone="main"):
     zone = _zone_name(zone)
     business = _business()
     if not business:
-        return default_campaign()
+        return default_campaign(zone)
     if zone != "main" and _zone_link_mode(business.id, zone) == "main":
         return _campaign_for_public("main")
     # The immediately published campaign is the fallback, including before/after
     # a scheduled campaign's window. A scheduled ad can never blank the screen.
-    fallback = _published_campaign(business.id, zone)
+    fallback = _prepare_campaign_for_zone(_published_campaign(business.id, zone), zone)
     local_now = _local_now()
     today = local_now.date().isoformat()
 
@@ -838,7 +983,7 @@ def _campaign_for_public(zone="main"):
     if active:
         # Higher priority wins for overlapping time windows; recency breaks ties.
         active.sort(key=lambda item: (int(item.get("priority") or 0), str(item.get("updated_at") or "")), reverse=True)
-        return active[0]
+        return _prepare_campaign_for_zone(active[0], zone)
     return fallback
 
 

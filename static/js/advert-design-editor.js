@@ -206,6 +206,13 @@
     const el = getLayer(); const props = $('adLayerProperties'); const empty = $('adNoSelection');
     if (props) props.hidden = !el; if (empty) empty.hidden = !!el;
     const label = $('adSelectedLayerLabel'); if (label) label.textContent = el ? (elementNames[el.type] || 'Layer') + (el.text ? ' · ' + safeText(el.text).slice(0, 30) : '') : 'Select an element';
+    const textField = $('adPropText');
+    const supportsText = !!el && ['text', 'number', 'badge', 'sticker'].includes(String(el.type));
+    if (textField) {
+      textField.disabled = !supportsText;
+      textField.placeholder = supportsText ? 'Type your own wording here…' : 'Select a text, number or badge layer to edit wording';
+      textField.setAttribute('aria-label', supportsText ? 'Edit selected text' : 'Text editing unavailable for this layer');
+    }
     if (!el) return;
     Object.entries(inspectorFields).forEach(([id, [key]]) => {
       const node = $(id); if (!node) return;
@@ -229,6 +236,18 @@
     updateHistoryButtons();
     currentState = api.getState() || currentState;
     activeScene = Math.max(0, Math.min(activeScene, Math.max(0, slides().length - 1)));
+    // Open every scene with a useful text layer already selected. This makes the
+    // Inspector a working writing panel as soon as a screen or campaign is opened.
+    const currentElements = elements();
+    if (!getLayer()) {
+      const canEditText = (el) => ['text', 'number', 'badge', 'sticker'].includes(String(el.type));
+      const textLayers = currentElements.filter((el) => canEditText(el) && String(el.text || '').trim());
+      const preferred = textLayers.find((el) => /headline|title/i.test(String(el.id || '')))
+        || textLayers.find((el) => String(el.text || '').trim().toLowerCase() === String(slide().headline || '').trim().toLowerCase())
+        || textLayers[0]
+        || currentElements.find(canEditText);
+      selectedLayer = preferred ? String(preferred.id) : null;
+    }
     if (visibleName && originalName) visibleName.value = currentState.name || originalName.value || '';
     renderTimeline(); renderLayers(); renderOverlay(); renderInspector(); renderBackground();
     if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
@@ -481,8 +500,7 @@
     if (visibleName && originalName) visibleName.value = currentState.name || originalName.value || '';
     activeScene = Math.max(0, Math.min(activeScene, Math.max(0, slides().length - 1)));
     if (before !== activeScene || !getLayer()) selectedLayer = null;
-    renderTimeline(); renderLayers(); renderOverlay(); renderInspector(); renderBackground();
-    if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
+    renderAll();
   });
   window.addEventListener('resize', renderOverlay);
 

@@ -45,7 +45,7 @@
         <button type="button" data-ad-tool="background" class="ad-tool-button"><span>◒</span><small>Background</small></button>
       </aside>
       <main class="ad-canvas-column">
-        <div class="ad-canvas-heading"><div><strong>Creative canvas</strong><span>Drag, resize, recolour and animate every layer</span></div><div class="ad-canvas-size">16:9 · 1920 × 1080</div></div>
+        <div class="ad-canvas-heading"><div><strong>Creative canvas</strong><span>The first text layer is ready to edit. Click any other text on the canvas or in Layers, then type your wording in the Inspector. Each screen is independent.</span></div><div class="ad-canvas-size">16:9 · 1920 × 1080</div></div>
         <div class="ad-stage-shell" id="adStageShell">
           <div id="adStageHost" class="ad-stage-host" aria-label="Advertisement preview canvas"></div>
           <div id="adLayerOverlay" class="ad-layer-overlay" aria-label="Movable layers on the canvas"></div>
@@ -59,7 +59,7 @@
         <div class="ad-properties-title"><span class="ad-inspector-icon">✎</span><div><strong>Inspector</strong><small id="adSelectedLayerLabel">Select an element</small></div></div>
         <div id="adNoSelection" class="ad-inspector-empty">Select an item on the canvas or add a new layer to edit its content, position, colours and animation.</div>
         <div id="adLayerProperties" hidden>
-          <label class="ad-field">Text / content<textarea id="adPropText" rows="3" maxlength="240" placeholder="Type your message"></textarea></label>
+          <label class="ad-field">Selected text — edit your wording<textarea id="adPropText" rows="4" maxlength="600" spellcheck="true" placeholder="Type your own wording here…"></textarea><small class="ad-inspector-help">Changes appear immediately on the canvas. Click another text layer to edit that wording.</small></label>
           <div class="ad-field-grid"><label class="ad-field">Font size<input id="adPropFontSize" type="number" min="12" max="220" step="1"></label><label class="ad-field">Weight<select id="adPropWeight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semi-bold</option><option value="700">Bold</option><option value="800">Extra bold</option><option value="900">Black</option></select></label></div>
           <label class="ad-field">Font style<select id="adPropFont"><option value="Inter, system-ui, sans-serif">Modern sans</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Editorial serif</option><option value="Impact, sans-serif">Impact</option><option value="monospace">Monospace</option></select></label>
           <div class="ad-field-grid"><label class="ad-field">Text colour<input id="adPropColor" type="color" value="#ffffff"></label><label class="ad-field">Shape / fill<input id="adPropFill" type="color" value="#e63854"></label><label class="ad-field">Outline<input id="adPropStroke" type="color" value="#ffffff"></label></div>
@@ -134,12 +134,12 @@
     </aside>
   </div>
 </main></div>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261215-ad-management-cache-v1">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261215-ad-gif-editor-v2">
 <script id="adCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdPublished" type="application/json">{{published|tojson}}</script>
 <script id="initialAdScheduled" type="application/json">{{scheduled_ids|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261215-ad-management-cache-v1"></script>
-<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261215-ad-management-cache-v1"></script>
-<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261215-ad-management-cache-v1"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261215-ad-gif-editor-v2"></script>
+<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261215-ad-gif-editor-v2"></script>
+<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261215-ad-gif-editor-v2"></script>
 {% endblock %}

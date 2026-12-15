@@ -809,7 +809,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v34-db-advert-cache";
+    js = r'''const CACHE_VERSION = "denmart-public-v35-advert-gif-editor";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -821,8 +821,12 @@ const STATIC_ASSETS = [
   "/static/js/app.js?v=20261215-advert-cache-v1",
   "/static/js/shop-infinite.js?v=20261202-catalogue-scroll-v5",
   "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
-  "/static/css/advert-player.css?v=20261215-advert-cache-v1",
-  "/static/js/advert-player.js?v=20261215-advert-cache-v1",
+  "/static/css/advert-player.css?v=20261215-ad-gif-editor-v2",
+  "/static/js/advert-player.js?v=20261215-ad-gif-editor-v2",
+  "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+  "/static/advertising/gifs/denmart-supermarket-shopping.gif",
+  "/static/advertising/gifs/eglahs-cakes-showcase-original.gif",
+  "/static/advertising/gifs/eglahs-cake-artwork-loop.gif",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"
