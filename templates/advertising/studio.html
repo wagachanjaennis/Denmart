@@ -19,13 +19,14 @@
     <small>Independent campaigns have their own drafts, schedules and publishing. Mirroring uses the main advertisement without copying it.</small>
   </form>
   {% endif %}
-  <header class="ad-workspace-header"><div><span class="eyebrow">CAMPAIGN WORKSPACE</span><h1>{% if advert_zone=='main' %}Main advertisement{% elif advert_zone=='left' %}Online shop · Left advertisement{% else %}Online shop · Right advertisement{% endif %}</h1><p>Build, preview, schedule and publish this screen independently. Each screen has its own saved campaigns and publishing schedule.</p></div><div class="advert-header-actions"><span class="status-pill {% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}good{% else %}neutral{% endif %}">{% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}CURRENTLY LIVE{% elif current_campaign.id in scheduled_ids %}SCHEDULED CAMPAIGN{% else %}DRAFT WORKSPACE{% endif %}</span></div></header>
+  <header class="ad-workspace-header"><div><span class="eyebrow">CAMPAIGN WORKSPACE</span><h1>{% if advert_zone=='main' %}Main advertisement{% elif advert_zone=='left' %}Online shop · Left advertisement{% else %}Online shop · Right advertisement{% endif %}</h1><p>Build, preview, schedule and publish this screen independently. Each screen has its own saved campaigns and publishing schedule.</p></div><div class="advert-header-actions"><span class="status-pill {% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}good{% else %}neutral{% endif %}">{% if published.id==current_campaign.id and published.updated_at==current_campaign.updated_at %}CURRENTLY LIVE{% elif current_campaign.id in scheduled_ids %}SCHEDULED CAMPAIGN{% else %}DRAFT WORKSPACE{% endif %}</span><span class="status-pill {% if ad_cache_enabled %}good{% else %}neutral{% endif %}">AD DATABASE + OFFLINE CACHE {% if ad_cache_enabled %}ON{% else %}OFF{% endif %}</span></div></header>
   {% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}
   <section class="ad-creative-shell" id="adCreativeShell" aria-label="Advertisement design studio">
     <header class="ad-creative-toolbar">
       <div class="ad-creative-project"><span class="ad-project-mark">D</span><div><label for="adDesignCampaignName">Campaign</label><input id="adDesignCampaignName" type="text" maxlength="120" value="{{current_campaign.name|e}}" aria-label="Campaign name"></div></div>
       <div class="ad-creative-actions"><button type="button" class="ad-btn ghost" id="adUploadFinishedVideo">Import MP4</button><button type="button" class="ad-btn ghost" id="adDesignUndo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button type="button" class="ad-btn ghost" id="adDesignRedo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button type="button" class="ad-btn ghost" id="adAutoBlend">Auto blend all scenes</button><button type="button" class="ad-btn ghost" id="adOpenAdvanced">Campaign settings</button><button type="button" class="ad-btn ghost" id="adDesignSave">Save draft</button><button type="button" class="ad-btn publish" id="adDesignPublish">Publish ad</button><button type="button" class="ad-btn export" id="adDesignExport">Export MP4</button></div>
     </header>
+    <div id="adCampaignManagerDock" class="ad-campaign-manager-dock" aria-label="Saved campaign controls"></div>
     <div class="ad-creative-workbench">
       <aside class="ad-tool-rail" aria-label="Canvas tools">
         <div class="ad-tool-group-title">ADD TO CANVAS</div>
@@ -82,7 +83,7 @@
 
     <section class="advert-editor-column">
       <section class="admin-panel advert-panel" data-ad-legacy-panel="campaigns"><div class="panel-heading"><div><h2>Start with a template</h2><p class="muted">Choose a ready-made retail concept, then change the message to fit your campaign.</p></div></div>
-        <div class="advert-template-row"><label>Saved campaigns<select class="admin-input wide" id="loadCampaign">{% for item in campaigns %}<option value="{{item.id}}" {% if item.id==current_campaign.id %}selected{% endif %}>{{item.name}}{% if published.id==item.id and published.updated_at==item.updated_at %} · live{% elif item.id in scheduled_ids %} · scheduled{% else %} · draft{% endif %}</option>{% endfor %}</select></label><button class="admin-action secondary-action" type="button" id="newCampaignButton">＋ New campaign</button></div>
+        <div class="advert-template-row campaign-manager-row"><label>Saved campaigns<select class="admin-input wide" id="loadCampaign">{% for item in campaigns %}<option value="{{item.id}}" {% if item.id==current_campaign.id %}selected{% endif %}>{{item.name}}{% if published.id==item.id and published.updated_at==item.updated_at %} · live{% elif item.id in scheduled_ids %} · scheduled{% else %} · draft{% endif %}</option>{% endfor %}</select></label><div class="campaign-manager-actions"><button class="admin-action secondary-action" type="button" id="loadSelectedCampaignButton">Edit selected</button><button class="admin-action danger-action" type="button" id="deleteSelectedCampaignButton" {% if campaigns|length <= 1 %}disabled{% endif %}>Delete selected</button><button class="admin-action secondary-action" type="button" id="newCampaignButton">＋ New campaign</button></div></div><p class="muted advert-small-note campaign-manager-note">Select a saved advert to edit it. Delete removes only the selected campaign from this screen; the live screen is kept safe by retaining at least one saved campaign.</p>
         <div class="advert-template-row"><label>Creative starting point<select class="admin-input wide" id="templateChoice"><option value="welcome">Welcome / opening soon</option><option value="school">Back to school</option><option value="laundry">Laundry & bathing care</option><option value="christmas">Christmas / festive season</option><option value="essentials">Everyday essentials</option><option value="promotion">Featured offer (add your verified offer)</option></select></label><button class="admin-action" type="button" id="applyTemplate">Use template</button></div>
         <p class="muted advert-small-note">Templates create editable words and animated layouts. For branded products such as Blue Band or named soap brands, upload the real approved product photo and check all wording/claims before publishing.</p>
       </section>
@@ -133,12 +134,12 @@
     </aside>
   </div>
 </main></div>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261212-three-ad-zones-v1">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261215-ad-management-cache-v1">
 <script id="adCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdPublished" type="application/json">{{published|tojson}}</script>
 <script id="initialAdScheduled" type="application/json">{{scheduled_ids|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261212-three-ad-zones-v1"></script>
-<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261212-three-ad-zones-v1"></script>
-<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261212-three-ad-zones-v1"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261215-ad-management-cache-v1"></script>
+<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261215-ad-management-cache-v1"></script>
+<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261215-ad-management-cache-v1"></script>
 {% endblock %}
