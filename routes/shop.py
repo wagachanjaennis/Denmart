@@ -809,7 +809,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v35-advert-gif-editor";
+    js = r'''const CACHE_VERSION = "denmart-public-v36-yellow-advert-gifs";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -827,6 +827,9 @@ const STATIC_ASSETS = [
   "/static/advertising/gifs/denmart-supermarket-shopping.gif",
   "/static/advertising/gifs/eglahs-cakes-showcase-original.gif",
   "/static/advertising/gifs/eglahs-cake-artwork-loop.gif",
+  "/static/advertising/gifs/Denmart-Main-Advertisement-Yellow.gif",
+  "/static/advertising/gifs/Denmart-Right-Screen-Advertisement-Yellow.gif",
+  "/static/advertising/gifs/Eglahs-Cakes-Left-Screen-Yellow.gif",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"

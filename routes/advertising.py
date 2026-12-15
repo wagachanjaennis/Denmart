@@ -127,7 +127,9 @@ def _prepare_campaign_for_zone(campaign, zone="main"):
             design.setdefault("background2", bg2)
             design.setdefault("gradient", True)
             design.setdefault("background_effect", "sparkles")
-            if is_cake:
+            if is_cake and not design.get("preserve_uploaded_artwork"):
+                # Keep explicitly supplied/published artwork intact; only apply the legacy fallback
+                # to older cake campaigns that do not opt into preserved artwork.
                 # Replace the old full-screen cake poster with a looped cake cut-out.
                 # The cropped loop excludes its expired “Our Last Day / Launching Today” ribbon.
                 visual = image_layers[0] if image_layers else None
@@ -427,6 +429,7 @@ def _valid_campaign(raw, allow_incomplete_schedule=False):
                 "background_effect": background_effect,
                 "video_tint": colour(design_in.get("video_tint"), "#10243a"),
                 "video_tint_opacity": tint_opacity,
+                "preserve_uploaded_artwork": bool(design_in.get("preserve_uploaded_artwork", False)),
                 "elements": elements,
             }
         slides.append(slide_out)
