@@ -29,6 +29,15 @@
   // the visual workspace. They still use the existing campaign endpoints and database rows.
   const oldFrame = $('advertPreviewFrame');
   if (oldFrame && host) host.appendChild(oldFrame);
+  // Keep saved-campaign selection, edit and delete controls in the always-visible toolbar area.
+  const campaignPanel = document.querySelector('[data-ad-legacy-panel="campaigns"]');
+  const campaignDock = $('adCampaignManagerDock');
+  if (campaignPanel && campaignDock) {
+    const manager = campaignPanel.querySelector('.campaign-manager-row');
+    const managerNote = campaignPanel.querySelector('.campaign-manager-note');
+    if (manager) campaignDock.appendChild(manager);
+    if (managerNote) campaignDock.appendChild(managerNote);
+  }
   ['campaigns', 'settings', 'upload', 'ai'].forEach((key) => {
     const section = document.querySelector(`[data-ad-legacy-panel="${key}"]`);
     if (section && advancedContent) advancedContent.appendChild(section);
