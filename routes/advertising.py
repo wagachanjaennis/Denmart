@@ -350,9 +350,12 @@ def studio():
     current = next((x for x in campaigns if x.get("id") == published.get("id")), campaigns[0])
     scheduled_ids = [str(item.get("id")) for item in _scheduled_campaigns(business.id, zone)
                      if isinstance(item, dict) and item.get("id")]
+    cache_raw = str(_setting(business.id, "advert_cache_enabled", "true") or "true").strip().lower()
+    ad_cache_enabled = cache_raw not in {"0", "false", "off", "no", "disabled"}
     return render_template("advertising/studio.html", campaigns=campaigns, current_campaign=current,
                            published=published, scheduled_ids=scheduled_ids, advert_zone=zone,
-                           advert_link_mode=_zone_link_mode(business.id, zone))
+                           advert_link_mode=_zone_link_mode(business.id, zone),
+                           ad_cache_enabled=ad_cache_enabled)
 
 
 @bp.get("/advertcontrol/api/campaign/<campaign_id>")
@@ -726,8 +729,10 @@ def delete_campaign():
         fallbacks = [item for item in campaigns if str(item.get("id")) not in scheduled_ids and not item.get("schedule_enabled")]
         replacement = fallbacks[0] if fallbacks else default_campaign()
         _put_setting(business.id, published_key, json.dumps(replacement, separators=(",", ":")))
+    published = _published_campaign(business.id, zone)
+    scheduled_ids = [str(item.get("id")) for item in scheduled if isinstance(item, dict) and item.get("id")]
     db.session.commit()
-    return jsonify(ok=True, campaigns=campaigns)
+    return jsonify(ok=True, campaigns=campaigns, published=published, scheduled_ids=scheduled_ids)
 
 
 def _local_now():
@@ -840,7 +845,11 @@ def _campaign_for_public(zone="main"):
 @bp.get("/advertisement/current.json")
 def current_public_campaign():
     zone = _zone_name()
-    response = current_app.response_class(json.dumps({"campaign": _campaign_for_public(zone), "zone": zone}), mimetype="application/json")
+    business = _business()
+    cache_raw = str(_setting(business.id, "advert_cache_enabled", "true") or "true").strip().lower() if business else "true"
+    cache_enabled = cache_raw not in {"0", "false", "off", "no", "disabled"}
+    response = current_app.response_class(json.dumps({"campaign": _campaign_for_public(zone), "zone": zone,
+                                                       "cache_enabled": cache_enabled}), mimetype="application/json")
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
 
@@ -869,79 +878,8 @@ def public_screen():
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         return response
     zone = _zone_name()
-
-    # The online shop's left panel gets a dedicated, photo-first cake promotion.
-    # It is a separate presentation view: it does not edit or publish any campaign
-    # settings, and the right-hand zone continues to use its existing player.
-    if zone == "left" and request.args.get("photo") == "1":
-        response = current_app.make_response(render_template("advertising/photo_cake.html"))
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
-        return response
-
-    # The public /advertisement URL is a direct-photo promotion board rather than
-    # the canvas renderer. The old campaign player remains available at
-    # /advertisement?legacy=1 and on the existing /advertisement/screen endpoint.
-    # This view reads static photographs only; no product prices, stock or
-    # availability are consulted or changed.
-    if request.path == "/advertisement" and zone == "main" and request.args.get("legacy") != "1":
-        manifest_path = Path(current_app.static_folder) / "advertising" / "product-ads" / "manifest.json"
-        try:
-            with manifest_path.open("r", encoding="utf-8") as handle:
-                photo_manifest = json.load(handle)
-            cake = photo_manifest.get("cake") if isinstance(photo_manifest, dict) else None
-            products = photo_manifest.get("products", []) if isinstance(photo_manifest, dict) else []
-            if not isinstance(cake, dict) or not isinstance(products, list):
-                raise ValueError("Photo advertisement manifest is incomplete.")
-            products = [item for item in products if isinstance(item, dict) and item.get("image") and item.get("name")]
-
-            # Keep any actual product-photo scenes from the currently published
-            # main campaign visible as direct <img> adverts. This does not alter
-            # that campaign, its drafts, its schedule or its database setting.
-            saved_photo_ads = []
-            try:
-                saved_campaign = _campaign_for_public("main")
-            except Exception:
-                current_app.logger.exception("Could not read saved main advert photos; using supplied product photos instead")
-                saved_campaign = {}
-            seen_images = set()
-            for slide in (saved_campaign.get("slides", []) if isinstance(saved_campaign, dict) else []):
-                if not isinstance(slide, dict):
-                    continue
-                image_candidates = []
-                image_candidates.extend(slide.get("image_urls", []) if isinstance(slide.get("image_urls"), list) else [])
-                if slide.get("image_url"):
-                    image_candidates.insert(0, slide.get("image_url"))
-                design = slide.get("design") if isinstance(slide.get("design"), dict) else {}
-                for layer in design.get("elements", []) if isinstance(design.get("elements"), list) else []:
-                    if isinstance(layer, dict) and layer.get("type") == "image" and layer.get("image_url"):
-                        image_candidates.append(layer.get("image_url"))
-                image_url = next((str(value).strip() for value in image_candidates
-                                  if isinstance(value, str) and value.strip().startswith(("data:image/", "https://", "http://", "/static/", "/product-photo/", "/advertisement/product-photo/"))
-                                  and str(value).strip() not in seen_images), "")
-                if not image_url:
-                    continue
-                seen_images.add(image_url)
-                saved_photo_ads.append({
-                    "title": str(slide.get("headline") or "Featured product")[:80],
-                    "name": str(slide.get("product_name") or slide.get("headline") or "Featured product")[:100],
-                    "copy": str(slide.get("body") or slide.get("cta") or "Explore the product")[:100],
-                    "image": image_url,
-                    "link": "/shop",
-                })
-                if len(saved_photo_ads) >= 6:
-                    break
-            if saved_photo_ads:
-                saved_ids = {item.get("image") for item in saved_photo_ads}
-                products = saved_photo_ads + [item for item in products if item.get("image") not in saved_ids]
-            products = products[:6]
-        except Exception:
-            current_app.logger.exception("Could not load photo-based advertisement assets")
-            cake, products = {}, []
-        response = current_app.make_response(render_template("advertising/photo_board.html", cake=cake, products=products))
-    else:
-        campaign = _campaign_for_public(zone)
-        response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign, advert_zone=zone))
+    campaign = _campaign_for_public(zone)
+    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign, advert_zone=zone))
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"

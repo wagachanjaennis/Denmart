@@ -809,7 +809,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v35-bright-product-promotions";
+    js = r'''const CACHE_VERSION = "denmart-public-v34-db-advert-cache";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -817,22 +817,12 @@ const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const AD_JSON_CACHE = `${CACHE_VERSION}-ad-json`;
 const AD_MEDIA_CACHE = `${CACHE_VERSION}-ad-media`;
 const STATIC_ASSETS = [
-  "/static/css/app.css?v=20261212-photo-search-v1",
-  "/static/js/app.js?v=20261212-photo-search-v1",
+  "/static/css/app.css?v=20261215-advert-cache-v1",
+  "/static/js/app.js?v=20261215-advert-cache-v1",
   "/static/js/shop-infinite.js?v=20261202-catalogue-scroll-v5",
   "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
-  "/static/css/advert-player.css?v=20261212-photo-search-v1",
-  "/static/js/advert-player.js?v=20261212-photo-search-v1",
-  "/static/css/photo-advertising.css?v=20261214-bright-ads-v2",
-  "/static/js/photo-advertising.js?v=20261214-bright-ads-v2",
-  "/static/advertising/product-ads/manifest.json",
-  "/static/advertising/product-ads/cake-hero.webp",
-  "/static/advertising/product-ads/golden-fry-cooking-oil-5l.webp",
-  "/static/advertising/product-ads/daawat-basmati-rice-1kg.webp",
-  "/static/advertising/product-ads/coca-cola-2l.webp",
-  "/static/advertising/product-ads/fanta-orange-300ml.webp",
-  "/static/advertising/product-ads/cadbury-dairy-milk-180g.webp",
-  "/static/advertising/product-ads/nescafe-gold-100g.webp",
+  "/static/css/advert-player.css?v=20261215-advert-cache-v1",
+  "/static/js/advert-player.js?v=20261215-advert-cache-v1",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"
@@ -957,14 +947,25 @@ async function advertisementJson(request, url) {
   const cache = await caches.open(AD_JSON_CACHE);
   const key = new Request(url.href);
   try {
-    const response = await fetch(request);
+    // Always ask the live database first so a newly uploaded SQLite/JSON backup
+    // is reflected on the site. Save the newest successful rotation for offline use.
+    const response = await fetch(request, { cache: "no-store" });
     if (response.ok) {
-      try { await cache.put(key, response.clone()); } catch (_) {}
+      let cacheEnabled = true;
+      try {
+        const payload = await response.clone().json();
+        cacheEnabled = payload.cache_enabled !== false;
+      } catch (_) {}
+      if (cacheEnabled) {
+        try { await cache.put(key, response.clone()); } catch (_) {}
+      } else {
+        try { await cache.delete(key); } catch (_) {}
+      }
     }
     return response;
   } catch (_) {
     return await cache.match(request) || await cache.match(key) ||
-      new Response(JSON.stringify({ campaign: null, offline: true }), {
+      new Response(JSON.stringify({ campaign: null, offline: true, cache_enabled: true }), {
         status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }
       });
   }
