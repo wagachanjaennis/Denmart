@@ -253,10 +253,21 @@ def _campaign_list(business_id, zone="main"):
     campaigns_key, _, _ = _zone_keys(zone)
     try:
         data = json.loads(_setting(business_id, campaigns_key, "[]"))
-        return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        campaigns = [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+        if campaigns:
+            return campaigns
     except Exception:
-        current_app.logger.exception("Could not read %s advertisement drafts", zone)
-        return []
+        current_app.logger.exception("Could not read %s advertisement drafts; checking the last-saved recovery copy", zone)
+    # One latest-draft recovery copy protects the editor against an empty or malformed
+    # campaign-list setting. It uses the existing SystemSetting table, no migration.
+    try:
+        backup_raw = _setting(business_id, f"advert_zone_{zone}_last_saved_draft", "")
+        backup = json.loads(backup_raw) if backup_raw else None
+        if isinstance(backup, dict) and isinstance(backup.get("slides"), list) and backup["slides"]:
+            return [backup]
+    except Exception:
+        current_app.logger.exception("Could not recover the last saved %s advertisement draft", zone)
+    return []
 
 
 def _published_campaign(business_id, zone="main"):
@@ -271,6 +282,14 @@ def _published_campaign(business_id, zone="main"):
             return campaign
     except Exception:
         current_app.logger.exception("Could not read published %s advertisement campaign", zone)
+    try:
+        backup_raw = _setting(business_id, f"advert_zone_{zone}_last_published_backup", "")
+        backup = json.loads(backup_raw) if backup_raw else None
+        if isinstance(backup, dict) and isinstance(backup.get("slides"), list) and backup["slides"]:
+            current_app.logger.warning("Recovered %s published advert from its last-published backup setting", zone)
+            return backup
+    except Exception:
+        current_app.logger.exception("Could not recover the last published %s advertisement", zone)
     # If a publish pointer was lost during a restore, recover the newest saved,
     # non-scheduled draft instead of unexpectedly showing the built-in green screen.
     campaigns = _campaign_list(business_id, zone)
@@ -292,7 +311,7 @@ def _require_developer(fn):
     return wrapped
 
 
-def _valid_campaign(raw):
+def _valid_campaign(raw, allow_incomplete_schedule=False):
     if not isinstance(raw, dict):
         raise ValueError("Campaign data is missing.")
     title = re.sub(r"\s+", " ", str(raw.get("name") or "Denmart advert")).strip()[:120]
@@ -309,7 +328,7 @@ def _valid_campaign(raw):
     slides = []
     def allowed_image(value):
         value = str(value or "").strip()
-        return (not value or value.startswith(("data:image/", "https://", "http://", "/static/", "/product-photo/", "/advertisement/product-photo/")))
+        return (not value or value.startswith(("data:image/", "https://", "http://", "/static/", "/product-photo/", "/advertisement/product-photo/", "/advertisement/media/")))
     for item in slides_in:
         if not isinstance(item, dict):
             continue
@@ -426,8 +445,10 @@ def _valid_campaign(raw):
         raise ValueError("Choose both a daily start time and end time, or leave both blank for all day.")
     valid_days = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
     schedule_days = [str(day).lower()[:3] for day in raw.get("schedule_days", list(valid_days)) if str(day).lower()[:3] in valid_days] if isinstance(raw.get("schedule_days", list(valid_days)), list) else list(valid_days)
-    if not schedule_days:
+    if not schedule_days and not allow_incomplete_schedule:
         raise ValueError("Select at least one day for the campaign schedule.")
+    if not schedule_days:
+        schedule_days = list(valid_days)
     try:
         priority = max(-1000, min(1000, int(raw.get("priority") or 0)))
     except (TypeError, ValueError):
@@ -469,7 +490,7 @@ def _valid_campaign(raw):
                 datetime.strptime(campaign[date_key], "%Y-%m-%d")
             except ValueError as exc:
                 raise ValueError("Scheduled dates must use the date picker format.") from exc
-    if campaign["schedule_enabled"] and not campaign["start_date"]:
+    if campaign["schedule_enabled"] and not campaign["start_date"] and not allow_incomplete_schedule:
         raise ValueError("Choose a start date before publishing a scheduled advert.")
     if campaign["start_date"] and campaign["end_date"] and campaign["end_date"] < campaign["start_date"]:
         raise ValueError("The end date cannot be earlier than the start date.")
@@ -656,6 +677,53 @@ def upload_ad_video():
                    message="MP4 uploaded. Denmart will play and download the original bytes without changing the video.")
 
 
+@bp.post("/advertcontrol/api/upload-image")
+@_require_developer
+def upload_ad_image():
+    """Store original image bytes (including animated GIF frames) in persistent DB storage."""
+    business = _business()
+    if not business:
+        return jsonify(ok=False, error="No Denmart database is configured."), 503
+    upload = request.files.get("file")
+    if not upload or not upload.filename:
+        return jsonify(ok=False, error="Choose an image or animated GIF first."), 400
+    filename = re.sub(r"[^A-Za-z0-9._ -]", "", Path(upload.filename).name).strip()[:150] or "denmart-ad-image"
+    ext = Path(filename).suffix.lower()
+    image_types = {
+        ".gif": "image/gif", ".png": "image/png", ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
+    }
+    mime = image_types.get(ext)
+    if not mime:
+        return jsonify(ok=False, error="Choose an animated GIF, PNG, JPG, WebP or AVIF image."), 400
+    binary = upload.stream.read(8 * 1024 * 1024 + 1)
+    if len(binary) > 8 * 1024 * 1024:
+        return jsonify(ok=False, error="Keep each uploaded image at 8 MB or smaller."), 413
+    # Check signatures instead of trusting the filename or browser-supplied MIME.
+    valid = False
+    if mime == "image/gif":
+        valid = binary[:6] in (b"GIF87a", b"GIF89a")
+    elif mime == "image/png":
+        valid = binary.startswith(b"\x89PNG\r\n\x1a\n")
+    elif mime == "image/jpeg":
+        valid = binary.startswith(b"\xff\xd8\xff")
+    elif mime == "image/webp":
+        valid = len(binary) >= 12 and binary[:4] == b"RIFF" and binary[8:12] == b"WEBP"
+    elif mime == "image/avif":
+        valid = len(binary) >= 16 and binary[4:8] == b"ftyp" and (b"avif" in binary[8:24] or b"avis" in binary[8:24])
+    if not valid:
+        return jsonify(ok=False, error="The uploaded file does not match a supported image format."), 400
+    if len(binary) < 32:
+        return jsonify(ok=False, error="The selected image is empty or incomplete."), 400
+    asset_id = secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:32]
+    value = json.dumps({"mime": mime, "filename": filename, "data": base64.b64encode(binary).decode("ascii")}, separators=(",", ":"))
+    _put_setting(business.id, "advert_asset_" + asset_id, value)
+    db.session.commit()
+    return jsonify(ok=True, asset_id=asset_id, media_name=filename, media_mime=mime,
+                   media_url=f"/advertisement/media/{asset_id}",
+                   message=("Animated GIF uploaded unchanged; every original frame is preserved." if mime == "image/gif" else "Image uploaded unchanged to persistent campaign storage."))
+
+
 @bp.post("/advertcontrol/api/upload-audio")
 @_require_developer
 def upload_ad_audio():
@@ -713,13 +781,17 @@ def advertisement_media(asset_id):
         binary = base64.b64decode(asset.get("data") or "", validate=True)
     except Exception:
         return ("", 404)
-    if not binary or asset.get("mime") != "video/mp4":
+    mime = str(asset.get("mime") or "")
+    allowed_mimes = {"video/mp4", "image/gif", "image/png", "image/jpeg", "image/webp", "image/avif"}
+    if not binary or mime not in allowed_mimes:
         return ("", 404)
     download = request.args.get("download") == "1"
-    filename = re.sub(r"[^A-Za-z0-9._ -]", "", Path(str(asset.get("filename") or "denmart-ad.mp4")).name)[:150] or "denmart-ad.mp4"
-    response = send_file(BytesIO(binary), mimetype="video/mp4", as_attachment=download,
+    fallback_name = "denmart-ad.mp4" if mime == "video/mp4" else "denmart-ad-image"
+    filename = re.sub(r"[^A-Za-z0-9._ -]", "", Path(str(asset.get("filename") or fallback_name)).name)[:150] or fallback_name
+    response = send_file(BytesIO(binary), mimetype=mime, as_attachment=download,
                          download_name=filename if download else None, conditional=True, max_age=31536000)
     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     return response
 
@@ -778,12 +850,33 @@ def save_campaign():
     zone = _zone_name(payload.get("zone"))
     campaigns_key, published_key, scheduled_key = _zone_keys(zone)
     try:
-        campaign = _valid_campaign(payload.get("campaign"))
+        publish = bool(payload.get("publish"))
+        force_publish_now = bool(payload.get("force_publish_now"))
+        campaign = _valid_campaign(payload.get("campaign"), allow_incomplete_schedule=(not publish or force_publish_now))
+        # An uploaded GIF/photo is stored as its original bytes in an existing
+        # SystemSetting row. Reject stale references before either draft-save or
+        # publish, rather than silently publishing a broken image URL.
+        for scene in campaign.get("slides", []):
+            image_urls = list(scene.get("image_urls") or [])
+            image_urls.extend([scene.get("image_url") or ""])
+            design = scene.get("design") if isinstance(scene.get("design"), dict) else {}
+            for layer in design.get("elements", []):
+                if isinstance(layer, dict) and layer.get("type") == "image":
+                    image_urls.append(layer.get("image_url") or "")
+            for image_url in image_urls:
+                match = re.fullmatch(r"/advertisement/media/([A-Za-z0-9_-]{1,80})", str(image_url or "").strip())
+                if match and not _setting(business.id, "advert_asset_" + match.group(1), ""):
+                    raise ValueError("An uploaded image or GIF referenced by this advert is missing from the database. Upload that image again before saving or publishing.")
         if campaign.get("media_asset_id") and not _setting(business.id, "advert_asset_" + campaign["media_asset_id"], ""):
             raise ValueError("The uploaded MP4 is no longer available. Upload it again before saving this campaign.")
         if campaign.get("audio_asset_id") and not _setting(business.id, "advert_audio_" + campaign["audio_asset_id"], ""):
             raise ValueError("The uploaded background audio is no longer available. Upload it again before saving this campaign.")
-        publish = bool(payload.get("publish"))
+        if publish and force_publish_now:
+            campaign["schedule_enabled"] = False
+            campaign["start_date"] = ""
+            campaign["end_date"] = ""
+            campaign["daily_start_time"] = ""
+            campaign["daily_end_time"] = ""
         live_campaign = _published_campaign(business.id, zone) if publish and campaign.get("schedule_enabled") else None
         same_as_live = bool(live_campaign and str(campaign.get("id")) == str(live_campaign.get("id")))
         if same_as_live:
@@ -815,6 +908,7 @@ def save_campaign():
             raw_campaigns.append(campaign)
         raw_campaigns = raw_campaigns[-25:]
         _put_setting(business.id, campaigns_key, json.dumps(raw_campaigns, separators=(",", ":")))
+        _put_setting(business.id, f"advert_zone_{zone}_last_saved_draft", json.dumps(campaign, separators=(",", ":")))
         saved_ids = {str(item.get("id")) for item in raw_campaigns if isinstance(item, dict)}
         scheduled_campaigns = [item for item in _scheduled_campaigns(business.id, zone)
                                if isinstance(item, dict) and str(item.get("id")) in saved_ids]
@@ -827,7 +921,9 @@ def save_campaign():
             message = "Campaign saved to the publishing schedule. The current advert stays live until this date window begins."
             audit_action = "ADVERT_CAMPAIGN_SCHEDULED"
         elif publish:
-            _put_setting(business.id, published_key, json.dumps(campaign, separators=(",", ":")))
+            published_json = json.dumps(campaign, separators=(",", ":"))
+            _put_setting(business.id, published_key, published_json)
+            _put_setting(business.id, f"advert_zone_{zone}_last_published_backup", published_json)
             # Immediate publication takes control of the screen now: cancel old
             # schedules already active today, while preserving future campaigns.
             today = _local_today()

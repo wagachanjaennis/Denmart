@@ -29,3 +29,10 @@
 .ad-campaign-manager-dock .campaign-manager-actions{justify-content:flex-end}
 .ad-campaign-manager-dock .campaign-manager-note{margin:0;font-size:11px}
 @media(max-width:760px){.ad-campaign-manager-dock .campaign-manager-row{grid-template-columns:1fr}.ad-campaign-manager-dock .campaign-manager-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ad-campaign-manager-dock .campaign-manager-actions #newCampaignButton{grid-column:1/-1}}
+
+/* Reliable editor: text and typography controls remain visible on every scene. */
+.ad-properties #adLayerProperties,
+.ad-properties #adLayerProperties[hidden] { display: grid !important; gap: 9px !important; }
+.ad-properties #adPropText { display: block !important; visibility: visible !important; opacity: 1 !important; }
+.ad-properties #adNoSelection { display: block !important; }
+.ad-properties select, .ad-properties textarea, .ad-properties input { pointer-events: auto; }

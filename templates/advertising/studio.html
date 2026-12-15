@@ -24,7 +24,7 @@
   <section class="ad-creative-shell" id="adCreativeShell" aria-label="Advertisement design studio">
     <header class="ad-creative-toolbar">
       <div class="ad-creative-project"><span class="ad-project-mark">D</span><div><label for="adDesignCampaignName">Campaign</label><input id="adDesignCampaignName" type="text" maxlength="120" value="{{current_campaign.name|e}}" aria-label="Campaign name"></div></div>
-      <div class="ad-creative-actions"><button type="button" class="ad-btn ghost" id="adUploadFinishedVideo">Import MP4</button><button type="button" class="ad-btn ghost" id="adDesignUndo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button type="button" class="ad-btn ghost" id="adDesignRedo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button type="button" class="ad-btn ghost" id="adAutoBlend">Auto blend all scenes</button><button type="button" class="ad-btn ghost" id="adOpenAdvanced">Campaign settings</button><button type="button" class="ad-btn ghost" id="adDesignSave">Save draft</button><button type="button" class="ad-btn publish" id="adDesignPublish">Publish ad</button><button type="button" class="ad-btn export" id="adDesignExport">Export MP4</button></div>
+      <div class="ad-creative-actions"><button type="button" class="ad-btn ghost" id="adUploadFinishedVideo">Import MP4</button><button type="button" class="ad-btn ghost" id="adDesignUndo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button type="button" class="ad-btn ghost" id="adDesignRedo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button type="button" class="ad-btn ghost" id="adAutoBlend">Auto blend all scenes</button><button type="button" class="ad-btn ghost" id="adOpenAdvanced">Campaign settings</button><button type="button" class="ad-btn ghost" id="adDesignSave">Save draft</button><button type="button" class="ad-btn publish" id="adDesignPublish">Publish now</button><button type="button" class="ad-btn export" id="adDesignExport">Export MP4</button></div>
     </header>
     <div id="adCampaignManagerDock" class="ad-campaign-manager-dock" aria-label="Saved campaign controls"></div>
     <div class="ad-creative-workbench">
@@ -57,9 +57,10 @@
       </main>
       <aside class="ad-properties" aria-label="Selected layer settings">
         <div class="ad-properties-title"><span class="ad-inspector-icon">✎</span><div><strong>Inspector</strong><small id="adSelectedLayerLabel">Select an element</small></div></div>
-        <div id="adNoSelection" class="ad-inspector-empty">Select an item on the canvas or add a new layer to edit its content, position, colours and animation.</div>
-        <div id="adLayerProperties" hidden>
-          <label class="ad-field">Selected text — edit your wording<textarea id="adPropText" rows="4" maxlength="600" spellcheck="true" placeholder="Type your own wording here…"></textarea><small class="ad-inspector-help">Changes appear immediately on the canvas. Click another text layer to edit that wording.</small></label>
+        <div id="adNoSelection" class="ad-inspector-empty">These controls stay available. Choose a text layer below to edit its wording, font, size and colours. Your edits auto-save as a draft.</div>
+        <div id="adLayerProperties" class="ad-inspector-controls" aria-label="Always available text and style controls">
+          <label class="ad-field">Text layer to edit<select id="adInspectorTextLayer" aria-label="Choose text layer"></select></label>
+          <label class="ad-field">Your wording<textarea id="adPropText" rows="4" maxlength="600" autocomplete="off" spellcheck="true" placeholder="Type your own wording here…" aria-label="Edit advertisement text"></textarea><small class="ad-inspector-help">Always available. Choose a text layer above; changes appear on the canvas and auto-save as a draft.</small></label>
           <div class="ad-field-grid"><label class="ad-field">Font size<input id="adPropFontSize" type="number" min="12" max="220" step="1"></label><label class="ad-field">Weight<select id="adPropWeight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semi-bold</option><option value="700">Bold</option><option value="800">Extra bold</option><option value="900">Black</option></select></label></div>
           <label class="ad-field">Font style<select id="adPropFont"><option value="Inter, system-ui, sans-serif">Modern sans</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Editorial serif</option><option value="Impact, sans-serif">Impact</option><option value="monospace">Monospace</option></select></label>
           <div class="ad-field-grid"><label class="ad-field">Text colour<input id="adPropColor" type="color" value="#ffffff"></label><label class="ad-field">Shape / fill<input id="adPropFill" type="color" value="#e63854"></label><label class="ad-field">Outline<input id="adPropStroke" type="color" value="#ffffff"></label></div>
@@ -77,7 +78,7 @@
     </div>
     <details class="ad-product-drawer"><summary>Find authentic product photos from Denmart's saved barcode catalogue</summary><div class="ad-product-drawer-body"><div class="ad-product-search-row"><input class="admin-input wide" id="adDesignProductSearch" type="search" placeholder="Product name, brand or barcode" autocomplete="off"><button class="ad-btn publish" type="button" id="adDesignProductSearchButton">Search</button></div><div id="adDesignProductResults" class="ad-design-product-results"><span>Search the existing catalogue, then drag a product image onto the canvas or choose Add.</span></div></div></details>
     <details class="ad-advanced-drawer" id="adAdvancedDrawer"><summary>Campaign templates, scheduling, uploaded video and advanced tools</summary><div id="adAdvancedContent" class="ad-advanced-content"></div></details>
-    <input id="designImageUpload" type="file" accept="image/png,image/jpeg,image/webp,image/avif" multiple hidden>
+    <input id="designImageUpload" type="file" accept="image/gif,.gif,image/png,.png,image/jpeg,.jpg,.jpeg,image/webp,.webp,image/avif,.avif" multiple hidden>
   </section>
   <div class="advert-studio-grid" id="legacyAdvertGrid">
 
@@ -134,12 +135,12 @@
     </aside>
   </div>
 </main></div>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261215-ad-gif-editor-v2">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261215-ad-reliable-editor-v4">
 <script id="adCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdPublished" type="application/json">{{published|tojson}}</script>
 <script id="initialAdScheduled" type="application/json">{{scheduled_ids|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261215-ad-gif-editor-v2"></script>
-<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261215-ad-gif-editor-v2"></script>
-<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261215-ad-gif-editor-v2"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261215-ad-reliable-editor-v4"></script>
+<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261215-ad-reliable-editor-v4"></script>
+<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261215-ad-reliable-editor-v4"></script>
 {% endblock %}
