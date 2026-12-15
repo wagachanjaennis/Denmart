@@ -12,21 +12,32 @@ from decimal import Decimal
 
 # Current online retail observations used as anchors (KES). The code also uses
 # size-scaled/category rules below where an exact item quote is unavailable.
+# Exact product-and-pack market observations checked against Kenyan online
+# retailer listings on 15 Dec 2026. Promotional prices are marked in the source
+# notes shipped with the 1,298-row recovery map; all values remain references,
+# not Denmart-verified supplier costs or fixed shelf prices.
 EXACT_BENCHMARKS = {
-    "blue band margarine 500g": 270,
-    "brookside fresh milk 1l": 165,
+    "blue band margarine 500g": 300,
+    "brookside fresh milk 1l": 159,
     "brookside fresh milk 500ml": 85,
-    "soko maize meal 2kg": 149,
+    "brookside fresh milk 2l": 312,
+    "soko maize meal 1kg": 82,
+    "soko maize meal 2kg": 157,
     "fresh fri cooking oil 2l": 625,
-    "fresh fri cooking oil 3l": 899,
-    "fresh fri cooking oil 5l": 1499,
+    "fresh fri cooking oil 3l": 799,
+    "fresh fri cooking oil 5l": 1399,
+    "rina cooking oil 2l": 659,
+    "rina vegetable oil 2l": 659,
+    "rina cooking oil 5l": 1299,
+    "rina vegetable oil 5l": 1299,
     "golden drop cooking oil 5l": 1420,
     "daawat basmati rice 1kg": 335,
     "daawat basmati rice 2kg": 599,
-    "sunrice basmati rice 2kg": 499,
-    "sunrice basmati rice 5kg": 1349,
-    "mumias sugar 1kg": 150,
+    "sunrice basmati rice 2kg": 605,
+    "sunrice basmati rice 5kg": 1299,
+    "mumias sugar 1kg": 145,
     "mumias sugar 2kg": 289,
+    "cadbury dream creamy white with shortcake biscuit 80g": 290,
 }
 
 
@@ -98,6 +109,10 @@ def estimate_market_retail_price(product, category_name: str = ""):
     # High-confidence named-product and pack-size overrides. These run before broad
     # department estimates to avoid assigning, for example, bread pricing to cookies
     # or a generic baby-care price to infant formula.
+    if "jasiri" in key and "maize" in key and size_value(2000, "g"):
+        # Mahitaji lists KES 1,459 for a 12 x 2kg bale (KES 121.58 per pack).
+        # Applying Denmart's existing 20% markup and rounding upward to KES 5 gives KES 150.
+        return Decimal(150), "Supplier-derived suggested retail price: KES 1,459 per 12 x 2kg bale, plus 20% markup and KES 5 upward rounding; verify actual invoice and shelf price"
     if "aptamil" in key and ("formula" in key or "infant" in key):
         price = 1985 if size_value(400, "g") else 4400 if size_value(800, "g") else 6400 if size_value(1200, "g") else 2200
         return Decimal(price), "Kenyan supermarket infant-formula benchmark estimate"

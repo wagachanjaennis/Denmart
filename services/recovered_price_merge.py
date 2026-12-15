@@ -19,6 +19,17 @@ from models import Business, Store, Product, StoreProduct, PriceHistory, now
 logger = logging.getLogger(__name__)
 PRICE_MAP_PATH = Path(__file__).resolve().parents[1] / "data" / "denmart_recovered_prices_20261212.json"
 PRICE_SOURCE = "DENMART_SAVED_ESTIMATE_20261212"
+OBSERVED_PRICE_SOURCE = "DENMART_RETAIL_OBSERVED_20261215"
+# Only these known system-created price-history sources may be refreshed by a
+# newer exact retailer observation. Manual/owner history is intentionally excluded.
+AUTO_MANAGED_PRICE_SOURCES = {
+    PRICE_SOURCE,
+    OBSERVED_PRICE_SOURCE,
+    "MARKET_STARTER_ESTIMATE_2026-12-01",
+    "MARKET_STARTER_ESTIMATE_2026-12-02_V3",
+    "BRANCH_CATALOGUE_PRICE_COPY",
+    "BRANCH_CATALOGUE_PRICE_COPY_V3",
+}
 
 
 def _key(value: object) -> str:
@@ -50,7 +61,7 @@ def _load_records() -> list[dict]:
         return []
     with PRICE_MAP_PATH.open("r", encoding="utf-8") as handle:
         payload = json.load(handle)
-    if payload.get("version") != "2026-12-12-denmart-starter-prices-v1":
+    if payload.get("version") != "2026-12-15-denmart-market-reference-v2":
         raise ValueError("Denmart saved price map version is not recognized.")
     records = payload.get("records")
     if not isinstance(records, list) or len(records) != 1298:
@@ -65,8 +76,10 @@ def recover_missing_prices() -> dict:
     """Fill only zero/missing MAIN-and-branch prices for exact Denmart matches.
 
     Exact barcode is preferred. If no barcode match exists, all four identity
-    fields (name, brand, pack size, unit) must match uniquely. Existing positive
-    branch prices are always retained.
+    fields (name, brand, pack size, unit) must match uniquely. Positive manual
+    prices and positive prices without a known system-history source are retained.
+    A newer exact retailer observation may refresh an earlier system-generated
+    starter estimate for that same barcode.
     """
     records = _load_records()
     if not records:
@@ -83,7 +96,7 @@ def recover_missing_prices() -> dict:
             return {"updated": 0, "preserved": 0, "unmatched": len(records),
                     "message": "No unique Denmart business was identified; no prices changed."}
 
-    summary = {"updated": 0, "preserved": 0, "unmatched": 0,
+    summary = {"updated": 0, "refreshed_estimates": 0, "preserved": 0, "unmatched": 0,
                "ambiguous": 0, "matched_products": 0, "branches": 0}
 
     try:
@@ -122,6 +135,19 @@ def recover_missing_prices() -> dict:
                 if identity:
                     by_identity.setdefault(identity, {})[product_id] = product
 
+            # Read the latest price history for the branch rows once. This is what
+            # lets a fresh observed quote replace an older *automatic* estimate
+            # while leaving manual/owner-entered prices alone.
+            row_ids = [row.id for _product, row in pairs]
+            latest_history_by_row: dict[str, PriceHistory] = {}
+            if row_ids:
+                history_rows = (PriceHistory.query
+                                .filter(PriceHistory.store_product_id.in_(row_ids))
+                                .order_by(PriceHistory.created_at.desc())
+                                .all())
+                for history in history_rows:
+                    latest_history_by_row.setdefault(str(history.store_product_id), history)
+
             matched_ids: set[str] = set()
             for record in records:
                 if not isinstance(record, dict):
@@ -149,32 +175,47 @@ def recover_missing_prices() -> dict:
                 if new_price <= 0 or new_price >= Decimal("50000"):
                     summary["unmatched"] += 1
                     continue
+                record_source = str(record.get("price_source") or PRICE_SOURCE).strip()[:64] or PRICE_SOURCE
+                basis = str(record.get("basis") or "Saved Denmart retail estimate")
 
                 for row in rows_by_product.get(product_id, []):
                     current = Decimal(str(row.selling_price or 0))
-                    if current > 0:
+                    latest_history = latest_history_by_row.get(str(row.id))
+                    refresh_estimate = (
+                        current > 0
+                        and record_source == OBSERVED_PRICE_SOURCE
+                        and latest_history is not None
+                        and str(latest_history.source or "") in AUTO_MANAGED_PRICE_SOURCES
+                    )
+                    if current > 0 and (not refresh_estimate or current == new_price):
                         summary["preserved"] += 1
                         continue
+
+                    price_guard = (StoreProduct.selling_price == current) if refresh_estimate else (StoreProduct.selling_price <= 0)
                     result = db.session.execute(
                         update(StoreProduct)
-                        .where(StoreProduct.id == row.id, StoreProduct.selling_price <= 0)
+                        .where(StoreProduct.id == row.id, price_guard)
                         .values(selling_price=new_price, updated_at=now())
                         .execution_options(synchronize_session=False)
                     )
                     if result.rowcount == 1:
-                        basis = str(record.get("basis") or "Saved Denmart retail estimate")
-                        reason = ("Restored missing price from the saved Denmart 12 Dec 2026 starter-price map. "
-                                  + basis)[:240]
+                        if refresh_estimate:
+                            reason = ("Refreshed an earlier system-generated starter estimate with a newer exact retailer observation. "
+                                      + basis)[:240]
+                            summary["refreshed_estimates"] += 1
+                        else:
+                            reason = ("Restored missing price from the Denmart barcode-matched market reference map. "
+                                      + basis)[:240]
                         db.session.add(PriceHistory(
                             store_product_id=row.id,
                             old_price=current,
                             new_price=new_price,
                             reason=reason,
-                            source=PRICE_SOURCE,
+                            source=record_source,
                         ))
                         summary["updated"] += 1
                     else:
-                        # Another worker may have filled it first; count it as retained.
+                        # Another worker may have filled or changed this price first.
                         summary["preserved"] += 1
             summary["matched_products"] += len(matched_ids)
 

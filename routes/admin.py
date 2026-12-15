@@ -503,6 +503,7 @@ def register_all_new_arrivals():
     """Create searchable, disabled Product + StoreProduct drafts for all bundled arrival photos."""
     from services.new_arrivals import (
         ARRIVAL_ALIAS_TYPE, ARRIVAL_STATIC_PREFIX, arrival_alias,
+        ARRIVAL_DEFAULT_BRANDS, ARRIVAL_MARKET_REFERENCES,
         default_arrival_name, list_arrival_photos,
     )
 
@@ -535,6 +536,7 @@ def register_all_new_arrivals():
 
             if not product:
                 name = default_arrival_name(filename, number)
+                brand = ARRIVAL_DEFAULT_BRANDS.get(filename) or None
                 base = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or f"new-arrival-{number}"
                 slug = f"{base}-arrival-{number}"
                 suffix = 2
@@ -542,9 +544,9 @@ def register_all_new_arrivals():
                     slug = f"{base}-arrival-{number}-{suffix}"
                     suffix += 1
                 product = Product(
-                    name=name, slug=slug, image_url=ARRIVAL_STATIC_PREFIX + filename,
+                    name=name, slug=slug, brand=brand, image_url=ARRIVAL_STATIC_PREFIX + filename,
                     unit="unit", pack_size="unit", status="ACTIVE",
-                    search_keywords=f"{name.casefold()} new product {number} new arrival",
+                    search_keywords=" ".join(x for x in [name.casefold(), (brand or "").casefold(), f"new product {number}", "new arrival"] if x),
                 )
                 db.session.add(product)
                 db.session.flush()
@@ -553,18 +555,65 @@ def register_all_new_arrivals():
                 linked += 1
                 if not product.image_url:
                     product.image_url = ARRIVAL_STATIC_PREFIX + filename
+                generic_name = bool(re.fullmatch(r"New (?:Product|Arrival) \d+", str(product.name or ""), flags=re.IGNORECASE))
+                if generic_name:
+                    product.name = default_arrival_name(filename, number)
+                if not product.brand and ARRIVAL_DEFAULT_BRANDS.get(filename):
+                    product.brand = ARRIVAL_DEFAULT_BRANDS[filename]
 
+            price_reference = ARRIVAL_MARKET_REFERENCES.get(filename) or {}
+            suggested_price = Decimal(str(price_reference.get("default_selling_price") or "0"))
             store_product = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
             if not store_product:
                 store_product = StoreProduct(
                     store_id=store.id, product_id=product.id,
-                    cost_price=Decimal("0"), selling_price=Decimal("0"),
-                    minimum_price=Decimal("0"), maximum_price=None,
-                    stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"),
-                    reorder_level=Decimal("0"), is_available=False,
-                    available_online=False, available_pos=False,
+                    cost_price=Decimal("0"), selling_price=suggested_price,
+                    minimum_price=suggested_price, maximum_price=(suggested_price * Decimal("1.30") if suggested_price > 0 else None),
+                    stock_quantity=Decimal("100"), reserved_quantity=Decimal("0"),
+                    reorder_level=Decimal("5"), is_available=suggested_price > 0,
+                    available_online=suggested_price > 0, available_pos=suggested_price > 0,
                 )
                 db.session.add(store_product)
+                db.session.flush()
+                db.session.add(InventoryTransaction(
+                    store_id=store.id, product_id=product.id, transaction_type="OPENING_STOCK",
+                    quantity=Decimal("100"), unit_cost=Decimal("0"), reference_type="NEW_ARRIVAL_LAUNCH_BASELINE",
+                    reference_id=store_product.id,
+                    notes="100-unit launch baseline entered at operator request; reconcile to physical count before accepting fulfilment.",
+                    created_by=current_user.id,
+                ))
+                if suggested_price > 0:
+                    db.session.add(PriceHistory(
+                        store_product_id=store_product.id, old_price=Decimal("0"), new_price=suggested_price,
+                        reason=(str(price_reference.get("kind") or "Market reference") + ": " + str(price_reference.get("text") or ""))[:240],
+                        source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261215", changed_by=current_user.id,
+                    ))
+            else:
+                # Respect the operator's minimum quantity request without replacing a higher stock balance.
+                current_stock = Decimal(str(store_product.stock_quantity or 0))
+                if current_stock < Decimal("100"):
+                    stock_delta = Decimal("100") - current_stock
+                    store_product.stock_quantity = Decimal("100")
+                    db.session.add(InventoryTransaction(
+                        store_id=store.id, product_id=product.id, transaction_type="ADJUSTMENT_IN",
+                        quantity=stock_delta, unit_cost=Decimal(str(store_product.cost_price or 0)),
+                        reference_type="NEW_ARRIVAL_LAUNCH_BASELINE", reference_id=store_product.id,
+                        notes="Raised to the 100-unit launch baseline at operator request; reconcile to physical count before accepting fulfilment.",
+                        created_by=current_user.id,
+                    ))
+                if (Decimal(str(store_product.selling_price or 0)) <= 0 and suggested_price > 0
+                        and suggested_price > Decimal(str(store_product.cost_price or 0))):
+                    store_product.selling_price = suggested_price
+                    store_product.minimum_price = suggested_price
+                    store_product.maximum_price = suggested_price * Decimal("1.30")
+                    store_product.is_available = True
+                    store_product.available_online = True
+                    store_product.available_pos = True
+                    db.session.add(PriceHistory(
+                        store_product_id=store_product.id, old_price=Decimal("0"), new_price=suggested_price,
+                        reason=(str(price_reference.get("kind") or "Market reference") + ": " + str(price_reference.get("text") or ""))[:240],
+                        source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261215", changed_by=current_user.id,
+                    ))
 
             # A permanent asset marker links this exact image to its DB product.
             if not ProductAlias.query.filter_by(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE).first():
@@ -587,7 +636,7 @@ def register_all_new_arrivals():
     audit("NEW_ARRIVALS_REGISTERED", "Store", store.id, new_values={
         "photos": len(photos), "created_products": created, "already_linked": linked,
     })
-    flash(f"Registered {len(photos)} arrival photos: {created} new product records created and {linked} already linked. All are drafts with no invented price or stock. Search by the product name or ‘New Product 1’ in Products.", "success")
+    flash(f"Registered {len(photos)} arrival photos: {created} new product records created and {linked} already linked. All photos are registered with the requested 100-unit launch baseline. Only the two evidenced arrivals receive suggested prices; the rest stay disabled until priced. Reconcile all quantities to physical stock before fulfilment.", "success")
     return redirect(url_for("admin.products", q="New arrival", store_id=store.id))
 
 
@@ -609,6 +658,8 @@ def new_arrivals():
     if q:
         cards = [card for card in all_cards if q in card["filename"].casefold()
                  or q in f"new product {card['number']}"
+                 or q in str(card.get("default_name") or "").casefold()
+                 or q in str(card.get("default_brand") or "").casefold()
                  or (card["product"] and any(q in str(value or "").casefold() for value in
                      (card["product"].name, card["product"].brand, card["product"].barcode, card["product"].sku)))]
     return render_template(

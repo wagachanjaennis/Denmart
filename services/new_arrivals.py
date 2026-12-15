@@ -15,7 +15,7 @@ ARRIVAL_DEFAULT_NAMES = {
     'IMG-20261107-WA0000.webp': 'Plastic Food Storage Container Set',
     'IMG-20261107-WA0001.webp': 'Clear Glass Serving Jugs',
     'IMG-20261107-WA0002.webp': 'Assorted Footballs',
-    'IMG-20261107-WA0003.webp': 'Jasiri Packaged Grocery Item',
+    'IMG-20261107-WA0003.webp': 'Jasiri Grade 1 Sifted Maize Meal 2kg',
     'IMG-20261107-WA0004.webp': 'Mini Doll Toys',
     'IMG-20261107-WA0005.webp': 'Woven Plastic Storage Baskets',
     'IMG-20261107-WA0006.webp': 'Reusable Water Bottles and Flasks',
@@ -53,17 +53,59 @@ ARRIVAL_DEFAULT_NAMES = {
     'IMG-20261107-WA0038.webp': 'Assorted Lollipops and Sweets',
     'IMG-20261107-WA0039.webp': 'Cadbury Dairy Milk Chocolate',
     'IMG-20261107-WA0040.webp': 'Packaged Hair Extensions',
-    'IMG-20261107-WA0041.webp': 'Cadbury Dairy Milk White Chocolate',
+    'IMG-20261107-WA0041.webp': 'Cadbury Dream Creamy White with Shortcake Biscuit 80g',
     'IMG-20261107-WA0042.webp': 'Assorted Chocolate Snack Bars',
-    'IMG-20261107-WA0043.webp': 'Star Brand Biryani Rice',
+    'IMG-20261107-WA0043.webp': 'Star Brand Biryani Rice 25kg',
     'IMG-20261107-WA0044.webp': 'Assorted Balloons',
     'IMG-20261107-WA0045.webp': 'Red Packaged Snack Bars',
     'IMG-20261107-WA0046.webp': 'Packaged Hair Extensions',
     'IMG-20261107-WA0047.webp': 'Household Cleaning Brushes',
-    'IMG-20261107-WA0048.webp': 'Always Sanitary Pads',
+    'IMG-20261107-WA0048.webp': 'Always Fine Long Sanitary Pads 8+1 Pack',
     'IMG-20261107-WA0049.webp': 'LED Light Bulbs',
     'IMG-20261107-WA0050.webp': 'Green Woven Plastic Laundry Basket',
     'IMG-20261107-WA0051.webp': 'Packaged Hair Extensions',
+}
+
+
+# Evidence attached to visually identifiable new-arrival photos. Only the Dream
+# 80g exact retailer match and Jasiri supplier-derived calculation prefill a
+# suggested selling price. Other close comparisons are shown as references only.
+ARRIVAL_MARKET_REFERENCES = {
+    'IMG-20261107-WA0003.webp': {
+        'default_selling_price': '150.00',
+        'kind': 'Supplier-derived suggestion',
+        'text': 'KES 1,459 per bale of 12 x 2kg (KES 121.58 per 2kg pack). Applying the existing 20% markup and rounding upward to KES 5 gives a suggested KES 150 retail price. Supplier listing showed out of stock; confirm your actual invoice before publishing.',
+        'source_label': 'Mahitaji / Afraha Flour Mills distributor listing',
+        'source_url': 'https://mahitaji.co.ke/product/11794/',
+    },
+    'IMG-20261107-WA0041.webp': {
+        'default_selling_price': '290.00',
+        'kind': 'Exact product-and-pack online reference',
+        'text': 'Naivas search listing shows Dream White Chocolate With Biscuit 80g at KES 290. Treat this as a competitor reference, not a Denmart supplier cost.',
+        'source_label': 'Naivas Kenya product search',
+        'source_url': 'https://uat.naivas.online/search?term=cadbury',
+    },
+    'IMG-20261107-WA0043.webp': {
+        'default_selling_price': '',
+        'kind': 'Comparable product only',
+        'text': 'A Kenyan distributor lists generic Biryani Rice 25kg at KES 2,400 per bag. This is not verified as the same Star Brand SKU, so no selling price is prefilled.',
+        'source_label': 'Sam West Distributors bulk-rice catalogue',
+        'source_url': 'https://samwest.co.ke/catalogue/group/rice-bulk',
+    },
+    'IMG-20261107-WA0048.webp': {
+        'default_selling_price': '',
+        'kind': 'Similar variant only',
+        'text': 'Naivas lists Always Soft Ultra Thin Long 8 pieces at KES 130. The photo shows an 8+1 Fine Long pack, so confirm the exact variant before using this comparison.',
+        'source_label': 'Naivas Kenya sanitary-towels listing',
+        'source_url': 'https://www.naivas.online/health-beauty/personal-care/feminine-sanitary-supplies/sanitary-towels',
+    },
+}
+
+ARRIVAL_DEFAULT_BRANDS = {
+    'IMG-20261107-WA0003.webp': 'Jasiri',
+    'IMG-20261107-WA0041.webp': 'Cadbury',
+    'IMG-20261107-WA0043.webp': 'Star Brand',
+    'IMG-20261107-WA0048.webp': 'Always',
 }
 
 def default_arrival_name(filename: str, number: int | None = None) -> str:
@@ -155,8 +197,10 @@ def build_arrival_cards(root_path, business_id: str | None, store_id: str | None
             "filename": filename,
             "number": index,
             "default_name": default_arrival_name(filename, index),
+            "default_brand": ARRIVAL_DEFAULT_BRANDS.get(filename, ""),
             "image_url": ARRIVAL_STATIC_PREFIX + filename,
             "product": product,
             "store_product": store_products.get(product.id) if product else None,
+            "price_reference": ARRIVAL_MARKET_REFERENCES.get(filename),
         })
     return cards
