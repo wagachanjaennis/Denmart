@@ -9,6 +9,79 @@ from models import (Business, Store, SystemSetting, StoreProduct, InventoryTrans
 import secrets
 
 
+def _ensure_denmart_yellow_orange_ad_branding():
+    """Apply Denmart's requested warm ad-screen backgrounds once, preserving campaign media and effects."""
+    import json
+    marker = "denmart_yellow_orange_ad_branding_20261216_v1"
+    campaign_keys = (
+        "advert_campaigns", "advert_published_campaign", "advert_scheduled_campaigns",
+        "advert_zone_left_campaigns", "advert_zone_left_published_campaign",
+        "advert_zone_left_scheduled_campaigns", "advert_zone_right_campaigns",
+        "advert_zone_right_published_campaign", "advert_zone_right_scheduled_campaigns",
+    )
+    for business in Business.query.order_by(Business.created_at).all():
+        if SystemSetting.query.filter_by(business_id=business.id, key=marker).first():
+            continue
+        touched = False
+
+        def warm(campaign):
+            nonlocal touched
+            if not isinstance(campaign, dict):
+                return campaign
+            campaign["theme"] = "sunrise"
+            for slide in campaign.get("slides", []) or []:
+                if not isinstance(slide, dict):
+                    continue
+                design = slide.get("design")
+                if isinstance(design, dict):
+                    design["background"] = "#FFD34E"
+                    design["background2"] = "#F47B20"
+                    design["gradient"] = True
+                    design["video_tint"] = "#F47B20"
+                    design.setdefault("video_tint_opacity", 0)
+            touched = True
+            return campaign
+
+        for key in campaign_keys:
+            row = SystemSetting.query.filter_by(business_id=business.id, key=key).first()
+            if not row or not row.value:
+                continue
+            try:
+                payload = json.loads(row.value)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(payload, list):
+                payload = [warm(item) for item in payload]
+            elif isinstance(payload, dict):
+                payload = warm(payload)
+            else:
+                continue
+            row.value = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+        cache_values = {
+            "advert_cache_enabled": "true",
+            "advert_cache_policy": "network-first; retain-last-successful-for-offline",
+            "advert_storage_mode": "database-system-settings",
+            "advert_cache_version": "2026-12-16-yellow-orange-ads-v4",
+            "advert_offline_cache_enabled": "true",
+        }
+        for key, value in cache_values.items():
+            row = SystemSetting.query.filter_by(business_id=business.id, key=key).first()
+            if row:
+                row.value = value
+            else:
+                db.session.add(SystemSetting(business_id=business.id, key=key, value=value))
+        db.session.add(SystemSetting(
+            business_id=business.id, key=marker,
+            value="Campaigns warmed to Denmart yellow/orange once; existing slide media, text, timing and effects retained.",
+        ))
+        if touched or cache_values:
+            db.session.commit()
+        else:
+            db.session.rollback()
+
+
+
 def _ensure_gateway_secret():
     """Ensure the existing Android app can keep using its server secret."""
     configured = str(__import__("os").getenv("ANDROID_GATEWAY_SHARED_SECRET") or __import__("os").getenv("PAYMENT_GATEWAY_SHARED_SECRET") or "").strip()
@@ -955,9 +1028,9 @@ def bootstrap_database():
     _ensure_public_catalogue_indexes()
     _ensure_denmart_storefront_upgrade()
     _ensure_denmart_two_branch_setup()
-    # Restore known Denmart catalogue prices before the existing sellable-catalogue
-    # migrations run. This only fills zero/missing StoreProduct.selling_price values;
-    # existing positive prices and all other inventory fields remain untouched.
+    # Refresh Denmart system-generated starter prices from the dated, barcode-matched
+    # Kenyan retail reference map. Price-history sources marked as automatic may be
+    # refreshed; owner/manual price-history entries are intentionally preserved.
     try:
         from services.recovered_price_merge import recover_missing_prices
         recover_missing_prices()
@@ -965,6 +1038,14 @@ def bootstrap_database():
         import logging
         logging.getLogger(__name__).exception(
             "Denmart saved-price recovery could not run during bootstrap"
+        )
+    try:
+        _ensure_denmart_yellow_orange_ad_branding()
+    except Exception:
+        import logging
+        db.session.rollback()
+        logging.getLogger(__name__).exception(
+            "Denmart yellow/orange advert branding migration could not run during bootstrap"
         )
     _ensure_denmart_active_catalogue_sellable()
     _ensure_denmart_catalogue_sellable_v3()

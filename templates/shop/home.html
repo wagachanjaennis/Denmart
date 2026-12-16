@@ -20,35 +20,7 @@
     </article>
   </section>
 
-  <section class="denmart-hero-retail" aria-label="Denmart Supermarket online supermarket">
-    <div class="hero-retail-copy">
-      <div class="hero-retail-kicker">DENMART SUPERMARKET <span aria-hidden="true">·</span> ONLINE SUPERMARKET</div>
-      <h1>Everyday essentials, all in one basket.</h1>
-      <p>Shop groceries, drinks, fresh staples, personal care and home essentials with clear KES prices.</p>
-      <div class="hero-retail-highlights" aria-label="Shopping benefits">
-        <span>Everyday essentials</span><span>Clear KES prices</span><span>Simple ordering</span>
-      </div>
-      <a class="home-shop-now" href="/#homeProductGrid">Shop the catalogue <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="hero-retail-side">
-      <div class="hero-retail-count"><strong>{{ '{:,}'.format(total_products|int) }}</strong><span>products in our catalogue</span></div>
-      <a class="shop-qr-feature" href="/app-qr.png" target="_blank" rel="noopener" aria-label="Open Denmart shop QR code">
-        <img src="/app-qr.png" alt="Denmart Supermarket shop QR code" loading="eager" width="120" height="120">
-        <span class="hero-qr-caption">Scan to open the shop</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="denmart-arrivals-promo" aria-label="Fresh arrivals at Denmart">
-    <div class="arrivals-promo-copy">
-      <span class="arrivals-promo-kicker">JUST ARRIVED</span>
-      <h2>Fresh arrivals at Denmart</h2>
-      <p>Take a look at some of the latest items available in store.</p>
-    </div>
-    <a href="/shop" class="arrivals-promo-link">Explore the shop <span aria-hidden="true">→</span></a>
-  </section>
-
-  <div class="shop-home-main">
+<div class="shop-home-main">
     <section class="home-search-panel denmart-search-horizon" aria-label="Search Denmart Supermarket">
       <form id="homeLiveSearch" class="home-main-search live-search-form" action="/shop" method="get" data-store-id="{{store.id if store else ''}}" data-store-code="{{store.code if store else ''}}">
         <span class="denmart-search-mark" aria-hidden="true">⌕</span>
@@ -60,33 +32,18 @@
       <a class="home-advertise-link" href="/advertisement?view=advertise">Advertise with Denmart</a>
     </section>
 
-    <section class="denmart-explore-hub" aria-label="Denmart services and branch information">
-      {% if gateway_links %}
-      <div class="denmart-gateway-section">
-        <div class="gateway-heading"><span class="hub-kicker">MORE FROM DENMART</span><span>Explore our other services</span></div>
-        <div class="denmart-gateway-grid">
-          {% for gate in gateway_links %}
-          <a class="denmart-gateway-card" href="{{gate.url}}" {% if gate.url.startswith('http') %}target="_blank" rel="noopener"{% endif %}>
-            <span class="gateway-monogram" aria-hidden="true">{{gate.symbol}}</span>
-            <span class="gateway-card-copy"><strong>{{gate.name}}</strong><small>{{gate.description}}</small></span>
-            <span class="gateway-open" aria-hidden="true">↗</span>
-          </a>
-          {% endfor %}
-        </div>
-      </div>
-      {% endif %}
-      <div class="denmart-hours-strip" aria-label="Branch opening status">
-        {% for branch in stores %}<div><span class="hours-branch-name">{{'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre' if branch.code == 'KIMBO' else branch.name)}}</span><span class="branch-open-status" data-branch-open-status>Checking hours…</span></div>{% endfor %}
-        <small>Daily trading hours · 6:00 a.m. – 1:00 a.m.</small>
-      </div>
-    </section>
-
-    <section class="catalogue-section home-all-products" aria-label="Denmart Supermarket products">
-      <div class="denmart-product-heading"><h2>Shop products</h2><span class="home-product-count" id="homeProductCount">{{'{:,}'.format(total_products|int)}} products</span></div>
+<section class="catalogue-section home-all-products" aria-label="Denmart Supermarket products">
+      <div class="denmart-product-heading"><h2>Browse the shelves</h2></div>
       <div class="product-grid home-grid" id="homeProductGrid" data-store-code="{{store.code if store else ''}}">
         {% for item in products %}{% set storefront_card_index = loop.index %}{% include 'shop/_card.html' %}{% else %}<div class="empty-shop">Products will appear here when available for online ordering.</div>{% endfor %}
       </div>
       <button class="shop-load-more" id="homeShopLoadMore" type="button" aria-live="polite" aria-controls="homeProductGrid">Load more products</button>
+    </section>
+    <section class="denmart-hours-strip-wrap" aria-label="Branch opening hours">
+      <div class="denmart-hours-strip" aria-label="Branch opening status">
+        {% for branch in stores %}<div><span class="hours-branch-name">{{'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre' if branch.code == 'KIMBO' else branch.name)}}</span><span class="branch-open-status" data-branch-open-status>Checking hours…</span></div>{% endfor %}
+        <small>Daily trading hours · 6:00 a.m. – 1:00 a.m.</small>
+      </div>
     </section>
   </div>
 

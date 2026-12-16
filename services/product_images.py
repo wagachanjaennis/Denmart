@@ -237,46 +237,6 @@ def _static_manifest_photo_url(product) -> str:
 
 
 @lru_cache(maxsize=1)
-def _admin_uploaded_vault_photos_by_slug() -> dict[str, str]:
-    """Find older administrator-uploaded photos retained in the GitHub vault.
-
-    The original product IDs can change during a restore, so these fallback photos
-    are matched by the stable product slug. Only explicitly tagged ADMIN_UPLOAD
-    entries with a real, bundled file are eligible.
-    """
-    import json
-    from pathlib import Path
-
-    manifest = Path(__file__).resolve().parents[1] / "seed" / "catalogue_image_manifest.json"
-    try:
-        payload = json.loads(manifest.read_text(encoding="utf-8"))
-        entries = payload.get("images", {}) if isinstance(payload, dict) else {}
-    except Exception:
-        return {}
-
-    photos: dict[str, str] = {}
-    if not isinstance(entries, dict):
-        return photos
-    for item in entries.values():
-        if not isinstance(item, dict) or str(item.get("source_type") or "").upper() != "ADMIN_UPLOAD":
-            continue
-        slug = str(item.get("product_slug") or "").strip().casefold()
-        candidate = str(item.get("image_url") or "").strip()
-        if (not slug or not candidate.startswith("/static/catalogue/github-vault/")
-                or not _local_static_image(candidate)):
-            continue
-        photos.setdefault(slug, candidate)
-    return photos
-
-
-def _admin_uploaded_vault_photo_url(product) -> str:
-    slug = str(getattr(product, "slug", "") or "").strip().casefold()
-    if not slug:
-        return ""
-    return _admin_uploaded_vault_photos_by_slug().get(slug, "")
-
-
-@lru_cache(maxsize=1)
 def _explicit_real_photo_ids() -> set[str]:
     """IDs of real bundled photos shipped with this patch, independent of old manifests."""
     from pathlib import Path
@@ -329,6 +289,34 @@ def _manifest_source_url(product) -> str:
     return source if owners.get(source) == product_id else ""
 
 
+def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
+    """Allow a local catalogue-folder image only when this SKU marks that exact file as a photo.
+
+    This protects both flat UUID assets and nested barcode-cache paths from being
+    surfaced just because a file happens to exist. Owner uploads stored as data URLs
+    or outside the curated catalogue folder are handled separately and remain valid.
+    """
+    from urllib.parse import urlsplit
+
+    value = str(raw_url or "").strip()
+    if not value.startswith("/static/catalogue/products/"):
+        return True
+    product_id = str(getattr(product, "id", "") or "").strip()
+    if not product_id:
+        return False
+    candidates = []
+    for manifest in (_read_static_photo_manifest(), _read_photo_manifest()):
+        item = manifest.get(product_id, {})
+        if not isinstance(item, dict) or item.get("type") != "photo":
+            continue
+        candidate = str(item.get("url") or "").strip()
+        if not candidate.startswith("/static/") and item.get("file"):
+            candidate = "/static/catalogue/products/" + str(item.get("file") or "").lstrip("/")
+        if candidate.startswith("/static/catalogue/products/"):
+            candidates.append(urlsplit(candidate).path)
+    return urlsplit(value).path in set(candidates)
+
+
 def _manifest_photo_url(product) -> str:
     """Use a bundled product image only when the source manifest marks it as a photo.
 
@@ -354,22 +342,13 @@ def _manifest_photo_url(product) -> str:
     return candidate if _is_verified_bundled_photo_id(product_id) and _local_static_image(candidate) else ""
 
 
-IMAGE_REMOVED_SENTINEL = "__DENMART_IMAGE_REMOVED__"
-
-
 def product_image_sources(product) -> list[str]:
-    """Return trustworthy image candidates, with administrator overrides first.
+    """Return trustworthy image candidates with durable/local photos first.
 
     A photo already cached in PostgreSQL must beat its original external URL. This
     prevents every visit from waiting on a supplier CDN and makes images survive
     Render redeploys. Generated silhouette art is never accepted as a real photo.
     """
-    # An explicit admin removal is authoritative: never resurrect an older
-    # bundled, barcode, supplier, or cache image for this product.
-    current_image = str(getattr(product, "image_url", "") or "").strip()
-    if current_image == IMAGE_REMOVED_SENTINEL:
-        return []
-
     values: list[str] = []
 
     def add(raw):
@@ -381,14 +360,11 @@ def product_image_sources(product) -> list[str]:
                 values.append(value)
             return
         if value.startswith("/static/"):
-            product_prefix = "/static/catalogue/products/"
-            if value.startswith(product_prefix) and value.lower().endswith(".webp"):
-                leaf = value[len(product_prefix):].split("?", 1)[0]
-                # Old flat UUID images are accepted only when the real-photo manifest
-                # explicitly verifies them. Barcode and numbered batch paths are allowed
-                # only if the file actually exists in this deployment.
-                if "/" not in leaf and not _is_verified_bundled_photo_id(leaf[:-5]):
-                    return
+            # Do not treat an image file's existence as proof that it is a real product
+            # photograph. Every path inside the catalogue photo directory must match
+            # this exact SKU's explicit `type=photo` manifest entry.
+            if value.startswith("/static/catalogue/products/") and not _verified_local_catalogue_photo(product, value):
+                return
             if _local_static_image(value) and value not in values:
                 values.append(value)
             return
@@ -404,33 +380,35 @@ def product_image_sources(product) -> list[str]:
         if value.startswith("/static/") or is_data_image_url(value):
             add(value)
 
-    # 1) Administrator-selected primary image. ProductImage rows and the master
-    # image_url are the source of truth and must beat every bundled fallback.
-    add(getattr(product, "_denmart_saved_image_url", ""))
-    add_if_local_or_data(current_image)
+    # 1) Persistent database cache: it survives a new deployment and avoids hotlinks.
+    for saved in (getattr(product, "_denmart_durable_image_urls", None) or []):
+        add(saved)
+
+    # 2) Same-origin files bundled by the latest build. Prefer their versioned
+    # manifest URL so a corrected photo can replace an old immutable browser cache.
+    barcode = str(getattr(product, "barcode", "") or "").strip()
+    versioned_static = _static_manifest_photo_url(product)
+    add(versioned_static)
+    if barcode and barcode.isdigit():
+        fallback_barcode_url = f"/static/catalogue/products/by-barcode/{barcode}.webp"
+        if not any(value.split("?", 1)[0] == fallback_barcode_url for value in values):
+            add(fallback_barcode_url)
+    add(_manifest_photo_url(product))
+
+    # 3) Existing product/gallery uploads and local product.image_url mappings.
+    add_if_local_or_data(getattr(product, "image_url", ""))
+    add_if_local_or_data(getattr(product, "_denmart_saved_image_url", ""))
     for saved in (getattr(product, "_denmart_gallery_image_urls", None) or []):
         add_if_local_or_data(saved)
 
-    # Retain administrator-uploaded photos that were exported to the GitHub media
-    # vault before a database restore replaced their ProductImage rows with automatic
-    # offline-cache copies. Current database admin overrides above always win.
-    add(_admin_uploaded_vault_photo_url(product))
-
-    # 2) Persistent cache and bundled assets are fallbacks only when no admin
-    # override exists.
-    for saved in (getattr(product, "_denmart_durable_image_urls", None) or []):
-        add(saved)
-    barcode = str(getattr(product, "barcode", "") or "").strip()
-    add(_static_manifest_photo_url(product))
-    if barcode and barcode.isdigit():
-        fallback_barcode_url = f"/static/catalogue/products/by-barcode/{barcode}.webp"
-        add(fallback_barcode_url)
-    add(_manifest_photo_url(product))
-
-    # 3) Live feeder/supplier sources are last-resort candidates.
+    # 4) Only after durable assets, try live sources. If they succeed, the image route
+    # saves a compressed copy in ProductImage so future visits no longer need the CDN.
     if bool(getattr(product, "_denmart_online_feeder_active", False)):
         add(getattr(product, "_denmart_online_image_url", ""))
-    add(current_image)
+    add(getattr(product, "_denmart_saved_image_url", ""))
+    for saved in (getattr(product, "_denmart_gallery_image_urls", None) or []):
+        add(saved)
+    add(getattr(product, "image_url", ""))
     add(_manifest_source_url(product))
 
     # Exact-name mappings are last-resort candidates. Ambiguous URLs shared by many
@@ -462,12 +440,7 @@ def public_product_image(product) -> str:
         return source
     product_id = str(getattr(product, "id", "") or "").strip()
     if product_id:
-        updated = getattr(product, "updated_at", None)
-        try:
-            version = int(updated.timestamp()) if updated else 0
-        except Exception:
-            version = 0
-        return f"/product-photo/{product_id}.jpg?v={version}"
+        return f"/product-photo/{product_id}.jpg"
     return source
 
 

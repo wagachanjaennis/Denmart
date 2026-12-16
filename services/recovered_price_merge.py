@@ -17,14 +17,17 @@ from extensions import db
 from models import Business, Store, Product, StoreProduct, PriceHistory, now
 
 logger = logging.getLogger(__name__)
-PRICE_MAP_PATH = Path(__file__).resolve().parents[1] / "data" / "denmart_recovered_prices_20261212.json"
-PRICE_SOURCE = "DENMART_SAVED_ESTIMATE_20261212"
-OBSERVED_PRICE_SOURCE = "DENMART_RETAIL_OBSERVED_20261215"
+PRICE_MAP_PATH = Path(__file__).resolve().parents[1] / "data" / "denmart_recovered_prices_20261216.json"
+PRICE_SOURCE = "DENMART_MARKET_ALIGNED_20261216"
+OBSERVED_PRICE_SOURCE = "DENMART_RETAIL_OBSERVED_20261216"
 # Only these known system-created price-history sources may be refreshed by a
 # newer exact retailer observation. Manual/owner history is intentionally excluded.
 AUTO_MANAGED_PRICE_SOURCES = {
     PRICE_SOURCE,
     OBSERVED_PRICE_SOURCE,
+    "DENMART_MARKET_ESTIMATE",
+    "DENMART_RETAIL_OBSERVED_20261215",
+    "DENMART_MARKET_ALIGNED_20261216",
     "DENMART_MARKET_ESTIMATE",
     "MARKET_STARTER_ESTIMATE_2026-12-01",
     "MARKET_STARTER_ESTIMATE_2026-12-02_V3",
@@ -182,9 +185,10 @@ def recover_missing_prices() -> dict:
                 for row in rows_by_product.get(product_id, []):
                     current = Decimal(str(row.selling_price or 0))
                     latest_history = latest_history_by_row.get(str(row.id))
+                    # Refresh only values that carry a system-generated price-history
+                    # source. Any manually-entered/owner price history is preserved.
                     refresh_estimate = (
                         current > 0
-                        and record_source == OBSERVED_PRICE_SOURCE
                         and latest_history is not None
                         and str(latest_history.source or "") in AUTO_MANAGED_PRICE_SOURCES
                     )
@@ -201,7 +205,7 @@ def recover_missing_prices() -> dict:
                     )
                     if result.rowcount == 1:
                         if refresh_estimate:
-                            reason = ("Refreshed an earlier system-generated starter estimate with a newer exact retailer observation. "
+                            reason = ("Refreshed an earlier system-generated estimate with the 16 December 2026 barcode-matched Kenyan market reference. "
                                       + basis)[:240]
                             summary["refreshed_estimates"] += 1
                         else:

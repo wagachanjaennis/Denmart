@@ -416,6 +416,13 @@ def storefront_order():
                     new_max, max_field = read_decimal(f"maximum_price__{suffix}", old_max)
                     new_stock, stock_field = read_decimal(f"stock_quantity__{suffix}", old_stock)
                     if new_price > 0:
+                        # In Universal edit, a changed selling price is a complete
+                        # price update unless the form explicitly supplies bounds.
+                        # No min/max controls are shown there, so keep the invariant
+                        # by aligning both bounds to the new selling price.
+                        if price_changed_field and new_price != old_price:
+                            if not min_field: new_min = new_price
+                            if not max_field: new_max = new_price
                         if new_min <= 0: new_min = new_price
                         if new_max is None or new_max <= 0: new_max = new_price
                         if not (new_min <= new_price <= new_max):

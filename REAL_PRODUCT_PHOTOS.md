@@ -1,11 +1,13 @@
-# Denmart real product photos
+# Denmart authentic product photography
 
-The photo pipeline only accepts image files downloaded from a curated product source, a product-data provider, or a retailer page after identity checks. It does not generate pretend product packaging. An unverified photo remains pending and the storefront shows an honest neutral placeholder.
+The storefront must show a product photograph only when it is a real, product-matched photo from a retailer/product source, a barcode-matched saved image, or a direct owner upload. It must never show AI-generated product imagery, bottle/cylinder silhouettes, generic SVG pack art, or an unrelated product pack as a substitute.
 
-## Priority and build
+When no verified photo exists, the card uses the restrained “Photo being added” state. This is preferable to showing a fabricated product picture. The old generic illustrated pack-shot files and their unused SVG generator have been removed from the source build. The image resolver accepts catalogue-folder assets only when the product's manifest entry explicitly marks that exact asset as a verified photo. Owner-uploaded image data and saved barcode-matched photos remain supported.
 
-`data/catalogue_image_priority.json` lists 500 priority SKUs. Render attempts real-photo discovery for the first 350 during deployment, then reuses database/local photos and may make up to 250 additional source downloads for other catalogue items. These are targets, not guaranteed results; actual coverage depends on verifiable reachable sources. The site itself is kept responsive because the search/download work runs in the build rather than while customers browse.
+## Photo coverage and queue
 
-The optional GitHub workflow can be run from **Actions → Cache real Denmart product photos → Run workflow** to generate and commit available images. Files are normalized to WebP and referenced from the image manifest. The database keeps compact image bytes where practical, so they can be regenerated in a later Render deployment even if a generated static folder is not in the repository.
+All **1,298** active catalogue products are present in the photo-priority manifest. The build-time photo cache checks product-specific local/database images first, then unique curated source URLs and eligible barcode/product lookups. It rejects shared source URLs when they could return the wrong pack size or flavour. A queued product is not counted as photographed until an actual image has downloaded, passed image validation, and been stored against that product.
 
-Source URL, match score and provider are recorded where available. Reused source URLs are not assigned across different SKUs, preventing wrong pack sizes/flavours from borrowing one product's photograph. Check source-site licensing and attribution requirements before commercial use.
+A full 1,298-item queue is not the same as 1,298 completed photos. The supplied catalogue currently has a small saved-photo subset; the rest remain honestly pending until a real image can be verified. The deployment build performs discovery outside customer page requests so it does not slow down the storefront.
+
+Before commercial use, confirm the retailer/source license and attribution requirements. Preserve owner-uploaded images and their product mappings when rebuilding the cache.

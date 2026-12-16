@@ -3,11 +3,9 @@ import base64
 import mimetypes
 import re
 from functools import lru_cache
-from datetime import date
-import random
 import json
 from pathlib import Path
-from urllib.parse import urlparse, quote_plus
+from urllib.parse import urlparse
 import ipaddress
 import socket
 import requests
@@ -15,23 +13,17 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 from flask import Blueprint, render_template, request, session, send_file, Response, redirect, current_app, jsonify, url_for
 from sqlalchemy import or_, case
-from sqlalchemy.orm import contains_eager
 from extensions import db
 from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting
 from services.search import forgiving_rank
 from services.branding import brand_display_name
-from services.product_images import (public_product_image, has_public_product_image, data_url_to_bytes,
-                                      is_data_image_url, product_image_source, product_image_sources,
-                                      REAL_PRODUCT_IMAGES, real_product_image_url)
+from services.product_images import public_product_image, has_public_product_image, data_url_to_bytes, is_data_image_url, product_image_source, product_image_sources
 
 bp = Blueprint("shop", __name__)
 
 
 def active_stores():
-    return Store.query.filter_by(is_active=True).order_by(
-        case((Store.code == "MAIN", 0), (Store.code == "TOLL", 0), (Store.code == "KIMBO", 1), else_=2),
-        Store.name,
-    ).all()
+    return Store.query.filter_by(is_active=True).order_by(Store.name).all()
 
 
 def selected_store():
@@ -115,7 +107,6 @@ def _attach_saved_product_images(rows):
 
 def catalogue_query(store=None, q="", category="", max_rows=2000):
     query = (StoreProduct.query.join(Product)
-             .options(contains_eager(StoreProduct.product))
              .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
                      Product.status == "ACTIVE"))
     if store:
@@ -220,75 +211,33 @@ def _has_custom_storefront_order(store):
             .filter(StoreProduct.storefront_sort_order.isnot(None)).limit(1).first() is not None)
 
 
-@lru_cache(maxsize=1)
-def _manifest_real_photo_product_ids():
-    """Return catalogue IDs with a unique genuine photo source in the curated manifest."""
-    path = Path(current_app.root_path) / "catalogue" / "catalogue-image-manifest.json"
-    try:
-        products = json.loads(path.read_text(encoding="utf-8")).get("products", {})
-    except Exception:
-        return ()
-    owners = {}
-    for product_id, item in products.items():
-        source = str(item.get("source_url") or "").strip() if isinstance(item, dict) else ""
-        if source.startswith(("https://", "http://")):
-            owners.setdefault(source, set()).add(str(product_id))
-    return tuple(
-        str(product_id) for product_id, item in products.items()
-        if isinstance(item, dict)
-        and item.get("type") in {"photo", "pending_real_photo"}
-        and str(item.get("source_url") or "").strip().startswith(("https://", "http://"))
-        and owners.get(str(item.get("source_url")).strip()) == {str(product_id)}
-    )
-
-
 def _storefront_catalogue_order(query, store=None, q="", category=""):
-    """Put image-bearing products first while retaining owner order inside each group."""
+    """Use owner-arranged order when saved; otherwise preserve curated first-load order."""
     if q:
         return query.order_by(Product.name, Product.id)
-    gallery_image_exists = db.session.query(ProductImage.id).filter(
-        ProductImage.product_id == Product.id
-    ).exists()
-    # Include products whose images come from exact-name real-photo mappings as well
-    # as direct Product.image_url and saved ProductImage gallery records. Without this,
-    # curated products could be paged behind thousands of imageless SKUs before the
-    # Python photo-first rotation gets a chance to see them.
-    curated_photo_names = tuple(name for name in REAL_PRODUCT_IMAGES if real_product_image_url(name))
-    manifest_photo_ids = _manifest_real_photo_product_ids()
-    photo_sources_exist = or_(
-        Product.image_url.like("/static/%"), Product.image_url.like("data:image/%"),
-        Product.image_url.like("http://%"), Product.image_url.like("https://%"),
-        gallery_image_exists,
-        Product.name.in_(curated_photo_names) if curated_photo_names else False,
-        Product.id.in_(manifest_photo_ids) if manifest_photo_ids else False,
-    )
-    image_rank = case((photo_sources_exist, 0), else_=1)
     if _has_custom_storefront_order(store):
-        return query.order_by(image_rank, StoreProduct.storefront_sort_order.is_(None),
+        return query.order_by(StoreProduct.storefront_sort_order.is_(None),
                               StoreProduct.storefront_sort_order.asc(), Product.name, Product.id)
     if category:
-        return query.order_by(image_rank, Product.name, Product.id)
+        return query.order_by(Product.name, Product.id)
     ranks = _catalogue_priority_ranks()
+    # Prefer already-saved photos. If a database row is missing a direct image URL,
+    # use the rank list so build-cached bread, milk, flour, oil and household staples
+    # still lead the catalogue rather than arbitrary UUID ordering.
+    image_rank = case(
+        (Product.image_url.like("/static/%"), 0),
+        (Product.image_url.like("data:image/%"), 0),
+        (Product.image_url.like("http://%"), 1),
+        (Product.image_url.like("https://%"), 1),
+        else_=2,
+    )
     priority_rank = case(ranks, value=Product.id, else_=100000) if ranks else Product.name
     return query.order_by(image_rank, priority_rank, Product.name, Product.id)
-
-
-def _rotate_storefront_products(rows, store, page=1, category=""):
-    """Rotate photo-bearing products and no-photo products daily, without mixing the groups."""
-    if not rows:
-        return rows
-    with_photo = [row for row in rows if has_public_product_image(row.product)]
-    without_photo = [row for row in rows if not has_public_product_image(row.product)]
-    seed = f"{date.today().isoformat()}:{getattr(store, 'id', 'all')}:{page}:{category or 'all'}"
-    random.Random(seed + ":photos").shuffle(with_photo)
-    random.Random(seed + ":no-photos").shuffle(without_photo)
-    return _interleave_catalogue(with_photo) + _interleave_catalogue(without_photo)
 
 
 def catalogue_page(store=None, q="", category="", page=1, page_size=60):
     """Fetch one bounded storefront batch instead of loading the full catalogue."""
     query = (StoreProduct.query.join(Product)
-             .options(contains_eager(StoreProduct.product))
              .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
                      Product.status == "ACTIVE"))
     if store:
@@ -299,8 +248,7 @@ def catalogue_page(store=None, q="", category="", page=1, page_size=60):
         needle = f"%{q[:100]}%"
         alias_ids = db.session.query(ProductAlias.product_id).filter(ProductAlias.alias.ilike(needle))
         query = query.filter(or_(Product.name.ilike(needle), Product.brand.ilike(needle),
-                                 Product.barcode.ilike(needle), Product.sku.ilike(needle),
-                                 Product.search_keywords.ilike(needle), Product.id.in_(alias_ids)))
+                                 Product.barcode.ilike(needle), Product.sku.ilike(needle), Product.id.in_(alias_ids)))
     page = max(1, min(int(page or 1), 10000))
     page_size = max(12, min(int(page_size or 60), 72))
     total = query.count()
@@ -309,9 +257,7 @@ def catalogue_page(store=None, q="", category="", page=1, page_size=60):
     rows = _attach_saved_product_images(rows)
     from services.catalogue_feeder import apply_online_feeder_overlay
     rows = apply_online_feeder_overlay(rows, store.business_id if store else None)
-    if not q:
-        return _rotate_storefront_products(rows, store, page=page, category=category), total
-    return _interleave_catalogue(rows), total
+    return (rows if (not q and _has_custom_storefront_order(store)) else _interleave_catalogue(rows)), total
 
 
 @bp.get("/shop/api/products")
@@ -322,9 +268,8 @@ def shop_products_api():
         return jsonify(ok=True, items=[], page=1, has_more=False, total=0)
     q = request.args.get("q", "").strip()[:100]
     category = request.args.get("category", "").strip()
-    page = max(1, request.args.get("page", default=1, type=int) or 1)
-    page_size = max(24, min(request.args.get("page_size", default=60, type=int) or 60, 72))
-    items, total = catalogue_page(store, q=q, category=category, page=page, page_size=page_size)
+    page = request.args.get("page", default=1, type=int) or 1
+    items, total = catalogue_page(store, q=q, category=category, page=page, page_size=50)
     results = []
     # Resolve category names in one query; never trigger one lazy SQL query per card.
     category_ids = {str(value) for row in items for value in
@@ -344,23 +289,18 @@ def shop_products_api():
         image = public_product_image(product)
         category_name = category_names.get(str(product.subcategory_id or product.category_id or ""), "")
         price = float(row.selling_price or 0)
-        available = price > 0 and float(row.stock_quantity or 0) > float(row.reserved_quantity or 0)
-        product_url = url_for("shop.product", slug=product.slug) + "?store=" + store.code
+        available = float(row.stock_quantity or 0) > float(row.reserved_quantity or 0)
         results.append({
             "id": str(row.id), "product_id": str(product.id), "name": product.name or "Product",
             "brand": product.brand or "Everyday essentials", "barcode": str(product.barcode or ""),
             "sku": str(product.sku or ""), "unit": str(product.unit or ""),
             "pack_size": str(product.pack_size or ""), "category_id": str(product.subcategory_id or product.category_id or ""),
             "category": category_name, "slug": str(product.slug or ""),
-            "url": product_url, "product_url": product_url,
-            # Keep both image field names: the home pager and live-search renderer
-            # historically consumed different aliases.
-            "image": image, "image_url": image,
-            "price": price, "in_stock": bool(available), "can_purchase": bool(available),
+            "url": url_for("shop.product", slug=product.slug) + "?store=" + store.code,
+            "image": image, "price": price, "in_stock": available,
         })
-    return jsonify(ok=True, items=results, page=page, page_size=page_size,
-                   total=total, has_more=page * page_size < total,
-                   loaded=len(results))
+    return jsonify(ok=True, items=results, page=max(1, page), page_size=50,
+                   total=total, has_more=max(1, page) * 50 < total)
 
 
 @bp.get("/")
@@ -370,34 +310,14 @@ def home():
                   .order_by(Category.sort_order, Category.name).all()) if store else []
     # First paint is intentionally bounded for mobile/free hosting; infinite scrolling
     # continues through the current database-backed catalogue without a giant query.
-    products, total_products = catalogue_page(store, page=1, page_size=60) if store else ([], 0)
-    branches = active_stores()
-    weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-    branch_schema = []
-    for branch in branches:
-        branch_address = branch.address or "Kimbo, Juja, Kiambu County, Kenya"
-        map_query = f"Denmart Supermarket {branch.name} {branch_address} Kenya"
-        branch_label = "Toll Branch" if branch.code in {"MAIN", "TOLL"} else ("Ebenezer Centre, Kimbo" if branch.code == "KIMBO" else branch.name)
-        branch_schema.append({
-            "@type": "GroceryStore",
-            "name": f"Denmart Supermarket - {branch_label}",
-            "parentOrganization": {"@type":"Organization", "name":"Denmart Supermarket", "url":request.url_root.rstrip("/")},
-            "branchCode": branch.code,
-            "url": request.url_root.rstrip("/") + "/locations/" + branch.code,
-            "address": {"@type": "PostalAddress", "streetAddress": branch_address,
-                        "addressLocality": "Juja", "addressRegion": "Kiambu County",
-                        "addressCountry": "KE"},
-            "openingHours": ["Mo-Su 06:00-01:00"],
-            "openingHoursSpecification": {
-                "@type": "OpeningHoursSpecification", "dayOfWeek": weekdays,
-                "opens": "06:00", "closes": "01:00",
-            },
-            "hasMap": "https://www.google.com/maps/search/?api=1&query=" + quote_plus(map_query),
-        })
+    products, total_products = catalogue_page(store, page=1, page_size=50) if store else ([], 0)
     return render_template(
-        "shop/home.html", stores=branches, store=store, products=products,
-        categories=categories, total_products=total_products, branch_schema=branch_schema,
-        title="Online Supermarket in Juja, Kenya",
+        "shop/home.html",
+        stores=active_stores(),
+        store=store,
+        products=products,
+        categories=categories,
+        total_products=total_products,
     )
 
 @bp.get("/shop")
@@ -407,8 +327,8 @@ def shop():
     store = selected_store()
     # Search, category aisles and all-products browsing use one bounded SQL page.
     # Name/brand/barcode/SKU and saved aliases are searched in the database directly;
-    # the next 60 results arrive only as the shopper scrolls.
-    products, total = catalogue_page(store, q=q, category=category, page=1, page_size=60) if store else ([], 0)
+    # the next 50 results arrive only as the shopper scrolls.
+    products, total = catalogue_page(store, q=q, category=category, page=1, page_size=50) if store else ([], 0)
     categories = (Category.query.filter_by(business_id=store.business_id, is_active=True)
                   .order_by(Category.sort_order, Category.name).all()) if store else []
     return render_template("shop/shop.html", products=products, q=q, store=store, stores=active_stores(), categories=categories, product_count=total)
@@ -552,18 +472,8 @@ def _product_for_image(product_id):
     try:
         image_rows = (ProductImage.query.filter_by(product_id=product.id)
                       .order_by(ProductImage.is_primary.desc(), ProductImage.sort_order, ProductImage.created_at).all())
-        durable, gallery = [], []
-        for image_row in image_rows:
-            source_type = str(getattr(image_row, "source_type", "") or "")
-            # Older cached rows sometimes retain the local WEBP data URL only in
-            # thumbnail_url while image_url points to the original remote CDN. Try
-            # the durable local copy first so a dead supplier URL cannot cause 404.
-            candidates = (image_row.thumbnail_url, image_row.image_url) if source_type == "denmart-offline-cache" else (image_row.image_url, image_row.thumbnail_url)
-            target = durable if source_type == "denmart-offline-cache" else gallery
-            for candidate in candidates:
-                value = str(candidate or "").strip()
-                if value and value not in target:
-                    target.append(value)
+        durable = [str(row.image_url or "").strip() for row in image_rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") == "denmart-offline-cache"]
+        gallery = [str(row.image_url or "").strip() for row in image_rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") != "denmart-offline-cache"]
         product._denmart_durable_image_urls = durable
         if gallery:
             product._denmart_saved_image_url = gallery[0]
@@ -777,23 +687,14 @@ def _icon_bytes(size):
         pad = int(size * 0.14)
         draw = ImageDraw.Draw(canvas)
         draw.rounded_rectangle((pad, pad, size - pad, size - pad), radius=int(size * .18), fill=(255,255,255,255))
-        mark_path = Path(current_app.root_path) / "static" / "brand-denmart-mark.png"
         try:
-            if mark_path.is_file():
-                mark = Image.open(mark_path).convert("RGBA")
-                mark.thumbnail((int(size * .72), int(size * .72)), Image.Resampling.LANCZOS)
-                canvas.alpha_composite(mark, ((size-mark.width)//2, (size-mark.height)//2))
-            else:
-                raise FileNotFoundError(mark_path)
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * .30))
         except Exception:
-            try:
-                font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * .30))
-            except Exception:
-                font = ImageFont.load_default()
-            words = [part for part in brand_name.split() if part]
-            text = "".join(part[0] for part in words[:2]).upper() if len(words) > 1 else brand_name[:2].upper()
-            bbox = draw.textbbox((0,0), text, font=font)
-            draw.text(((size-(bbox[2]-bbox[0]))/2, (size-(bbox[3]-bbox[1]))/2-int(size*.03)), text, fill=(39,200,120,255), font=font)
+            font = ImageFont.load_default()
+        words = [part for part in brand_name.split() if part]
+        text = "".join(part[0] for part in words[:2]).upper() if len(words) > 1 else brand_name[:2].upper()
+        bbox = draw.textbbox((0,0), text, font=font)
+        draw.text(((size-(bbox[2]-bbox[0]))/2, (size-(bbox[3]-bbox[1]))/2-int(size*.03)), text, fill=(39,200,120,255), font=font)
     out = BytesIO()
     canvas.convert("RGB").save(out, format="PNG", optimize=True)
     out.seek(0)
@@ -809,7 +710,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v36-yellow-advert-gifs";
+    js = r'''const CACHE_VERSION = "denmart-public-v30-final-shelf-and-ad-branding";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -817,19 +718,11 @@ const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const AD_JSON_CACHE = `${CACHE_VERSION}-ad-json`;
 const AD_MEDIA_CACHE = `${CACHE_VERSION}-ad-media`;
 const STATIC_ASSETS = [
-  "/static/css/app.css?v=20261215-advert-cache-v1",
-  "/static/js/app.js?v=20261215-advert-cache-v1",
-  "/static/js/shop-infinite.js?v=20261202-catalogue-scroll-v5",
-  "/static/js/offline-core.js?v=20261127-merchant-history-scroll-v2",
-  "/static/css/advert-player.css?v=20261215-ad-gif-editor-v2",
-  "/static/js/advert-player.js?v=20261215-ad-gif-editor-v2",
-  "/static/advertising/gifs/denmart-supermarket-colorful.gif",
-  "/static/advertising/gifs/denmart-supermarket-shopping.gif",
-  "/static/advertising/gifs/eglahs-cakes-showcase-original.gif",
-  "/static/advertising/gifs/eglahs-cake-artwork-loop.gif",
-  "/static/advertising/gifs/Denmart-Main-Advertisement-Yellow.gif",
-  "/static/advertising/gifs/Denmart-Right-Screen-Advertisement-Yellow.gif",
-  "/static/advertising/gifs/Eglahs-Cakes-Left-Screen-Yellow.gif",
+  "/static/css/app.css",
+  "/static/js/app.js",
+  "/static/js/offline-core.js",
+  "/static/css/advert-player.css?v=20261023-studio-v3",
+  "/static/js/advert-player.js?v=20261023-studio-v3",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"
@@ -860,9 +753,6 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
       const oldCache = await caches.open(oldKey);
       const newCache = await caches.open(destination);
       for (const request of await oldCache.keys()) {
-        // Drop legacy advertisement page entries: the former cache key collapsed
-        // all query-string screens into one canonical URL and could replay the green fallback.
-        try { if (new URL(request.url).pathname.startsWith("/advertisement")) continue; } catch (_) {}
         if (await newCache.match(request)) continue;
         const response = await oldCache.match(request);
         if (response) {
@@ -926,53 +816,29 @@ async function savePage(request, response, url) {
   try {
     const cache = await caches.open(PAGE_CACHE);
     await cache.put(request, response.clone());
-    // Keep the advertiser contact view separate from the full-screen ad player.
-    // Both use /advertisement with different query strings, so never let the
-    // contact page overwrite the canonical offline player cache.
-    const advertiserInfo = url.pathname === "/advertisement" && url.searchParams.get("view") === "advertise";
-    const advertZone = url.searchParams.get("zone") || "main";
-    // Each embedded shop screen is a separate offline resource. Never let the
-    // left/right player overwrite the canonical full-screen advertisement cache.
-    if (!advertiserInfo && (!url.pathname.startsWith("/advertisement") || advertZone === "main")) {
-      const canonical = new Request(url.origin + url.pathname);
-      await cache.put(canonical, response.clone());
-    }
+    const canonical = new Request(url.origin + url.pathname);
+    await cache.put(canonical, response.clone());
   } catch (_) {}
 }
 
 async function offlinePage(request, url) {
   const pages = await caches.open(PAGE_CACHE);
-  const exact = await pages.match(request);
-  if (exact) return exact;
-  // Zone-specific advert URLs must never fall back to another screen's cache.
-  if (url.pathname.startsWith("/advertisement") && url.searchParams.has("zone") && url.searchParams.get("zone") !== "main") return null;
-  return await pages.match(new Request(url.origin + url.pathname)) || null;
+  return await pages.match(request) || await pages.match(new Request(url.origin + url.pathname)) || null;
 }
 
 // Save the most recently successful public rotation JSON. No private/admin data is cached.
 async function advertisementJson(request, url) {
   const cache = await caches.open(AD_JSON_CACHE);
-  const key = new Request(url.href);
+  const key = new Request(url.origin + "/advertisement/current.json");
   try {
-    // Always ask the live database first so a newly uploaded SQLite/JSON backup
-    // is reflected on the site. Save the newest successful rotation for offline use.
-    const response = await fetch(request, { cache: "no-store" });
+    const response = await fetch(request);
     if (response.ok) {
-      let cacheEnabled = true;
-      try {
-        const payload = await response.clone().json();
-        cacheEnabled = payload.cache_enabled !== false;
-      } catch (_) {}
-      if (cacheEnabled) {
-        try { await cache.put(key, response.clone()); } catch (_) {}
-      } else {
-        try { await cache.delete(key); } catch (_) {}
-      }
+      try { await cache.put(key, response.clone()); } catch (_) {}
     }
     return response;
   } catch (_) {
     return await cache.match(request) || await cache.match(key) ||
-      new Response(JSON.stringify({ campaign: null, offline: true, cache_enabled: true }), {
+      new Response(JSON.stringify({ campaign: null, offline: true }), {
         status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }
       });
   }
