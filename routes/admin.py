@@ -2616,7 +2616,6 @@ def settings():
         "Denmart Property | Homes, rentals & land | https://trorinovationstech.co.ke/ | P",
         "Denmart Schools | Schools & institutions | https://kenyanschools.co.ke/ | S",
         "Denmart Travels | Travel, tickets & events | https://travel.trorinovationstech.co.ke/ | T",
-        "Denmart Furniture | Furniture enquiries | mailto:tororinnovations@gmail.com?subject=Denmart%20Furniture%20enquiry | F",
         "Cakes & Bakery | Sell cakes and baked goods | mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart | B",
         "Sell with us | Become a Denmart partner | mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart | +",
     ])
@@ -2640,6 +2639,8 @@ def settings():
             if len(bits) != 4 or not all(bits[:3]):
                 continue
             gate_name, gate_description, gate_url, gate_symbol = bits
+            if gate_name.strip().casefold() == "denmart furniture":
+                continue
             if not gate_url.startswith(("https://", "http://", "mailto:")):
                 continue
             gateway_rows.append({"name":gate_name[:60],"description":gate_description[:90],"url":gate_url[:300],"symbol":(gate_symbol[:2] or gate_name[:1]).upper()})
@@ -2736,7 +2737,9 @@ def settings():
                            advertising_contact_phone=advertising_phone_setting.value if advertising_phone_setting else "",
                            advertising_contact_email=advertising_email_setting.value if advertising_email_setting else "",
                            social_links={name: (row.value if row else "") for name, row in social_settings.items()},
-                           gateway_links_text=("\n".join(" | ".join([g.get("name",""),g.get("description",""),g.get("url",""),g.get("symbol","")]) for g in (json.loads(gateway_setting.value or "[]") if gateway_setting and gateway_setting.value else [])) if gateway_setting else default_gateway_text),
+                           gateway_links_text=("\n".join(" | ".join([g.get("name",""),g.get("description",""),g.get("url",""),g.get("symbol","")])
+                               for g in (json.loads(gateway_setting.value or "[]") if gateway_setting and gateway_setting.value else [])
+                               if isinstance(g, dict) and str(g.get("name", "")).strip().casefold() != "denmart furniture") if gateway_setting else default_gateway_text),
                            storefront_proof={key: (row.value if row else "") for key, row in proof_settings.items()},
                            loyalty_points_per_100=loyalty_setting.value if loyalty_setting else "1")
 

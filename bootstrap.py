@@ -429,17 +429,17 @@ def _ensure_denmart_active_catalogue_sellable():
                     ))
                 row.selling_price = final_price
 
-            # The owner explicitly requested a 50-unit launch baseline. Preserve
+            # The owner explicitly requested a 100-unit launch baseline. Preserve
             # larger values and reservations, and ledger every increase. These are
             # catalogue starting quantities, not a physical stocktake.
             old_stock = Decimal(str(row.stock_quantity or 0))
             reserved = Decimal(str(row.reserved_quantity or 0))
-            target_stock = max(Decimal("50"), reserved + Decimal("1"))
+            target_stock = max(Decimal("100"), reserved + Decimal("1"))
             if old_stock < target_stock:
                 row.stock_quantity = target_stock
                 add_stock_ledger(
                     row, target_stock - old_stock,
-                    "Owner-requested 50-unit catalogue baseline for online launch; confirm physical stock before fulfilment.",
+                    "Owner-requested 100-unit catalogue baseline for online launch; confirm physical stock before fulfilment.",
                 )
 
             row.is_available = True
@@ -496,12 +496,12 @@ def _ensure_denmart_active_catalogue_sellable():
                 target.cost_price = source.cost_price
             old_stock = Decimal(str(target.stock_quantity or 0))
             reserved = Decimal(str(target.reserved_quantity or 0))
-            target_stock = max(Decimal("50"), reserved + Decimal("1"))
+            target_stock = max(Decimal("100"), reserved + Decimal("1"))
             if old_stock < target_stock:
                 target.stock_quantity = target_stock
                 add_stock_ledger(
                     target, target_stock - old_stock,
-                    "Owner-requested 50-unit catalogue baseline at Ebenezer branch; confirm physical stock before fulfilment.",
+                    "Owner-requested 100-unit catalogue baseline at Ebenezer branch; confirm physical stock before fulfilment.",
                 )
             target.is_available = True
             target.available_online = True
@@ -522,7 +522,7 @@ def _ensure_denmart_active_catalogue_sellable():
             value=(f"Toll and Ebenezer active catalogue enabled; {enabled_count} Toll records priced and enabled; "
                    f"{estimated_count} market estimates; {restored_count} historical prices restored; "
                    f"{quarantined_count} malformed barcode-only/combined scan records archived for review; "
-                   "50-unit catalogue baseline applied to both branches; confirm physical quantities before fulfilment."),
+                   "100-unit catalogue baseline applied to both branches; confirm physical quantities before fulfilment."),
         ))
         db.session.commit()
 
@@ -569,7 +569,7 @@ def _ensure_denmart_catalogue_sellable_v3():
 
     Existing positive selling prices are kept. Missing values are restored from a
     valid recent price history or estimated using the project's established Kenyan
-    retail benchmark table. The requested 50-unit catalogue baseline is ledgered;
+    retail benchmark table. The requested 100-unit catalogue baseline is ledgered;
     it is not represented as a physical stocktake.
     """
     businesses = Business.query.order_by(Business.created_at).all()
@@ -638,7 +638,7 @@ def _ensure_denmart_catalogue_sellable_v3():
                 transaction_type="OWNER_CATALOGUE_BASELINE", quantity=delta,
                 unit_cost=row.cost_price or 0, reference_type="CATALOGUE_SELLABLE_UPGRADE_V3",
                 reference_id=row.id,
-                notes=(f"Owner-requested 50-unit catalogue baseline at {branch_name}; "
+                notes=(f"Owner-requested 100-unit catalogue baseline at {branch_name}; "
                        "verify physical shelf quantity before fulfilment."),
             ))
 
@@ -704,7 +704,7 @@ def _ensure_denmart_catalogue_sellable_v3():
 
             old_stock = Decimal(str(row.stock_quantity or 0))
             reserved = Decimal(str(row.reserved_quantity or 0))
-            target_stock = max(Decimal("50"), reserved + Decimal("1"))
+            target_stock = max(Decimal("100"), reserved + Decimal("1"))
             if old_stock < target_stock:
                 row.stock_quantity = target_stock
                 add_stock_ledger(row, target_stock - old_stock, main_store.name or "Toll Branch")
@@ -757,7 +757,7 @@ def _ensure_denmart_catalogue_sellable_v3():
                     target.cost_price = source.cost_price
                 old_stock = Decimal(str(target.stock_quantity or 0))
                 reserved = Decimal(str(target.reserved_quantity or 0))
-                target_stock = max(Decimal("50"), reserved + Decimal("1"))
+                target_stock = max(Decimal("100"), reserved + Decimal("1"))
                 if old_stock < target_stock:
                     target.stock_quantity = target_stock
                     add_stock_ledger(target, target_stock - old_stock, branch_name)
@@ -771,7 +771,178 @@ def _ensure_denmart_catalogue_sellable_v3():
             value=(f"Repaired {enabled_products} identifiable active products; {estimated_prices} starter prices; "
                    f"{restored_prices} price-history restorations; {created_rows} store-product links added; "
                    f"{stock_increases} stock baselines ledgered; {skipped_products} branch rows skipped. "
-                   "50-unit quantities are launch baselines, not physical stock counts."),
+                   "100-unit quantities are launch baselines, not physical stock counts."),
+        ))
+        db.session.commit()
+
+
+def _ensure_denmart_catalogue_sellable_v4():
+    """One-time 16 Dec upgrade: recover missing exact-match prices and set a 100-unit launch floor.
+
+    Positive existing selling prices are never overwritten. Costs are never inferred.
+    Stock increases are written to inventory_transactions; the 100-unit quantity is
+    an owner-requested launch baseline and must be reconciled to physical stock.
+    """
+    businesses = [business for business in Business.query.order_by(Business.created_at).all()
+                  if "denmart" in str(business.name or "").casefold()
+                  or "denmart" in str(business.legal_name or "").casefold()]
+    if not businesses:
+        all_businesses = Business.query.order_by(Business.created_at).all()
+        businesses = all_businesses if len(all_businesses) == 1 else []
+
+    from services.market_price_estimates import estimate_market_retail_price
+
+    for business in businesses:
+        marker_key = "denmart_catalogue_sellable_20261216_v4"
+        if SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first():
+            continue
+        stores = Store.query.filter_by(business_id=business.id, is_active=True).order_by(Store.created_at).all()
+        if not stores:
+            continue
+        main_store = next((store for store in stores if str(store.code or "").upper() == "MAIN"), None)
+        if main_store is None:
+            main_store = next((store for store in stores if str(store.code or "").upper() == "TOLL"), None)
+        if main_store is None:
+            main_store = stores[0]
+
+        linked_ids = [value[0] for value in db.session.query(StoreProduct.product_id).join(Store)
+                      .filter(Store.business_id == business.id).distinct().all()]
+        category_ids = [row[0] for row in db.session.query(Category.id).filter_by(business_id=business.id).all()]
+        scope = []
+        if linked_ids:
+            scope.append(Product.id.in_(linked_ids))
+        if category_ids:
+            scope.extend((Product.category_id.in_(category_ids), Product.subcategory_id.in_(category_ids)))
+        products = (Product.query.filter(Product.status == "ACTIVE")
+                    .filter(or_(*scope) if scope else text("1=0")).all())
+        products = [product for product in products
+                    if product and str(product.name or "").strip() and not str(product.name or "").strip().isdigit()]
+        product_ids = {str(product.id) for product in products}
+        category_map = {str(row.id): str(row.name or "") for row in Category.query.filter_by(business_id=business.id).all()}
+
+        store_rows = {}
+        for store in stores:
+            rows = StoreProduct.query.filter_by(store_id=store.id).all()
+            store_rows[store.id] = {str(row.product_id): row for row in rows if str(row.product_id) in product_ids}
+
+        main_rows = store_rows.get(main_store.id, {})
+        priced = enabled = stock_raised = created_rows = copied_prices = 0
+
+        def add_stock_ledger(row, increase, branch_label):
+            if increase <= 0:
+                return
+            db.session.add(InventoryTransaction(
+                store_id=row.store_id, product_id=row.product_id,
+                transaction_type="OWNER_CATALOGUE_BASELINE", quantity=increase,
+                unit_cost=row.cost_price or 0,
+                reference_type="CATALOGUE_SELLABLE_UPGRADE_V4", reference_id=row.id,
+                notes=(f"Owner-requested 100-unit launch baseline at {branch_label}; "
+                       "this is not a physical stocktake—reconcile shelf quantity before fulfilment."),
+            ))
+
+        # The saved barcode map runs immediately before this migration. This fallback
+        # handles newly imported or unmatched named products without inventing costs.
+        for product in products:
+            row = main_rows.get(str(product.id))
+            if row is None:
+                row = StoreProduct(
+                    store_id=main_store.id, product_id=product.id,
+                    cost_price=0, selling_price=0, minimum_price=0, maximum_price=None,
+                    stock_quantity=0, reserved_quantity=0, reorder_level=0,
+                    is_available=False, available_online=False, available_pos=False,
+                )
+                db.session.add(row)
+                db.session.flush()
+                main_rows[str(product.id)] = row
+                created_rows += 1
+
+            current = Decimal(str(row.selling_price or 0))
+            if current <= 0:
+                category_id = str(product.subcategory_id or product.category_id or "")
+                suggested, method = estimate_market_retail_price(product, category_map.get(category_id, ""))
+                suggested = Decimal(str(suggested or 0)).quantize(Decimal("0.01"))
+                if suggested > 0 and suggested < Decimal("50000"):
+                    row.selling_price = suggested
+                    db.session.add(PriceHistory(
+                        store_product_id=row.id, old_price=current, new_price=suggested,
+                        reason=(f"Fallback starter retail estimate ({method}); not supplier cost. "
+                                "Confirm actual Denmart shelf price before fulfilment.")[:240],
+                        source="MARKET_STARTER_ESTIMATE_2026-12-16_V4",
+                    ))
+                    current = suggested
+            if current <= 0:
+                row.is_available = row.available_online = row.available_pos = False
+                continue
+
+            if Decimal(str(row.minimum_price or 0)) <= 0:
+                row.minimum_price = current
+            if row.maximum_price is None or Decimal(str(row.maximum_price or 0)) <= 0:
+                row.maximum_price = (current * Decimal("1.30")).quantize(Decimal("0.01"))
+            old_stock = Decimal(str(row.stock_quantity or 0))
+            reserved = Decimal(str(row.reserved_quantity or 0))
+            target_stock = max(Decimal("100"), reserved + Decimal("1"))
+            if old_stock < target_stock:
+                row.stock_quantity = target_stock
+                add_stock_ledger(row, target_stock - old_stock, main_store.name or main_store.code or "Main branch")
+                stock_raised += 1
+            row.is_available = row.available_online = row.available_pos = True
+            priced += 1
+            enabled += 1
+
+        db.session.flush()
+        # Keep every active branch saleable as well; preserve a branch's own positive price.
+        for store in stores:
+            if store.id == main_store.id:
+                continue
+            rows = store_rows.get(store.id, {})
+            for product in products:
+                source = main_rows.get(str(product.id))
+                if source is None or Decimal(str(source.selling_price or 0)) <= 0:
+                    continue
+                row = rows.get(str(product.id))
+                if row is None:
+                    row = StoreProduct(
+                        store_id=store.id, product_id=product.id,
+                        cost_price=source.cost_price or 0, selling_price=0,
+                        minimum_price=0, maximum_price=source.maximum_price,
+                        stock_quantity=0, reserved_quantity=0, reorder_level=0,
+                        is_available=False, available_online=False, available_pos=False,
+                    )
+                    db.session.add(row)
+                    db.session.flush()
+                    rows[str(product.id)] = row
+                    created_rows += 1
+                if Decimal(str(row.selling_price or 0)) <= 0:
+                    row.selling_price = source.selling_price
+                    row.minimum_price = source.minimum_price or source.selling_price
+                    row.maximum_price = source.maximum_price
+                    db.session.add(PriceHistory(
+                        store_product_id=row.id, old_price=Decimal("0"),
+                        new_price=Decimal(str(row.selling_price)),
+                        reason="Copied the repaired Denmart catalogue selling price to this branch; verify local shelf price.",
+                        source="BRANCH_CATALOGUE_PRICE_COPY_V4",
+                    ))
+                    copied_prices += 1
+                if Decimal(str(row.minimum_price or 0)) <= 0:
+                    row.minimum_price = row.selling_price
+                if row.maximum_price is None or Decimal(str(row.maximum_price or 0)) <= 0:
+                    row.maximum_price = (Decimal(str(row.selling_price)) * Decimal("1.30")).quantize(Decimal("0.01"))
+                old_stock = Decimal(str(row.stock_quantity or 0))
+                reserved = Decimal(str(row.reserved_quantity or 0))
+                target_stock = max(Decimal("100"), reserved + Decimal("1"))
+                if old_stock < target_stock:
+                    row.stock_quantity = target_stock
+                    add_stock_ledger(row, target_stock - old_stock, store.name or store.code or "Branch")
+                    stock_raised += 1
+                row.is_available = row.available_online = row.available_pos = True
+                enabled += 1
+
+        db.session.add(SystemSetting(
+            business_id=business.id, key=marker_key,
+            value=(f"v4 completed: {priced} main-branch named products priced; {enabled} branch rows enabled; "
+                   f"{stock_raised} stock rows raised to at least 100; {created_rows} rows created; "
+                   f"{copied_prices} branch prices copied. Price-map references are estimates/retail observations, "
+                   "not supplier costs or a verified physical stocktake."),
         ))
         db.session.commit()
 
@@ -797,6 +968,7 @@ def bootstrap_database():
         )
     _ensure_denmart_active_catalogue_sellable()
     _ensure_denmart_catalogue_sellable_v3()
+    _ensure_denmart_catalogue_sellable_v4()
     _ensure_gateway_secret()
     try:
         seed_defaults()

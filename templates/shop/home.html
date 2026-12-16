@@ -1,105 +1,120 @@
-{% extends 'base.html' %}{% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/denmart-new-arrivals.css') }}?v=20261111-arrivals-linked-v2">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/denmart-services.css') }}?v=20261216-services-v1">
+{% extends 'base.html' %}
+{% block body_class %}denmart-home-page{% endblock %}
+{% block content %}
 <div class="shop-home-layout denmart-home-v2">
-  <div class="home-category-toolbar" aria-label="Shop categories">
-    <div class="home-priority-categories">
-      <button class="home-category-chip active" type="button" data-category-filter="all">All</button>
-      {% for c in categories[:6] %}<button class="home-category-chip" type="button" data-category-filter="{{c.id}}">{{c.name}}</button>{% endfor %}
+  <nav class="denmart-category-menubar" aria-label="Supermarket category menu">
+    <div class="denmart-category-menu-track">
+      <a href="/shop{% if store %}?store={{store.code}}{% endif %}" class="denmart-category-menu-link denmart-category-menu-all">All products</a>
+      {% for c in categories %}
+      <a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}" class="denmart-category-menu-link">{{c.name}}</a>
+      {% endfor %}
     </div>
-    <button class="home-more-categories" type="button" id="homeMoreCategories" aria-expanded="false" aria-controls="homeCategoryDrawer"><span aria-hidden="true">☰</span> More categories</button>
-  </div>
-  <div class="home-category-backdrop" id="homeCategoryBackdrop" hidden></div>
-  <aside class="shop-home-sidebar home-category-drawer" id="homeCategoryDrawer" aria-label="More shop departments" aria-hidden="true">
-    <div class="shop-sidebar-heading"><strong>More categories</strong><button type="button" id="homeCloseCategories" class="home-category-close" aria-label="Close categories">×</button></div>
-    <div class="shop-sidebar-links">
-      <button class="shop-sidebar-link active" type="button" data-category-filter="all"><span class="shop-sidebar-category-mark">✦</span><span>All products</span></button>
-      {% for c in categories %}<button class="shop-sidebar-link" type="button" data-category-filter="{{c.id}}"><span class="shop-sidebar-category-mark">{{c.name[:1]|upper}}</span><span>{{c.name}}</span></button>{% endfor %}
+  </nav>
+
+  <section class="denmart-ad-display" aria-label="Denmart Supermarket advertising screens">
+    <article class="denmart-ad-screen denmart-live-ad-screen denmart-left-ad-screen" aria-label="Denmart left advertising screen">
+      <iframe title="Denmart left advertising screen" src="/advertisement/screen?zone=left&amp;embed=1" loading="eager" allow="autoplay"></iframe>
+    </article>
+    <article class="denmart-ad-screen denmart-live-ad-screen denmart-right-ad-screen" aria-label="Denmart right advertising screen">
+      <iframe title="Denmart right advertising screen" src="/advertisement/screen?zone=right&amp;embed=1" loading="eager" allow="autoplay"></iframe>
+    </article>
+  </section>
+
+  <section class="denmart-hero-retail" aria-label="Denmart Supermarket online supermarket">
+    <div class="hero-retail-copy">
+      <div class="hero-retail-kicker">DENMART SUPERMARKET <span aria-hidden="true">·</span> ONLINE SUPERMARKET</div>
+      <h1>Everyday essentials, all in one basket.</h1>
+      <p>Shop groceries, drinks, fresh staples, personal care and home essentials with clear KES prices.</p>
+      <div class="hero-retail-highlights" aria-label="Shopping benefits">
+        <span>Everyday essentials</span><span>Clear KES prices</span><span>Simple ordering</span>
+      </div>
+      <a class="home-shop-now" href="/#homeProductGrid">Shop the catalogue <span aria-hidden="true">→</span></a>
     </div>
-    {% if sidebar_ad_title or sidebar_ad_body %}<a class="shop-sidebar-ad" href="{{sidebar_ad_link or '/shop'}}"><span class="eyebrow">FEATURED</span><strong>{{sidebar_ad_title or 'Discover more at ' ~ business_name}}</strong>{% if sidebar_ad_body %}<span>{{sidebar_ad_body}}</span>{% endif %}<b>Explore offer →</b></a>{% endif %}
-  </aside>
+    <div class="hero-retail-side">
+      <div class="hero-retail-count"><strong>{{ '{:,}'.format(total_products|int) }}</strong><span>products in our catalogue</span></div>
+      <a class="shop-qr-feature" href="/app-qr.png" target="_blank" rel="noopener" aria-label="Open Denmart shop QR code">
+        <img src="/app-qr.png" alt="Denmart Supermarket shop QR code" loading="eager" width="120" height="120">
+        <span class="hero-qr-caption">Scan to open the shop</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="denmart-arrivals-promo" aria-label="Fresh arrivals at Denmart">
+    <div class="arrivals-promo-copy">
+      <span class="arrivals-promo-kicker">JUST ARRIVED</span>
+      <h2>Fresh arrivals at Denmart</h2>
+      <p>Take a look at some of the latest items available in store.</p>
+    </div>
+    <a href="/shop" class="arrivals-promo-link">Explore the shop <span aria-hidden="true">→</span></a>
+  </section>
+
   <div class="shop-home-main">
-    <section class="denmart-hero denmart-hero-compact denmart-hero-retail" aria-label="{{business_name}} online supermarket">
-      <div class="hero-retail-copy">
-        <span class="hero-retail-kicker">{{business_name|upper}} · ONLINE SUPERMARKET</span>
-        <h1>Everyday essentials, all in one basket.</h1>
-        <p>Shop groceries, drinks, fresh staples, personal care and home essentials with clear KES prices.</p>
-        <div class="hero-retail-highlights" aria-label="Shop benefits"><span>Everyday essentials</span><span>Clear KES prices</span><span>Simple ordering</span></div>
-        <a class="hero-pill solid home-shop-now" href="#homeProductGrid">Shop the catalogue <span aria-hidden="true">→</span></a>
+    <section class="home-search-panel denmart-search-horizon" aria-label="Search Denmart Supermarket">
+      <form id="homeLiveSearch" class="home-main-search live-search-form" action="/shop" method="get" data-store-id="{{store.id if store else ''}}" data-store-code="{{store.code if store else ''}}">
+        <span class="denmart-search-mark" aria-hidden="true">⌕</span>
+        <input name="q" placeholder="Search products, brands or barcode…" autocomplete="off" inputmode="search" aria-label="Search supermarket products">
+        <button type="submit">Search</button>
+        <div class="live-search-dropdown" hidden role="listbox" aria-label="Product matches"></div>
+      </form>
+      <div class="live-search-feedback home-search-feedback" id="homeSearchFeedback" aria-live="polite" hidden></div>
+      <a class="home-advertise-link" href="/advertisement?view=advertise">Advertise with Denmart</a>
+    </section>
+
+    <section class="denmart-explore-hub" aria-label="Denmart services and branch information">
+      {% if gateway_links %}
+      <div class="denmart-gateway-section">
+        <div class="gateway-heading"><span class="hub-kicker">MORE FROM DENMART</span><span>Explore our other services</span></div>
+        <div class="denmart-gateway-grid">
+          {% for gate in gateway_links %}
+          <a class="denmart-gateway-card" href="{{gate.url}}" {% if gate.url.startswith('http') %}target="_blank" rel="noopener"{% endif %}>
+            <span class="gateway-monogram" aria-hidden="true">{{gate.symbol}}</span>
+            <span class="gateway-card-copy"><strong>{{gate.name}}</strong><small>{{gate.description}}</small></span>
+            <span class="gateway-open" aria-hidden="true">↗</span>
+          </a>
+          {% endfor %}
+        </div>
       </div>
-      <div class="hero-retail-side">
-        <div class="hero-retail-count"><strong>{{total_products|int}}</strong><span>products in our catalogue</span></div>
-        <a class="shop-qr-chip shop-qr-feature home-qr-only" href="/app-qr.png" target="_blank" rel="noopener" aria-label="Open {{business_name}} shop QR code">
-          <img src="/app-qr.png" alt="{{business_name}} online shop QR code" loading="lazy" decoding="async" width="160" height="160">
-          <span class="hero-qr-caption">Scan to open the shop</span>
-        </a>
+      {% endif %}
+      <div class="denmart-hours-strip" aria-label="Branch opening status">
+        {% for branch in stores %}<div><span class="hours-branch-name">{{'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre' if branch.code == 'KIMBO' else branch.name)}}</span><span class="branch-open-status" data-branch-open-status>Checking hours…</span></div>{% endfor %}
+        <small>Daily trading hours · 6:00 a.m. – 1:00 a.m.</small>
       </div>
     </section>
-    <section class="catalogue-section denmart-new-arrivals" aria-labelledby="denmart-new-arrivals-title">
-      <div class="section-head">
-        <div><span class="eyebrow">JUST ARRIVED</span><h2 id="denmart-new-arrivals-title">Fresh arrivals at Denmart</h2>
-        <p class="muted">Take a look at some of the latest items available in store.</p></div>
-        <a class="hero-pill solid" href="/shop">Explore the shop <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="denmart-arrival-grid" aria-label="New arrivals at Denmart">
-        {% for arrival in arrivals %}
-          {% set item_name = arrival.product.name if arrival.product else arrival.default_name %}
-          {% set sp = arrival.store_product %}
-          {% set item_ready = sp and sp.is_available and sp.available_online and sp.selling_price and sp.selling_price > 0 and (sp.stock_quantity|float) > (sp.reserved_quantity|float) %}
-          <article class="denmart-arrival-tile">
-            <a class="denmart-arrival-link" href="{{ url_for('shop.product', slug=arrival.product.slug) if arrival.product and arrival.store_product else '/shop' }}{% if store %}?store={{store.code}}{% endif %}" aria-label="View {{item_name}}">
-              <img src="{{ url_for('static', filename='catalogue/new-arrivals/' ~ arrival.filename) }}" alt="{{item_name}}" loading="{{ 'eager' if loop.index <= 8 else 'lazy' }}" decoding="async">
-              <span>{{item_name}}</span>
-            </a>
-            {% if item_ready %}
-              <strong class="arrival-shop-price">KES {{'%.2f'|format(sp.selling_price|float)}}</strong>
-              <button class="arrival-add-button" type="button" data-cart-id="{{sp.id}}" data-cart-name="{{item_name}}" data-cart-price="{{sp.selling_price}}">Add to basket</button>
-            {% elif sp and sp.selling_price and sp.selling_price > 0 %}
-              <small class="arrival-shop-status">Currently unavailable</small>
-            {% else %}
-              <small class="arrival-shop-status">Price being updated</small>
-            {% endif %}
-          </article>
-        {% endfor %}
-      </div>
-    </section>
-    <section class="denmart-services" aria-labelledby="denmart-services-title">
-      <div class="denmart-services-heading"><span class="eyebrow">MORE FROM DENMART</span><h2 id="denmart-services-title">More ways to discover, learn and connect</h2><p>Explore our connected services and partner opportunities.</p></div>
-      <div class="denmart-services-grid">
-        <a class="denmart-service-card service-property" href="https://trorinovationstech.co.ke" target="_blank" rel="noopener"><span class="service-icon" aria-hidden="true">⌂</span><span class="service-copy"><strong>Denmart Property</strong><small>Homes, rentals and land</small></span><span class="service-arrow" aria-hidden="true">↗</span></a>
-        <a class="denmart-service-card service-schools" href="https://kenyanschools.co.ke" target="_blank" rel="noopener"><span class="service-icon" aria-hidden="true">▤</span><span class="service-copy"><strong>Denmart Schools</strong><small>Explore schools and education</small></span><span class="service-arrow" aria-hidden="true">↗</span></a>
-        <a class="denmart-service-card service-travel" href="https://travel.trorinovationstech.co.ke" target="_blank" rel="noopener"><span class="service-icon" aria-hidden="true">✈</span><span class="service-copy"><strong>Denmart Travels</strong><small>Plan your next journey</small></span><span class="service-arrow" aria-hidden="true">↗</span></a>
-        <a class="denmart-service-card service-bakery" href="mailto:tororinnovations@gmail.com?subject=Cakes%20and%20Bakery%20on%20Denmart"><span class="service-icon" aria-hidden="true">✿</span><span class="service-copy"><strong>Cakes &amp; Bakery</strong><small>Sell cakes and baked goods</small></span><span class="service-arrow" aria-hidden="true">↗</span></a>
-        <a class="denmart-service-card service-partner" href="mailto:tororinnovations@gmail.com?subject=Denmart%20selling%20partner"><span class="service-icon" aria-hidden="true">＋</span><span class="service-copy"><strong>Sell with us</strong><small>Become a Denmart partner</small></span><span class="service-arrow" aria-hidden="true">↗</span></a>
-      </div>
-    </section>
-    <section class="catalogue-section home-all-products" aria-labelledby="home-all-products-title">
-      <div class="section-head home-all-products-head">
-        <div><span class="eyebrow">THE CATALOGUE</span><h2 id="home-all-products-title">Everything in store</h2><p class="muted" id="homeCatalogueHint">All products in the catalogue, with products that are out of stock clearly marked.</p></div>
-        <span class="home-product-count" id="homeProductCount">{{total_products}} products</span>
-      </div>
+
+    <section class="catalogue-section home-all-products" aria-label="Denmart Supermarket products">
+      <div class="denmart-product-heading"><h2>Shop products</h2><span class="home-product-count" id="homeProductCount">{{'{:,}'.format(total_products|int)}} products</span></div>
       <div class="product-grid home-grid" id="homeProductGrid" data-store-code="{{store.code if store else ''}}">
         {% for item in products %}{% set storefront_card_index = loop.index %}{% include 'shop/_card.html' %}{% else %}<div class="empty-shop">Products will appear here when available for online ordering.</div>{% endfor %}
       </div>
-      <div class="shop-load-more" id="homeShopLoadMore" role="status" aria-live="polite">Scroll to keep exploring the catalogue.</div>
+      <button class="shop-load-more" id="homeShopLoadMore" type="button" aria-live="polite" aria-controls="homeProductGrid">Load more products</button>
     </section>
   </div>
+
+  {% if storefront_public_visitors is not none or storefront_rating_score is not none or storefront_rating_count is not none or storefront_reviews %}
+  <section class="storefront-proof" aria-label="Denmart customer information">
+    {% if storefront_public_visitors is not none or storefront_rating_score is not none or storefront_rating_count is not none %}
+    <div class="storefront-proof-stats">
+      {% if storefront_public_visitors is not none %}<div class="storefront-proof-stat"><span>Visitors</span><strong>{{'{:,}'.format(storefront_public_visitors)}}</strong></div>{% endif %}
+      {% if storefront_rating_score is not none or storefront_rating_count is not none %}<div class="storefront-proof-stat"><span>{% if storefront_rating_score is not none %}Customer rating{% else %}Customer ratings{% endif %}</span>{% if storefront_rating_score is not none %}<strong>{{'%.1f'|format(storefront_rating_score)}} / 5</strong>{% endif %}{% if storefront_rating_count is not none %}<small>{{'{:,}'.format(storefront_rating_count)}} ratings</small>{% endif %}</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if storefront_reviews %}<div class="storefront-feedback"><div class="storefront-feedback-heading"><span class="hub-kicker">CUSTOMER FEEDBACK</span><h2>What shoppers are saying</h2></div><div class="storefront-feedback-grid">{% for review in storefront_reviews %}<article class="storefront-feedback-item"><blockquote>{{review.quote}}</blockquote>{% if review.author or review.area %}<p>{% if review.author %}<strong>{{review.author}}</strong>{% endif %}{% if review.area %}<span>{{review.area}}</span>{% endif %}</p>{% endif %}</article>{% endfor %}</div></div>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="denmart-branches" aria-label="Denmart Supermarket locations">
+    <div class="branch-section-heading"><span class="hub-kicker">VISIT US</span><h2>Denmart Supermarket branches</h2></div>
+    <div class="denmart-branch-grid">
+      {% for branch in stores %}{% set branch_label = 'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre, Kimbo' if branch.code == 'KIMBO' else branch.name) %}{% set branch_address = branch.address or 'Kimbo, Juja, Kiambu County, Kenya' %}{% set branch_map_query = ('Denmart Supermarket ' ~ branch_label ~ ' ' ~ branch_address ~ ' Kenya') %}
+      <article><strong>{{branch_label}}</strong><p>{{branch_address}}</p><p class="branch-hours">Every day · 6:00 a.m. – 1:00 a.m.</p><span class="branch-open-status" data-branch-open-status>Checking hours…</span>
+        {% if branch.latitude is not none and branch.longitude is not none %}<iframe title="Denmart Supermarket {{branch_label}} map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={{branch.latitude}},{{branch.longitude}}&output=embed"></iframe><a href="https://www.google.com/maps/dir/?api=1&destination={{branch.latitude}},{{branch.longitude}}" target="_blank" rel="noopener">Get directions</a>
+        {% else %}<iframe title="Map search for Denmart Supermarket {{branch_label}}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={{branch_map_query|urlencode}}&output=embed"></iframe><a href="https://www.google.com/maps/search/?api=1&query={{branch_map_query|urlencode}}" target="_blank" rel="noopener">Find this branch on Google Maps</a><small>Map search only — exact pin awaits branch-location confirmation.</small>{% endif %}
+        <a href="/locations/{{branch.code}}">Branch details</a>
+      </article>{% endfor %}
+    </div>
+  </section>
 </div>
-<script>
-(function(){
- const drawer=document.getElementById('homeCategoryDrawer'), opener=document.getElementById('homeMoreCategories'), closer=document.getElementById('homeCloseCategories'), backdrop=document.getElementById('homeCategoryBackdrop');
- const cards=Array.from(document.querySelectorAll('#homeProductGrid .product-card')); const count=document.getElementById('homeProductCount'), hint=document.getElementById('homeCatalogueHint');
- function closeDrawer(){drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');opener.setAttribute('aria-expanded','false');backdrop.hidden=true}
- function openDrawer(){drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');opener.setAttribute('aria-expanded','true');backdrop.hidden=false}
- opener.addEventListener('click',()=>drawer.classList.contains('open')?closeDrawer():openDrawer());closer.addEventListener('click',closeDrawer);backdrop.addEventListener('click',closeDrawer);
- function filter(value,label){const target=new URL(value==='all'?'/':'/shop',location.origin);if(value!=='all')target.searchParams.set('category',String(value));const store='{{store.code if store else ''}}';if(store)target.searchParams.set('store',store);location.href=target.pathname+target.search;}
- document.querySelectorAll('[data-category-filter]').forEach(b=>b.addEventListener('click',()=>filter(b.dataset.categoryFilter,b.textContent.trim())));
- document.querySelectorAll('.arrival-add-button[data-cart-id]').forEach(button=>button.addEventListener('click',()=>{
-   if(typeof window.addToCart==='function') window.addToCart(button.dataset.cartId,button.dataset.cartName,Number(button.dataset.cartPrice||0));
- }));
- document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
-})();
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (_) {}
-</script>
-<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261025-photo-cache-v4"></script>
+{% if branch_schema %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@graph':branch_schema}|tojson }}</script>{% endif %}
+<script>try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (_) {}</script>
+<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261203-stable-delivery-mobile-v6"></script>
 {% endblock %}

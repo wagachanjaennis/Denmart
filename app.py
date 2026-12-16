@@ -188,7 +188,6 @@ def create_app():
             {"name":"Denmart Property","description":"Homes, rentals & land","url":"https://trorinovationstech.co.ke/","symbol":"P"},
             {"name":"Denmart Schools","description":"Schools & institutions","url":"https://kenyanschools.co.ke/","symbol":"S"},
             {"name":"Denmart Travels","description":"Travel, tickets & events","url":"https://travel.trorinovationstech.co.ke/","symbol":"T"},
-            {"name":"Denmart Furniture","description":"Furniture enquiries","url":"mailto:tororinnovations@gmail.com?subject=Denmart%20Furniture%20enquiry","symbol":"F"},
             {"name":"Cakes & Bakery","description":"Sell cakes and baked goods","url":"mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart","symbol":"B"},
             {"name":"Sell with us","description":"Become a Denmart partner","url":"mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart","symbol":"+"},
         ]
@@ -197,7 +196,8 @@ def create_app():
         else:
             try:
                 parsed = json.loads(gateway_setting.value or "[]")
-                gateway_links = [item for item in parsed if isinstance(item, dict) and item.get("name") and item.get("url")][:12]
+                gateway_links = [item for item in parsed if isinstance(item, dict) and item.get("name") and item.get("url")
+                                 and str(item.get("name", "")).strip().casefold() != "denmart furniture"][:12]
             except Exception:
                 gateway_links = default_gateways
         announcement_text = (brand_display_copy(announcement_setting.value, display_name)

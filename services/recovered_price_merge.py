@@ -25,6 +25,7 @@ OBSERVED_PRICE_SOURCE = "DENMART_RETAIL_OBSERVED_20261215"
 AUTO_MANAGED_PRICE_SOURCES = {
     PRICE_SOURCE,
     OBSERVED_PRICE_SOURCE,
+    "DENMART_MARKET_ESTIMATE",
     "MARKET_STARTER_ESTIMATE_2026-12-01",
     "MARKET_STARTER_ESTIMATE_2026-12-02_V3",
     "BRANCH_CATALOGUE_PRICE_COPY",
@@ -196,7 +197,7 @@ def recover_missing_prices() -> dict:
                         update(StoreProduct)
                         .where(StoreProduct.id == row.id, price_guard)
                         .values(selling_price=new_price, updated_at=now())
-                        .execution_options(synchronize_session=False)
+                        .execution_options(synchronize_session="fetch")
                     )
                     if result.rowcount == 1:
                         if refresh_estimate:
