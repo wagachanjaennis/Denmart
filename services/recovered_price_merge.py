@@ -65,7 +65,7 @@ def _load_records() -> list[dict]:
         return []
     with PRICE_MAP_PATH.open("r", encoding="utf-8") as handle:
         payload = json.load(handle)
-    if payload.get("version") != "2026-12-15-denmart-market-reference-v2":
+    if payload.get("version") not in {"2026-12-15-denmart-market-reference-v2", "2026-12-16-denmart-market-reference-v3"}:
         raise ValueError("Denmart saved price map version is not recognized.")
     records = payload.get("records")
     if not isinstance(records, list) or len(records) != 1298:

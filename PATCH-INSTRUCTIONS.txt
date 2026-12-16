@@ -1,18 +1,21 @@
-DENMART STARTUP HOTFIX — 17 DECEMBER 2026
+DENMART FINAL CONSOLIDATED SECTION PATCH — 17 DECEMBER 2026
 
-This is a surgical overlay for the PHOTO-RECOVERY patch that failed on Render.
+This is an UPDATE-ONLY overlay for the existing GitHub repository.
 
-1. Extract this ZIP.
-2. Copy services/product_images.py into the same relative path in the root of
-   your existing GitHub repository, replacing the previous file.
-3. Commit and redeploy.
+1. Before changing GitHub, download fresh backups from the LIVE system. Keep your own SQLite/JSON copies and media copies. Do not discard older working backups.
+2. Extract this ZIP into the root of the existing GitHub repository. Preserve folder paths and overwrite matching source files. Do not delete unrelated files.
+3. NEVER upload SQLite/database backups, .env files, credentials, or live payment keys to GitHub. This ZIP contains no database and no credentials.
+4. Keep the existing Render DATABASE_URL, persistent disk/storage, secrets and service configuration. Do not replace the live database with a review-copy SQLite file.
+5. The saved 1,298-row KES price map is included in data/denmart_recovered_prices_20261216.json. The recovery code now accepts its actual v3 version and runs after seed/catalogue rows exist. It matches exact barcode + exact product name, writes PriceHistory, fills missing prices, and preserves owner-entered/manual prices. It does not overwrite manual price history.
+6. Price provenance is explicit: 1,019 market estimates, 264 market-aligned references and 15 retailer observations (10 dated 16 Dec and 5 dated 15 Dec 2026). These are not 1,298 individual shelf checks. Review estimates against Denmart's own shelf prices before treating them as final retail prices.
+7. The earlier user-supplied image archive is restored at its original paths: 203 original image assets across catalogue/products, static/catalogue/products, static/catalogue/new-arrivals, static/advertising/uploads and the placeholder. The 53 WhatsApp images are retained. Some old UUID catalogue files are neutral placeholders/illustrations; they are preserved but are NOT automatically published as product photos.
+8. The 46 real product photos recovered from the earlier SQLite photo cache are included under static/catalogue/recovered-db-cache and are restored additively to product_images only after exact barcode + exact product-name checks. Existing admin-uploaded photos remain authoritative.
+9. The photo-recovery admin workflow is at /control/catalogue/photo-recovery. It can run the rate-limited source lookup and persist successful matches in the shared ProductImage table. It does not alter price, stock, orders, payments or advertising data.
+10. Fresh advertising is seeded once into the shared SystemSetting rows: four new photo-led campaigns and a 20-slide published rotation. They use the recovered product photographs and current branch selling prices where available. Existing/old campaign content is replaced by this new set on the first run of this release. Subsequent admin edits are preserved because a migration marker prevents reseeding. Decorative planet/orbit effects are removed from the public advert player.
+11. The new ads use actual product photography; they do not generate fake product packs. Admin can continue editing the campaigns in the advert studio. Offline cache flags remain enabled.
+12. Verify after deploy: Render startup, price recovery log, 46-photo restore result, /control/catalogue/photo-recovery, public product images, actual product prices, basket/checkout, M-Pesa callback authentication, ad screen rotation, admin edits, mobile scrolling/layout and backup/restore. Download a fresh backup after recovery.
 
-The corrected file defines IMAGE_REMOVED_SENTINEL, fixing the ImportError raised
-when routes/admin.py imports it. It also makes an administrator's explicit image
-removal suppress all automatic fallbacks, so the deleted image does not silently
-reappear from an old manifest or online source.
-
-No database, prices, stock, orders, advert campaigns, secrets, Render environment
-variables, or persistent-disk settings are changed. Do not upload SQLite to GitHub.
-
-The tests/ regression test is optional at runtime.
+IMPORTANT LIMITATIONS
+- The 46-photo restore is deterministic and testable. The online photo finder still depends on external product-image databases and network access; it cannot guarantee a photograph for every SKU.
+- The 1,298 prices are persisted to the shared database after deployment, but most are market estimates rather than individually retailer-verified shelf prices.
+- A complete live Render/device acceptance test has not been performed from this workspace. Do not treat the patch as production-verified until the checklist above passes.

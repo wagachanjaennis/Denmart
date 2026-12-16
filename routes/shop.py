@@ -619,8 +619,6 @@ def _try_product_image_sources(product, sources, cache_seconds=604800):
         if getattr(response, "status_code", 200) >= 400:
             continue
         return response
-    # No live product search from the customer-facing image route: discovery runs in
-    # Render's build step so a browsing session never waits on a barcode API timeout.
     return ("", 404)
 
 
@@ -629,11 +627,43 @@ def product_photo(product_id):
     product = _product_for_image(product_id)
     if not product:
         return ("", 404)
-    sources = product_image_sources(product)[:2]
+    sources = product_image_sources(product)[:8]
     result = _try_product_image_sources(product, sources, cache_seconds=604800)
     if not isinstance(result, tuple) and getattr(result, "status_code", 200) < 400:
         return result
-    return _try_product_image_sources(product, list(getattr(product, "_denmart_durable_image_urls", []) or [])[:8], cache_seconds=604800)
+
+    # Customer traffic can fill a missing catalogue photo progressively. The lookup
+    # is shared/rate-limited in the database, uses strict name/brand/pack checks, and
+    # stores the downloaded WEBP in product_images so the next visit is local/offline.
+    try:
+        from services.catalogue_photo_recovery import discover_and_cache_photo
+        business = Business.query.order_by(Business.created_at).first()
+        outcome = discover_and_cache_photo(product, business_id=(business.id if business else None))
+        if outcome.get("status") == "rate_limited":
+            response = Response(status=429)
+            response.headers["Retry-After"] = str(max(2, int(outcome.get("wait_seconds", 7))))
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        if outcome.get("status") == "matched":
+            refreshed = _product_for_image(product_id)
+            durable = list(getattr(refreshed, "_denmart_durable_image_urls", []) or []) if refreshed else []
+            cached = _try_product_image_sources(refreshed or product, durable[:8], cache_seconds=31536000)
+            if not isinstance(cached, tuple) and getattr(cached, "status_code", 200) < 400:
+                return cached
+    except Exception:
+        db.session.rollback()
+        current_app.logger.info("On-access product photo recovery is temporarily unavailable", exc_info=True)
+    return ("", 404)
+
+
+@bp.get("/product-photo-credits")
+def product_photo_credits():
+    """Public attribution page for externally sourced product photographs."""
+    rows = (db.session.query(ProductImage, Product)
+            .join(Product, Product.id == ProductImage.product_id)
+            .filter(ProductImage.source_type == "denmart-offline-cache")
+            .order_by(Product.name.asc(), ProductImage.created_at.asc()).all())
+    return render_template("shop/photo_credits.html", photo_rows=rows)
 
 
 @bp.get("/shop/manifest.webmanifest")

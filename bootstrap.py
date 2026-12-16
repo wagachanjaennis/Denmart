@@ -1055,6 +1055,39 @@ def bootstrap_database():
         seed_defaults()
     except IntegrityError:
         db.session.rollback()
+    # Re-run the dated barcode price merge after seed/default catalogue rows and
+    # branch sellable rows exist. It is idempotent and preserves owner-entered prices.
+    try:
+        from services.recovered_price_merge import recover_missing_prices
+        recover_missing_prices()
+    except Exception:
+        import logging
+        db.session.rollback()
+        logging.getLogger(__name__).exception(
+            "Denmart post-seed saved-price recovery could not run"
+        )
+    # Run after seed/default product restoration so exact barcode + product-name
+    # matches are available even on the very first database initialisation.
+    try:
+        from services.recovered_photo_merge import restore_recovered_product_photos
+        restore_recovered_product_photos()
+    except Exception:
+        import logging
+        db.session.rollback()
+        logging.getLogger(__name__).exception(
+            "Denmart recovered product-photo merge could not run during bootstrap"
+        )
+    # Publish the new photo-led Denmart advertising campaign once. This deliberately
+    # replaces legacy ad campaigns, but never touches products, prices, stock or orders.
+    try:
+        from services.denmart_new_ad_campaigns import seed_new_denmart_ad_campaigns
+        seed_new_denmart_ad_campaigns()
+    except Exception:
+        import logging
+        db.session.rollback()
+        logging.getLogger(__name__).exception(
+            "Denmart new advertising campaign seed could not run during bootstrap"
+        )
 
 
 def database_summary():
