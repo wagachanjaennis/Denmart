@@ -1,0 +1,1428 @@
+{
+  "source": "Original Denmart GitHub repository snapshot",
+  "original_asset_count": 203,
+  "note": "Includes repeated WhatsApp upload copies and legacy placeholders; all files are preserved at their original paths. Presence does not mark a file as a verified product photograph.",
+  "assets": [
+    {
+      "path": "catalogue/products/001c1c6c-baad-467c-8f41-11a46401c021.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/01fdadbb-21e1-4e63-8592-2f7d3d3e4c4b.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/02d0c20c-1fe6-4afe-8fec-ac3eb5a3c64e.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0a1aa80f-255a-465f-8758-b849f226b381.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0ad4ff2f-e8e0-4d5b-a8dc-bc3b0ff765a2.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0b1f5aec-2588-4627-9263-11d86a33e4be.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0b37fa35-7504-4083-8c5a-480d6166b5df.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0b6d7dc7-2056-4404-9531-d142091651c1.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0bfce9bb-85cb-4961-a3a7-02e621c372b0.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0c88f407-d022-40a1-9328-ae6da20ad8cd.webp",
+      "bytes": 9692,
+      "sha256": "999424366122b7bd061e9bd657f5588587f2cdd08cbbcb5638e35fb7ef0b6fff",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0c9446e0-c0a1-4160-96b6-b5126341d696.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0cec82c3-1638-4135-bca2-f9438e471200.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0d4fca6f-dc06-429b-9045-c1de41ef3ae1.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0d5f10b5-719c-404f-a778-49bc524af3ef.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0d8d3317-06f0-4aa7-979c-773986bd2dc2.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0d9f8562-e39e-4038-83c0-2b05b8b799c9.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0da5ca81-3bf3-43a2-804a-b9d93e1fb078.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0dbe897c-0852-412a-813c-a0b8302dae65.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0dc18606-73a5-4a78-a996-267fbf0a22b7.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0e3d1d2d-4d1e-4053-a98b-a82ddc839ec3.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0e6ec14f-9cb9-4948-9bdf-8dbc984c38e0.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0e958bdb-ba37-46eb-8e5b-994a72c86ded.webp",
+      "bytes": 9804,
+      "sha256": "437138c35003d9c27ec4cfed64f744da4e09be5e2328844b5da47ca457a9c446",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0f084500-f4e0-4fe0-b6d5-7046c7887a65.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0f42931d-1ccc-447d-b9a6-a913f6e38918.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0f516bdd-2f60-46c4-95ac-372ead44d73d.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0f718d50-5244-4ad8-9725-e2b2d9cbc2cf.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0f778a9e-8b6b-430a-86bb-d48d08d644dd.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0fc08237-0127-4dad-be0f-b7d3f3c538c1.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/0ff70842-9528-47fc-ab02-54dfa16f4cbf.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1a0e653b-3ccd-48ff-990a-7d75037ebac6.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1a48f392-7936-4c15-a900-90b8868bd7be.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1a542c99-34eb-41e5-873c-c01a8fbede2b.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1a54816f-9b63-4925-ad16-6a964ee8e94b.webp",
+      "bytes": 9112,
+      "sha256": "e1543508242c4d2cd81bf310a091a1bd4f82bf370d9f7873ecda79760f9e9bf0",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1a8b61c9-3d7b-4ad4-a5e9-6de72487cc47.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1aaf4a90-db2d-4e15-8fbb-5c4808a963f8.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1ac468f6-20f5-4b7b-9048-3a7bc838a141.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1ba28cd0-24c5-48b4-8348-bcd5410883a0.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1bf4db7b-734d-4bc3-9462-e99d667b9ee2.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1bf7ca9b-a524-4164-a3e3-a7d26c0e02f2.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1c038f60-99c6-4898-abdb-184733ff2f22.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1c37d472-beb4-4c41-953f-14470da0e724.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1c419eec-5a9c-4ad7-b24e-28e839c8dc9b.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1cbd9b3d-6c67-4e57-b2d0-a7ba79b33fb4.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1cdf0dbf-8597-40bb-9c2e-a873f889427d.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1d09325f-f9af-47e9-8e38-24e960e2a805.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1de2a433-636a-4e2c-a141-8d8840a1ed9c.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1e03ab70-b55a-4cfb-bd7a-b67b63212ba8.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1e618680-f287-4e38-af50-41d9545a49f3.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1e6be269-6e6a-414d-acf6-bd7ca904b289.webp",
+      "bytes": 9580,
+      "sha256": "5d806cb145b80c50d9d5d600eb642fc2482a99f62c84cf01eb6c9a2bd39853ae",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1e7777bc-6e96-4351-a067-10e881e62893.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1ec9830c-2499-4336-8228-09f15768e3e1.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1ee09e12-229d-4744-b0d4-3c07061a0be9.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1eedf08d-2a2d-4fd4-b506-e40f367b8472.webp",
+      "bytes": 8794,
+      "sha256": "e3c03cdf463f23ed733864bb0c13aafd0521ed164a6ea59a046af883b14c6987",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1efad870-52c7-43c4-847d-a409995586d2.webp",
+      "bytes": 9876,
+      "sha256": "b9f20b81993eb599adb195fe764ac746a7c731c1b85e8ee81571c1a5dacbee13",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1f04be3c-8342-4180-8777-c6996812683a.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1f2f3ebd-dedf-45ab-9592-1569f566f809.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1f4b5735-ffab-4a27-8e8a-84589b1261d0.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1f8fede6-3e94-49de-b7bd-480544dbcc5a.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1f9fc21e-c276-4557-89ae-c2ca143ce844.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1fbbdd82-abd6-49be-9f45-250225a8c2f4.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1fcf3fa2-963f-4ac1-b306-4017c7d3282c.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1fd54cb2-83e5-4a52-b709-b029bed6e34c.webp",
+      "bytes": 10096,
+      "sha256": "0ce45bb681b88a9503251966a30b6c641269734701d232411e9dcb63849b5810",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1fd7fb8b-d405-4433-82a4-ce49aa177f25.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/1fff433f-5d17-477e-8fa9-ff8b4082955a.webp",
+      "bytes": 9920,
+      "sha256": "e3e693bb254e9d36f7d0638768d42fc6cf875e9a6175ebd6990826de34126239",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2a60f106-aa31-4d84-86ca-5719d156ea7d.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2a770cb5-c9ee-4ab0-b9ee-4d9c50d2d6fe.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2a8f0a21-2a6b-4c26-99df-38f09209245c.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2ab41637-d790-4678-a2b9-4ba545e8152f.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2ae47938-dcae-4062-aff5-a7a313fe2561.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2af5272f-10ac-4b9c-a805-5b0c11c02920.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2b00ff52-cb96-4e69-b944-dbdb79c6ff5b.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2b407613-ed9b-4c9d-bfbb-4bfe7b3eeff8.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2b69ec64-e216-4cd2-a7c9-02ebd2a8c5c0.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2b81af33-ce98-4083-bae8-1916ce1103c8.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2b904286-e019-4096-9fb1-09d05c353918.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2ba35c01-1a8e-47c9-a494-0aaeb324ddb0.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2c155eb3-ca9c-48aa-bbad-f190240a9132.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2c1b9d40-cd43-4078-a883-3fc15ce9c8f9.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2cb2de54-fd07-479f-842b-dc9cce543bff.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2d1a038c-6a09-4f55-80e6-e0119b703628.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2d280c07-fede-448b-8e84-0bce75d1dd2e.webp",
+      "bytes": 10778,
+      "sha256": "d683cdab61dc871622ada9bc8a8115e9fe7352a46597ab5569e13dd04110a1bc",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2d53d890-17c2-4c35-9597-8d90ef7f2590.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2d67a02c-3fe4-456b-a4ee-0c3baef76383.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2d921c1c-a59f-458e-a7c8-8edf9a07a85e.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2db3c6e0-7757-4d1e-912e-419709f7220f.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2ddb2995-ab67-4568-b156-ce3b05e2327e.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "catalogue/products/2de7dbd9-7ab7-44e6-b201-4cefeefcff2d.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/0c88f407-d022-40a1-9328-ae6da20ad8cd.webp",
+      "bytes": 9692,
+      "sha256": "999424366122b7bd061e9bd657f5588587f2cdd08cbbcb5638e35fb7ef0b6fff",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/0e958bdb-ba37-46eb-8e5b-994a72c86ded.webp",
+      "bytes": 9804,
+      "sha256": "437138c35003d9c27ec4cfed64f744da4e09be5e2328844b5da47ca457a9c446",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/1a54816f-9b63-4925-ad16-6a964ee8e94b.webp",
+      "bytes": 9112,
+      "sha256": "e1543508242c4d2cd81bf310a091a1bd4f82bf370d9f7873ecda79760f9e9bf0",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/1e6be269-6e6a-414d-acf6-bd7ca904b289.webp",
+      "bytes": 9580,
+      "sha256": "5d806cb145b80c50d9d5d600eb642fc2482a99f62c84cf01eb6c9a2bd39853ae",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/1eedf08d-2a2d-4fd4-b506-e40f367b8472.webp",
+      "bytes": 8794,
+      "sha256": "e3c03cdf463f23ed733864bb0c13aafd0521ed164a6ea59a046af883b14c6987",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/1efad870-52c7-43c4-847d-a409995586d2.webp",
+      "bytes": 9876,
+      "sha256": "b9f20b81993eb599adb195fe764ac746a7c731c1b85e8ee81571c1a5dacbee13",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/1fd54cb2-83e5-4a52-b709-b029bed6e34c.webp",
+      "bytes": 10096,
+      "sha256": "0ce45bb681b88a9503251966a30b6c641269734701d232411e9dcb63849b5810",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/1fff433f-5d17-477e-8fa9-ff8b4082955a.webp",
+      "bytes": 9920,
+      "sha256": "e3e693bb254e9d36f7d0638768d42fc6cf875e9a6175ebd6990826de34126239",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/products/2d280c07-fede-448b-8e84-0bce75d1dd2e.webp",
+      "bytes": 10778,
+      "sha256": "d683cdab61dc871622ada9bc8a8115e9fe7352a46597ab5569e13dd04110a1bc",
+      "width": 800,
+      "height": 800
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261013-WA0003.webp",
+      "bytes": 195838,
+      "sha256": "803ecc843da2c13e860ed9f1d7914ff2e0fac16690d9c5d49d92cfd36ce0f203",
+      "width": 1350,
+      "height": 1800
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0000.webp",
+      "bytes": 62120,
+      "sha256": "3282c85591d5f119d1f9d0498e53824e0f6ca902a866fe6f5cf6cc9a209d88ec",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0001.webp",
+      "bytes": 65652,
+      "sha256": "9a90946835b38f4cca19a88f24060cc2fea2b77c1729785be9902f128deef3b2",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0002.webp",
+      "bytes": 38962,
+      "sha256": "282a257b3e0cfc2990a804829c6d755b9d79e7f3ad2a5fcd79ede748ce9c66a8",
+      "width": 1080,
+      "height": 1000
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0003.webp",
+      "bytes": 70998,
+      "sha256": "6d9999369d33e3b2e809994db1575a958bcdc58f44f8bdeb9cff923aa2d6cc7e",
+      "width": 837,
+      "height": 630
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0004.webp",
+      "bytes": 76206,
+      "sha256": "151a4cdde130ebd46017b3e93fdee03ce7273b4adcb3a45f9deebe0fa50e2717",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0005.webp",
+      "bytes": 93002,
+      "sha256": "a72c25f9ce0023b814b4a8d7e03b0b602cce527aea10f7059de9f8db05a28091",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0006.webp",
+      "bytes": 85750,
+      "sha256": "3408d05cccecd82ee49328354e4094cdca62d1ffbf8a60c8dcd64acbb67673a8",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0007.webp",
+      "bytes": 100300,
+      "sha256": "306638331bb5e33c32504a645a261e7733063ce78397166275b57c642cba098d",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0008.webp",
+      "bytes": 103440,
+      "sha256": "d7ba53196e1b08c67d9f7634bee39a8123973c960f2839e8706a0ac93dd995c4",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0009.webp",
+      "bytes": 107970,
+      "sha256": "97b9326088a84aad725bde86682f4e5778c5fe51f0312f921a437aba4fb156e3",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0010.webp",
+      "bytes": 96268,
+      "sha256": "d213fc92d9cfe735f5c6640c400e2a3489b0790e095a8aeeaa1678d8c6bbb5e5",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0011.webp",
+      "bytes": 84332,
+      "sha256": "c44c004b006078e9ac8ecedd94b84e0025a9339703300e4d3ee4aea47e238134",
+      "width": 780,
+      "height": 1040
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0012.webp",
+      "bytes": 107232,
+      "sha256": "914d757d704d075cf1ee99c610e79a3c6cfe276ace549736859bfd8714247b89",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0013.webp",
+      "bytes": 112354,
+      "sha256": "6bfd5e845229cfb352b5bc86103e451fec3ac89d91eb79f37c4e146e8ce86e84",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0014.webp",
+      "bytes": 115444,
+      "sha256": "61c83395c91d976881e2132f80c14df407522ac47d7ef322c04572f19e8e4f30",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0015.webp",
+      "bytes": 112728,
+      "sha256": "8a9fc8e1ee658792f2c43b218305610e9c1309e3eb46104758d074bd6f539e92",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0016.webp",
+      "bytes": 114826,
+      "sha256": "8a6c0b9e3614c2e7c08792ec6a907b126bc7e2b1b288290d54c385a4877bf315",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0017.webp",
+      "bytes": 113094,
+      "sha256": "09a4034f9dc607254fe7b7de67cab34ab5043f02904e10bdfb9eb8d7fdcac5e3",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0018.webp",
+      "bytes": 123268,
+      "sha256": "497042a860385459f15382cde6a2c28581a9d6f9527723c1d3f7e1f0a713b6b6",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0019.webp",
+      "bytes": 130618,
+      "sha256": "316465002b8f97cc65ac2ad1230be9deeee9fa2e9a635fceb12b3436052d0c8e",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0020.webp",
+      "bytes": 123540,
+      "sha256": "7bd38590e0417441fcdb60a76f06569b3f120fba0b7d5cfb0b04b4aea578380b",
+      "width": 780,
+      "height": 1040
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0021.webp",
+      "bytes": 111914,
+      "sha256": "e36d481a2d46a3e4f0bc06a9a6246ce536c075eb22b286086dd872513dea0328",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0022.webp",
+      "bytes": 137268,
+      "sha256": "1ed924a97e2ddf485aa1104a4c3bc78c31f22940163594d8488e4f7341a99f65",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0023.webp",
+      "bytes": 144632,
+      "sha256": "3f93ebe5baf673dbcaf0be077faf688eaf6ad6d2d0331ff43ac2c41bd3c57aca",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0024.webp",
+      "bytes": 102496,
+      "sha256": "f53dd2b671244ce619d3edaa12f6a633b0ccf1d518bbe4a4fdbc73424f984ec6",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0025.webp",
+      "bytes": 121778,
+      "sha256": "5782fa3dfe3982d7ab88e4d09280cfaf54578220dddc132c9718e25ffec276c5",
+      "width": 1320,
+      "height": 1195
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0026.webp",
+      "bytes": 159172,
+      "sha256": "20c5e3730d59c11e741cfca36ab3d55dd2a5e55e40ea5dc5b693dfa3f6762861",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0027.webp",
+      "bytes": 170482,
+      "sha256": "bc971c05002323e03d6c1df2f4e6ed516669c289a2d5d5bc0875ecf0735c7ce8",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0028.webp",
+      "bytes": 194110,
+      "sha256": "31082fcd2d3b416592b960887f10385f42548b2c35ec53a5f9187da99433a1ee",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0029.webp",
+      "bytes": 185174,
+      "sha256": "80edd7563c92c27f2814b375790874fb446dd10a3f96dc19d4136d1638cdcaed",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0030.webp",
+      "bytes": 233978,
+      "sha256": "4e7b29666b88c4c6d1632e15382d27b4ed86caf2693acf4da4a8385cd010b0a8",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0031.webp",
+      "bytes": 254604,
+      "sha256": "e3e8c67b9221942f6db5d5c07baf526b7815316bfc4a9f2cc16bd33a930a80ed",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0032.webp",
+      "bytes": 177716,
+      "sha256": "0fa38f458e3da3125fe2ca83b5ab674068259748605efff45794d485711ed79d",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0033.webp",
+      "bytes": 146684,
+      "sha256": "93b9149bee1c3b0c2e8c0b516c2ba856713e27f9c994ba5d52edd534d632b30d",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0034.webp",
+      "bytes": 159070,
+      "sha256": "25389664807d673c08027f5c9483b301860d9a2a66aa5f9a85df6a465ed4e9fa",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0035.webp",
+      "bytes": 151646,
+      "sha256": "2a4547269ecab74e841ff487fe0d7979d3c8fef4dcf4426c160f7aec7f4ae6f2",
+      "width": 899,
+      "height": 1599
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0036.webp",
+      "bytes": 271602,
+      "sha256": "11c500b29a2844dbb48aa43eb82c731ab48b1d92a1f0abe3f73a2c844152ffde",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0037.webp",
+      "bytes": 157234,
+      "sha256": "cb9532e26d73e6afd51e4a9092f0e8eda130f637071d1866319d6918afe2ce73",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0038.webp",
+      "bytes": 256116,
+      "sha256": "a26ebaab1be5ab16488666c9c0e01a9e17a2338fc3a79dd08b42a012deca4730",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0039.webp",
+      "bytes": 172650,
+      "sha256": "fc91d7429a0d3f20beb340faf1b48d37e28ca025c3ba1a3b00c8ec86c2c502b1",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0040.webp",
+      "bytes": 156714,
+      "sha256": "f24d485fef9b4ff17cfb2691c98990a7ae25464cd6d54e71936d2cc7f06b2fa1",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0041.webp",
+      "bytes": 141952,
+      "sha256": "ba2e0e84582845b9b31755c1862b454abad896d286ec89f4222a663ba5ed86a0",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0042.webp",
+      "bytes": 167684,
+      "sha256": "7b6364b8a15cd54a083ee59df53f5b2d52f14e841b5bf9c0b700f69441febdfc",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0043.webp",
+      "bytes": 194232,
+      "sha256": "0079eacd0761160b8a0e9b935b14a6e592c7f91ad56fa7626ab0c97f9fc06d23",
+      "width": 848,
+      "height": 1264
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0044.webp",
+      "bytes": 131380,
+      "sha256": "ecfb5c8b2bf1876ae3f76715a9f160fcbdd677e5ab7700580eeda6207f31eb71",
+      "width": 861,
+      "height": 1280
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0045.webp",
+      "bytes": 230542,
+      "sha256": "fe50f0472599d6b09f42a0e8093bd5db23f3f3848286c846256756b96b0ba262",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0046.webp",
+      "bytes": 192746,
+      "sha256": "06f43127048b9d93457fa1a09d48c9bd0227919433ee5431aa0cf5562afb52f7",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0047.webp",
+      "bytes": 237078,
+      "sha256": "c3cea374e1b2a406e60afe619e4ba6b7066f712386e3ba9bc6250fed4a99ed7d",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0048.webp",
+      "bytes": 359550,
+      "sha256": "73e1a8e8828fb1d3c0478041a33df81d6db1b8eaa27a801d496e3fd05d5dee83",
+      "width": 900,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0049.webp",
+      "bytes": 144132,
+      "sha256": "816f4d90b35d0c9788b6bd6850d6658bc28ed055a07e6e257d7e4a624b5fd620",
+      "width": 1162,
+      "height": 1280
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0050.webp",
+      "bytes": 261888,
+      "sha256": "d3692031b15b5a0fe733dc852f48cede1332951cae50f9eee4fbdaa85f301829",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/catalogue/new-arrivals/IMG-20261107-WA0051.webp",
+      "bytes": 234604,
+      "sha256": "1d7b7922e59af62806768b0af79a1642b5d09c09e8231e734ed2aed72a843620",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261013-WA0003.webp",
+      "bytes": 195838,
+      "sha256": "803ecc843da2c13e860ed9f1d7914ff2e0fac16690d9c5d49d92cfd36ce0f203",
+      "width": 1350,
+      "height": 1800
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0000.webp",
+      "bytes": 62120,
+      "sha256": "3282c85591d5f119d1f9d0498e53824e0f6ca902a866fe6f5cf6cc9a209d88ec",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0001.webp",
+      "bytes": 65652,
+      "sha256": "9a90946835b38f4cca19a88f24060cc2fea2b77c1729785be9902f128deef3b2",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0002.webp",
+      "bytes": 38962,
+      "sha256": "282a257b3e0cfc2990a804829c6d755b9d79e7f3ad2a5fcd79ede748ce9c66a8",
+      "width": 1080,
+      "height": 1000
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0003.webp",
+      "bytes": 70998,
+      "sha256": "6d9999369d33e3b2e809994db1575a958bcdc58f44f8bdeb9cff923aa2d6cc7e",
+      "width": 837,
+      "height": 630
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0004.webp",
+      "bytes": 76206,
+      "sha256": "151a4cdde130ebd46017b3e93fdee03ce7273b4adcb3a45f9deebe0fa50e2717",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0005.webp",
+      "bytes": 93002,
+      "sha256": "a72c25f9ce0023b814b4a8d7e03b0b602cce527aea10f7059de9f8db05a28091",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0006.webp",
+      "bytes": 85750,
+      "sha256": "3408d05cccecd82ee49328354e4094cdca62d1ffbf8a60c8dcd64acbb67673a8",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0007.webp",
+      "bytes": 100300,
+      "sha256": "306638331bb5e33c32504a645a261e7733063ce78397166275b57c642cba098d",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0008.webp",
+      "bytes": 103440,
+      "sha256": "d7ba53196e1b08c67d9f7634bee39a8123973c960f2839e8706a0ac93dd995c4",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0009.webp",
+      "bytes": 107970,
+      "sha256": "97b9326088a84aad725bde86682f4e5778c5fe51f0312f921a437aba4fb156e3",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0010.webp",
+      "bytes": 96268,
+      "sha256": "d213fc92d9cfe735f5c6640c400e2a3489b0790e095a8aeeaa1678d8c6bbb5e5",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0011.webp",
+      "bytes": 84332,
+      "sha256": "c44c004b006078e9ac8ecedd94b84e0025a9339703300e4d3ee4aea47e238134",
+      "width": 780,
+      "height": 1040
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0012.webp",
+      "bytes": 107232,
+      "sha256": "914d757d704d075cf1ee99c610e79a3c6cfe276ace549736859bfd8714247b89",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0013.webp",
+      "bytes": 112354,
+      "sha256": "6bfd5e845229cfb352b5bc86103e451fec3ac89d91eb79f37c4e146e8ce86e84",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0014.webp",
+      "bytes": 115444,
+      "sha256": "61c83395c91d976881e2132f80c14df407522ac47d7ef322c04572f19e8e4f30",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0015.webp",
+      "bytes": 112728,
+      "sha256": "8a9fc8e1ee658792f2c43b218305610e9c1309e3eb46104758d074bd6f539e92",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0016.webp",
+      "bytes": 114826,
+      "sha256": "8a6c0b9e3614c2e7c08792ec6a907b126bc7e2b1b288290d54c385a4877bf315",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0017.webp",
+      "bytes": 113094,
+      "sha256": "09a4034f9dc607254fe7b7de67cab34ab5043f02904e10bdfb9eb8d7fdcac5e3",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0018.webp",
+      "bytes": 123268,
+      "sha256": "497042a860385459f15382cde6a2c28581a9d6f9527723c1d3f7e1f0a713b6b6",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0019.webp",
+      "bytes": 130618,
+      "sha256": "316465002b8f97cc65ac2ad1230be9deeee9fa2e9a635fceb12b3436052d0c8e",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0020.webp",
+      "bytes": 123540,
+      "sha256": "7bd38590e0417441fcdb60a76f06569b3f120fba0b7d5cfb0b04b4aea578380b",
+      "width": 780,
+      "height": 1040
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0021.webp",
+      "bytes": 111914,
+      "sha256": "e36d481a2d46a3e4f0bc06a9a6246ce536c075eb22b286086dd872513dea0328",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0022.webp",
+      "bytes": 137268,
+      "sha256": "1ed924a97e2ddf485aa1104a4c3bc78c31f22940163594d8488e4f7341a99f65",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0023.webp",
+      "bytes": 144632,
+      "sha256": "3f93ebe5baf673dbcaf0be077faf688eaf6ad6d2d0331ff43ac2c41bd3c57aca",
+      "width": 1040,
+      "height": 780
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0024.webp",
+      "bytes": 102496,
+      "sha256": "f53dd2b671244ce619d3edaa12f6a633b0ccf1d518bbe4a4fdbc73424f984ec6",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0025.webp",
+      "bytes": 121778,
+      "sha256": "5782fa3dfe3982d7ab88e4d09280cfaf54578220dddc132c9718e25ffec276c5",
+      "width": 1320,
+      "height": 1195
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0026.webp",
+      "bytes": 159172,
+      "sha256": "20c5e3730d59c11e741cfca36ab3d55dd2a5e55e40ea5dc5b693dfa3f6762861",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0027.webp",
+      "bytes": 170482,
+      "sha256": "bc971c05002323e03d6c1df2f4e6ed516669c289a2d5d5bc0875ecf0735c7ce8",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0028.webp",
+      "bytes": 194110,
+      "sha256": "31082fcd2d3b416592b960887f10385f42548b2c35ec53a5f9187da99433a1ee",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0029.webp",
+      "bytes": 185174,
+      "sha256": "80edd7563c92c27f2814b375790874fb446dd10a3f96dc19d4136d1638cdcaed",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0030.webp",
+      "bytes": 233978,
+      "sha256": "4e7b29666b88c4c6d1632e15382d27b4ed86caf2693acf4da4a8385cd010b0a8",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0031.webp",
+      "bytes": 254604,
+      "sha256": "e3e8c67b9221942f6db5d5c07baf526b7815316bfc4a9f2cc16bd33a930a80ed",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0032.webp",
+      "bytes": 177716,
+      "sha256": "0fa38f458e3da3125fe2ca83b5ab674068259748605efff45794d485711ed79d",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0033.webp",
+      "bytes": 146684,
+      "sha256": "93b9149bee1c3b0c2e8c0b516c2ba856713e27f9c994ba5d52edd534d632b30d",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0034.webp",
+      "bytes": 159070,
+      "sha256": "25389664807d673c08027f5c9483b301860d9a2a66aa5f9a85df6a465ed4e9fa",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0035.webp",
+      "bytes": 151646,
+      "sha256": "2a4547269ecab74e841ff487fe0d7979d3c8fef4dcf4426c160f7aec7f4ae6f2",
+      "width": 899,
+      "height": 1599
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0036.webp",
+      "bytes": 271602,
+      "sha256": "11c500b29a2844dbb48aa43eb82c731ab48b1d92a1f0abe3f73a2c844152ffde",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0037.webp",
+      "bytes": 157234,
+      "sha256": "cb9532e26d73e6afd51e4a9092f0e8eda130f637071d1866319d6918afe2ce73",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0038.webp",
+      "bytes": 256116,
+      "sha256": "a26ebaab1be5ab16488666c9c0e01a9e17a2338fc3a79dd08b42a012deca4730",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0039.webp",
+      "bytes": 172650,
+      "sha256": "fc91d7429a0d3f20beb340faf1b48d37e28ca025c3ba1a3b00c8ec86c2c502b1",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0040.webp",
+      "bytes": 156714,
+      "sha256": "f24d485fef9b4ff17cfb2691c98990a7ae25464cd6d54e71936d2cc7f06b2fa1",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0041.webp",
+      "bytes": 141952,
+      "sha256": "ba2e0e84582845b9b31755c1862b454abad896d286ec89f4222a663ba5ed86a0",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0042.webp",
+      "bytes": 167684,
+      "sha256": "7b6364b8a15cd54a083ee59df53f5b2d52f14e841b5bf9c0b700f69441febdfc",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0043.webp",
+      "bytes": 194232,
+      "sha256": "0079eacd0761160b8a0e9b935b14a6e592c7f91ad56fa7626ab0c97f9fc06d23",
+      "width": 848,
+      "height": 1264
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0044.webp",
+      "bytes": 131380,
+      "sha256": "ecfb5c8b2bf1876ae3f76715a9f160fcbdd677e5ab7700580eeda6207f31eb71",
+      "width": 861,
+      "height": 1280
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0045.webp",
+      "bytes": 230542,
+      "sha256": "fe50f0472599d6b09f42a0e8093bd5db23f3f3848286c846256756b96b0ba262",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0046.webp",
+      "bytes": 192746,
+      "sha256": "06f43127048b9d93457fa1a09d48c9bd0227919433ee5431aa0cf5562afb52f7",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0047.webp",
+      "bytes": 237078,
+      "sha256": "c3cea374e1b2a406e60afe619e4ba6b7066f712386e3ba9bc6250fed4a99ed7d",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0048.webp",
+      "bytes": 359550,
+      "sha256": "73e1a8e8828fb1d3c0478041a33df81d6db1b8eaa27a801d496e3fd05d5dee83",
+      "width": 900,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0049.webp",
+      "bytes": 144132,
+      "sha256": "816f4d90b35d0c9788b6bd6850d6658bc28ed055a07e6e257d7e4a624b5fd620",
+      "width": 1162,
+      "height": 1280
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0050.webp",
+      "bytes": 261888,
+      "sha256": "d3692031b15b5a0fe733dc852f48cede1332951cae50f9eee4fbdaa85f301829",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "static/advertising/uploads/IMG-20261107-WA0051.webp",
+      "bytes": 234604,
+      "sha256": "1d7b7922e59af62806768b0af79a1642b5d09c09e8231e734ed2aed72a843620",
+      "width": 1200,
+      "height": 1600
+    },
+    {
+      "path": "catalogue/PLACEHOLDER.webp",
+      "bytes": 5436,
+      "sha256": "894ebdfe7e966c117c053458a143e27e3bd99fa61968ab54815dafe7342156c7",
+      "width": 800,
+      "height": 800
+    }
+  ]
+}
