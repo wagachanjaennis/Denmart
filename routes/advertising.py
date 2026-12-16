@@ -29,6 +29,15 @@ from services.product_images import product_image_sources, product_image_source,
 from routes.dev_admin import _dev_ok, _business, _audit
 
 bp = Blueprint("advertising", __name__)
+
+
+@bp.after_request
+def _no_store_advert_control(response):
+    if request.path == "/advertcontrol" or request.path.startswith("/advertcontrol/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
 CAMPAIGNS_KEY = "advert_campaigns"
 PUBLISHED_KEY = "advert_published_campaign"
 SCHEDULED_KEY = "advert_scheduled_campaigns"
@@ -92,11 +101,11 @@ def _prepare_campaign_for_zone(campaign, zone="main"):
     is_cake = zone == "left" and any(term in str(result.get("name") or "").lower()
                                       for term in ("cake", "eglah"))
     if zone == "left":
-        fallback_art, bg1, bg2 = "/static/advertising/gifs/eglahs-cake-artwork-loop.gif", "#1a0c20", "#67314e"
+        fallback_art, bg1, bg2 = "/static/advertising/gifs/Eglahs-Cakes-Left-Screen-Yellow.gif", "#1a0c20", "#67314e"
     elif zone == "right":
-        fallback_art, bg1, bg2 = "/static/advertising/gifs/denmart-supermarket-shopping.gif", "#07162b", "#12558b"
+        fallback_art, bg1, bg2 = "/static/advertising/gifs/Denmart-Right-Screen-Advertisement-Yellow.gif", "#07162b", "#12558b"
     else:
-        fallback_art, bg1, bg2 = "/static/advertising/gifs/denmart-supermarket-colorful.gif", "#061b27", "#08756c"
+        fallback_art, bg1, bg2 = "/static/advertising/gifs/Denmart-Main-Advertisement-Yellow.gif", "#061b27", "#08756c"
     for index, scene in enumerate(slides):
         if not isinstance(scene, dict):
             continue
@@ -173,7 +182,7 @@ def default_campaign(zone="main"):
               "audio_name": "", "audio_mime": "", "audio_volume": 0.28, "audio_loop": True,
               "updated_at": "built-in-editable-gif-v2"}
     if zone == "left":
-        image = "/static/advertising/gifs/eglahs-cake-artwork-loop.gif"
+        image = "/static/advertising/gifs/Eglahs-Cakes-Left-Screen-Yellow.gif"
         slides = [_default_scene_design("EGLAH’S CAKES",
                   "Custom cakes for birthdays, weddings, celebrations and every special moment.",
                   "CALL / WHATSAPP +254 794 241 177", image, "left-cake-1", "#1a0c20", "#67314e",
@@ -189,11 +198,11 @@ def default_campaign(zone="main"):
     if zone == "right":
         slides = [
             _default_scene_design("YOUR EVERYDAY STORE", "Groceries, home care and daily essentials in one convenient place.",
-                "EXPLORE DENMART ONLINE", "/static/advertising/gifs/denmart-supermarket-shopping.gif",
+                "EXPLORE DENMART ONLINE", "/static/advertising/gifs/Denmart-Right-Screen-Advertisement-Yellow.gif",
                 "right-scene-1", "#07162b", "#12558b", show_qr=True,
                 ticker="SHOP SMART  •  LIVE BETTER  •  DENMART.CO.KE"),
             _default_scene_design("QUALITY PRODUCTS. GREAT PRICES.", "Make your everyday shopping list with Denmart.",
-                "VISIT DENMART.CO.KE", "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+                "VISIT DENMART.CO.KE", "/static/advertising/gifs/Denmart-Main-Advertisement-Yellow.gif",
                 "right-scene-2", "#07162b", "#12558b", show_qr=True,
                 ticker="DENMART SUPERMARKET  •  YOUR EVERYDAY SHOPPING DESTINATION")]
         return {**common, "id": "denmart-right-screen-fallback-2026", "name": "Denmart · Right Screen Showcase",
@@ -201,15 +210,15 @@ def default_campaign(zone="main"):
                 "show_qr": True, "duration": 8, "slides": slides}
     slides = [
         _default_scene_design("WELCOME TO DENMART ONLINE", "Everyday essentials. A simpler way to shop.",
-            "VISIT DENMART.CO.KE", "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+            "VISIT DENMART.CO.KE", "/static/advertising/gifs/Denmart-Main-Advertisement-Yellow.gif",
             "main-scene-1", "#061b27", "#08756c", show_qr=True,
             ticker="WELCOME TO DENMART  •  EVERYDAY ESSENTIALS  •  DENMART.CO.KE"),
         _default_scene_design("SHOP SMART. LIVE BETTER.", "Find the products your home and family need, all in one place.",
-            "EXPLORE DENMART ONLINE", "/static/advertising/gifs/denmart-supermarket-shopping.gif",
+            "EXPLORE DENMART ONLINE", "/static/advertising/gifs/Denmart-Right-Screen-Advertisement-Yellow.gif",
             "main-scene-2", "#061b27", "#08756c", show_qr=True,
             ticker="QUALITY PRODUCTS  •  GREAT PRICES  •  DENMART.CO.KE"),
         _default_scene_design("EXPERIENCE DENMART SUPERMARKET", "A more convenient way to shop for everyday favourites.",
-            "SHOP AT DENMART TODAY", "/static/advertising/gifs/denmart-supermarket-colorful.gif",
+            "SHOP AT DENMART TODAY", "/static/advertising/gifs/Denmart-Main-Advertisement-Yellow.gif",
             "main-scene-3", "#061b27", "#08756c", show_qr=True,
             ticker="DENMART SUPERMARKET  •  SHOP SMART  •  LIVE BETTER")]
     return {**common, "id": "denmart-welcome-2026", "name": "Denmart Screen — Editable Animated Showcase",
@@ -360,6 +369,10 @@ def _valid_campaign(raw, allow_incomplete_schedule=False):
             "product_name": re.sub(r"\s+", " ", str(item.get("product_name") or "")).strip()[:180],
             "show_qr": bool(item.get("show_qr", False)),
             "duration": max(3, min(15, int(item.get("duration") or 6))),
+            # A scene may have its own original MP4, independent of the campaign-wide video.
+            "media_asset_id": re.sub(r"[^a-zA-Z0-9_-]", "", str(item.get("media_asset_id") or ""))[:80],
+            "media_name": re.sub(r"[\\/\x00-\x1f]", "", str(item.get("media_name") or ""))[:160],
+            "media_mime": "video/mp4" if item.get("media_asset_id") else "",
         }
         # The visual editor stores layers inside the existing campaign JSON setting.
         # No new database table or migration is required.
@@ -860,6 +873,15 @@ def save_campaign():
         # SystemSetting row. Reject stale references before either draft-save or
         # publish, rather than silently publishing a broken image URL.
         for scene in campaign.get("slides", []):
+            scene_media_id = str(scene.get("media_asset_id") or "")
+            if scene_media_id:
+                stored_raw = _setting(business.id, "advert_asset_" + scene_media_id, "")
+                try:
+                    stored_asset = json.loads(stored_raw) if stored_raw else {}
+                except Exception:
+                    stored_asset = {}
+                if stored_asset.get("mime") != "video/mp4":
+                    raise ValueError("A video attached to one of the scenes is missing or is not a supported MP4. Upload it again before saving or publishing.")
             image_urls = list(scene.get("image_urls") or [])
             image_urls.extend([scene.get("image_url") or ""])
             design = scene.get("design") if isinstance(scene.get("design"), dict) else {}

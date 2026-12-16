@@ -15,8 +15,6 @@
   let currentState = api.getState();
   let activeScene = 0;
   let selectedLayer = null;
-  let activeTextLayerId = null;
-  let autosaveTimer = null;
   let activeTool = 'select';
   let dragState = null;
   let statusMessage = '';
@@ -31,15 +29,6 @@
   // the visual workspace. They still use the existing campaign endpoints and database rows.
   const oldFrame = $('advertPreviewFrame');
   if (oldFrame && host) host.appendChild(oldFrame);
-  // Keep saved-campaign selection, edit and delete controls in the always-visible toolbar area.
-  const campaignPanel = document.querySelector('[data-ad-legacy-panel="campaigns"]');
-  const campaignDock = $('adCampaignManagerDock');
-  if (campaignPanel && campaignDock) {
-    const manager = campaignPanel.querySelector('.campaign-manager-row');
-    const managerNote = campaignPanel.querySelector('.campaign-manager-note');
-    if (manager) campaignDock.appendChild(manager);
-    if (managerNote) campaignDock.appendChild(managerNote);
-  }
   ['campaigns', 'settings', 'upload', 'ai'].forEach((key) => {
     const section = document.querySelector(`[data-ad-legacy-panel="${key}"]`);
     if (section && advancedContent) advancedContent.appendChild(section);
@@ -52,7 +41,7 @@
   if (visibleName && originalName) {
     visibleName.value = originalName.value;
     visibleName.addEventListener('input', () => { originalName.value = visibleName.value.slice(0, 120); });
-    visibleName.addEventListener('change', () => { api.refresh(); scheduleAutosave(); });
+    visibleName.addEventListener('change', () => api.refresh());
   }
 
   function state() { currentState = api.getState() || currentState || {}; return currentState; }
@@ -65,36 +54,6 @@
   }
   function elements() { const d = design(false); return Array.isArray(d.elements) ? d.elements : []; }
   function getLayer() { return elements().find((el) => String(el.id) === String(selectedLayer)) || null; }
-  const textLayerTypes = new Set(['text', 'number', 'badge', 'sticker']);
-  function isTextLayer(el) { return !!el && textLayerTypes.has(String(el.type)); }
-  function getInspectorLayer() {
-    const selected = getLayer();
-    if (isTextLayer(selected)) { activeTextLayerId = String(selected.id); return selected; }
-    let target = elements().find((el) => String(el.id) === String(activeTextLayerId) && isTextLayer(el));
-    if (!target) target = elements().find(isTextLayer);
-    if (!target) {
-      const d = design(true);
-      const source = slide();
-      target = baseLayer('text', { text: String(source.headline || 'WELCOME TO DENMART ONLINE'),
-        x: 110, y: 220, w: 900, h: 180, font_size: 76, weight: 900,
-        color: '#ffffff', fill: '#e63854', shadow: true, effect: 'rise' });
-      d.enabled = true;
-      d.elements = Array.isArray(d.elements) ? d.elements : [];
-      d.elements.unshift(target);
-    }
-    activeTextLayerId = String(target.id);
-    return target;
-  }
-  function scheduleAutosave() {
-    window.DenmartMarkAdvertEdited?.();
-    if (autosaveTimer) window.clearTimeout(autosaveTimer);
-    if (!api || typeof api.save !== 'function') return;
-    autosaveTimer = window.setTimeout(() => {
-      autosaveTimer = null;
-      api.save(false, true).catch((error) => setStatus(error.message || 'Automatic draft save failed. Use Save draft and check your connection.', 'error'));
-    }, 1200);
-  }
-  function cancelAutosave() { if (autosaveTimer) window.clearTimeout(autosaveTimer); autosaveTimer = null; }
   function uid() { return 'layer-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)); }
   function setStatus(message, kind) {
     statusMessage = message || '';
@@ -187,7 +146,7 @@
   }
   function chooseScene(index) {
     activeScene = Math.max(0, Math.min(slides().length - 1, Number(index) || 0));
-    selectedLayer = null; activeTextLayerId = null;
+    selectedLayer = null;
     if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
     renderAll();
   }
@@ -235,77 +194,36 @@
     adPropRadius: ['radius', Number], adPropEffect: ['effect', String], adPropDelay: ['delay', Number], adPropDuration: ['motion_duration', Number], adPropShadow: ['shadow', (v) => !!v]
   };
   function renderInspector() {
-    const selected = getLayer();
-    const el = getInspectorLayer();
-    // Never hide the Inspector or disable text entry. A non-text canvas selection
-    // leaves the last chosen text layer connected to the always-on writing controls.
-    const props = $('adLayerProperties'); const empty = $('adNoSelection');
-    if (props) { props.hidden = false; props.style.display = 'grid'; }
-    if (empty) { empty.hidden = false; empty.style.display = 'block'; }
-    const label = $('adSelectedLayerLabel');
-    if (label) label.textContent = 'Editing text · ' + safeText(el.text || elementNames[el.type] || 'Text').slice(0, 42);
-    const selector = $('adInspectorTextLayer');
-    if (selector) {
-      const textLayers = elements().filter(isTextLayer);
-      selector.replaceChildren();
-      textLayers.forEach((item, index) => {
-        const option = document.createElement('option');
-        option.value = String(item.id);
-        option.textContent = safeText(item.text || ('Text layer ' + (index + 1))).slice(0, 72);
-        selector.appendChild(option);
-      });
-      selector.value = String(el.id);
-    }
-    const textField = $('adPropText');
-    if (textField) {
-      textField.disabled = false;
-      textField.placeholder = 'Type your own wording here…';
-      textField.setAttribute('aria-label', 'Edit text layer ' + safeText(el.text || 'advertisement text'));
-    }
+    const el = getLayer(); const props = $('adLayerProperties'); const empty = $('adNoSelection');
+    if (props) props.hidden = !el; if (empty) empty.hidden = !!el;
+    const label = $('adSelectedLayerLabel'); if (label) label.textContent = el ? (elementNames[el.type] || 'Layer') + (el.text ? ' · ' + safeText(el.text).slice(0, 30) : '') : 'Select an element';
+    if (!el) return;
     Object.entries(inspectorFields).forEach(([id, [key]]) => {
       const node = $(id); if (!node) return;
       if (node.type === 'checkbox') node.checked = !!el[key];
       else if (id === 'adPropOpacity') node.value = Math.round(Math.max(0, Math.min(1, Number(el[key] ?? 1))) * 100);
       else if (node.type === 'color') node.value = /^#[0-9a-f]{6}$/i.test(String(el[key] || '')) ? el[key] : (id === 'adPropColor' ? '#ffffff' : id === 'adPropFill' ? '#e63854' : '#10243a');
-      else node.value = el[key] == null ? '' : String(el[key]);
+      else node.value = el[key] == null ? (id === 'adPropText' ? '' : '') : String(el[key]);
     });
-    const opacityOut = $('adPropOpacityOut');
-    if (opacityOut) opacityOut.textContent = Math.round(Math.max(0, Math.min(1, Number(el.opacity ?? 1))) * 100) + '%';
-    const durationOut = $('adPropDurationOut');
-    if (durationOut) durationOut.textContent = (Number(el.motion_duration) || 1.2).toFixed(1) + 's';
+    $('adPropOpacityOut').textContent = Math.round(Math.max(0, Math.min(1, Number(el.opacity ?? 1))) * 100) + '%';
+    $('adPropDurationOut').textContent = (Number(el.motion_duration) || 1.2).toFixed(1) + 's';
     document.querySelectorAll('[data-ad-align]').forEach((b) => b.classList.toggle('active', b.dataset.adAlign === (el.align || 'left')));
-    if (selected && !isTextLayer(selected) && empty) {
-      empty.textContent = 'The selected canvas item is ' + (elementNames[selected.type] || selected.type) + '. Text, font and text-colour controls remain connected to the text layer selected above.';
-    } else if (empty) {
-      empty.textContent = 'These controls stay available. Choose a text layer below to edit its wording, font, size and colours. Your edits auto-save as a draft.';
-    }
   }
   function renderBackground() {
     const d = design(false);
     const vals = { adBgColor: d.background || '#10243a', adBgColor2: d.background2 || '#45264f', adVideoTint: d.video_tint || '#10243a', adVideoTintOpacity: Math.round(Math.max(0, Math.min(.75, Number(d.video_tint_opacity) || 0)) * 100) };
     Object.entries(vals).forEach(([id, value]) => { if ($(id)) $(id).value = value; });
     if ($('adBgGradient')) $('adBgGradient').checked = d.gradient !== false;
-    if ($('adBgEffect')) $('adBgEffect').value = d.background_effect || 'none';
   }
   function renderAll() {
     updateHistoryButtons();
     currentState = api.getState() || currentState;
     activeScene = Math.max(0, Math.min(activeScene, Math.max(0, slides().length - 1)));
-    // Every scene opens in editable mode. Generate the normal starter design if
-    // necessary, and guarantee at least one real text layer for the Inspector.
-    const activeDesign = design(false);
-    if (!activeDesign.enabled || !Array.isArray(activeDesign.elements) || !activeDesign.elements.length) api.ensureDesign(activeScene);
-    const currentElements = elements();
-    const firstText = currentElements.find(isTextLayer);
-    if (!firstText) { const target = getInspectorLayer(); selectedLayer = String(target.id); }
-    else if (!getLayer() || (selectedLayer && !getLayer())) selectedLayer = String(firstText.id);
-    if (isTextLayer(getLayer())) activeTextLayerId = String(getLayer().id);
-    if (!activeTextLayerId || !elements().some((el) => String(el.id) === String(activeTextLayerId) && isTextLayer(el))) activeTextLayerId = String(firstText ? firstText.id : getInspectorLayer().id);
     if (visibleName && originalName) visibleName.value = currentState.name || originalName.value || '';
     renderTimeline(); renderLayers(); renderOverlay(); renderInspector(); renderBackground();
     if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
   }
-  function selectLayer(id) { selectedLayer = id == null ? null : String(id); const picked = getLayer(); if (isTextLayer(picked)) activeTextLayerId = String(picked.id); renderLayers(); renderOverlay(); renderInspector(); }
+  function selectLayer(id) { selectedLayer = id == null ? null : String(id); renderLayers(); renderOverlay(); renderInspector(); }
 
   function baseLayer(type, extra) {
     const defaults = {
@@ -327,22 +245,22 @@
     checkpoint();
     const d = design(true); if (!d) return;
     const el = baseLayer(type, extra);
-    d.enabled = true; d.elements = Array.isArray(d.elements) ? d.elements : []; d.elements.push(el); selectedLayer = el.id; activeTextLayerId = isTextLayer(el) ? String(el.id) : activeTextLayerId;
-    shell.classList.remove('design-disabled'); syncPlayer(true); renderAll(); scheduleAutosave(); setStatus((elementNames[type] || 'Layer') + ' added. Drag it on the canvas to position it.');
+    d.enabled = true; d.elements = Array.isArray(d.elements) ? d.elements : []; d.elements.push(el); selectedLayer = el.id;
+    shell.classList.remove('design-disabled'); syncPlayer(true); renderAll(); setStatus((elementNames[type] || 'Layer') + ' added. Drag it on the canvas to position it.');
   }
   function addCallToAction() {
     checkpoint();
     const d = design(true); if (!d) return;
     const back = baseLayer('rect', { x: 130, y: 760, w: 560, h: 112, fill: '#f5c943', radius: 24, stroke: '#ffffff', stroke_width: 0, effect: 'rise', motion_duration: 1.0, delay: .1 });
     const words = baseLayer('text', { text: 'SHOP NOW', x: 155, y: 784, w: 510, h: 70, font_size: 36, weight: 900, color: '#182538', fill: '#f5c943', align: 'center', effect: 'pop', motion_duration: .8, delay: .2 });
-    d.enabled = true; d.elements.push(back, words); selectedLayer = words.id; activeTextLayerId = String(words.id); syncPlayer(true); renderAll(); scheduleAutosave(); setStatus('CTA button added as two editable layers. Change the wording, colour and motion in the inspector.');
+    d.enabled = true; d.elements.push(back, words); selectedLayer = words.id; syncPlayer(true); renderAll(); setStatus('CTA button added as two editable layers. Change the wording, colour and motion in the inspector.');
   }
   function mutateDesign(callback, refreshPlayer) {
     checkpoint();
     const d = design(true); if (!d) return;
     callback(d);
     if (refreshPlayer !== false) syncPlayer(true);
-    renderOverlay(); renderLayers(); renderBackground(); scheduleAutosave();
+    renderOverlay(); renderLayers(); renderBackground();
   }
   function addImageLayer(url, label) {
     if (!url) return;
@@ -359,37 +277,10 @@
     else setStatus('Select a layer, then drag it on the canvas or use the inspector.');
   }
 
-  upload?.addEventListener('change', async (event) => {
-    const files = [...(event.target.files || [])].slice(0, 8);
-    if (!files.length) return;
-    const button = document.querySelector('[data-ad-tool="image"]');
-    if (button) button.disabled = true;
-    window.DenmartImageUploadStarted?.();
-    try {
-      for (const file of files) {
-        if (!(file.type.startsWith('image/') || /\.(gif|png|jpe?g|webp|avif)$/i.test(file.name))) {
-          throw new Error('Choose a GIF, PNG, JPG, WebP or AVIF image.');
-        }
-        if (typeof window.DenmartUploadAdImage !== 'function') throw new Error('The persistent image uploader is not ready. Refresh the page and try again.');
-        setStatus('Uploading ' + file.name + ' without flattening its frames…');
-        const uploaded = await window.DenmartUploadAdImage(file);
-        addImageLayer(uploaded.media_url, file.name);
-      }
-      setStatus(files.length > 1 ? files.length + ' images added. Animated GIFs remain animated.' : 'Image added. Animated GIFs remain animated.', 'success');
-      scheduleAutosave();
-    } catch (error) {
-      setStatus(error.message || 'The image could not be uploaded.', 'error');
-    } finally {
-      window.DenmartImageUploadFinished?.();
-      if (button) button.disabled = false;
-      event.target.value = '';
-    }
-  });
-
   Object.entries(inspectorFields).forEach(([id, [key, convert]]) => {
     const node = $(id); if (!node) return;
     const commit = () => {
-      const el = getInspectorLayer(); if (!el) return;
+      const el = getLayer(); if (!el) return;
       const raw = node.type === 'checkbox' ? node.checked : node.value;
       const value = convert(raw);
       if (typeof value === 'number' && !Number.isFinite(value)) return;
@@ -397,19 +288,13 @@
       el[key] = limits[key] && typeof value === 'number' ? Math.min(limits[key][1], Math.max(limits[key][0], value)) : value;
       if (id === 'adPropOpacity') $('adPropOpacityOut').textContent = Math.round(el.opacity * 100) + '%';
       if (id === 'adPropDuration') $('adPropDurationOut').textContent = Number(el.motion_duration).toFixed(1) + 's';
-      syncPlayer(true); renderOverlay(); renderLayers(); scheduleAutosave();
+      syncPlayer(true); renderOverlay(); renderLayers();
       if (key === 'text') { const name = document.querySelector(`.ad-layer-handle[data-layer-id="${CSS.escape(String(el.id))}"] .ad-layer-handle-name`); if (name) name.textContent = safeText(el.text || elementNames[el.type]); }
     };
     node.addEventListener('input', commit); node.addEventListener('change', commit);
   });
-  $('adInspectorTextLayer')?.addEventListener('change', (event) => {
-    const id = String(event.target.value || '');
-    const item = elements().find((el) => String(el.id) === id && isTextLayer(el));
-    if (!item) return;
-    activeTextLayerId = id; selectedLayer = id; renderLayers(); renderOverlay(); renderInspector();
-  });
   document.querySelectorAll('[data-ad-align]').forEach((button) => button.addEventListener('click', () => {
-    const el = getInspectorLayer(); if (!el) return; el.align = button.dataset.adAlign; syncPlayer(true); renderInspector(); renderOverlay(); scheduleAutosave();
+    const el = getLayer(); if (!el) return; el.align = button.dataset.adAlign; syncPlayer(true); renderInspector(); renderOverlay();
   }));
 
   function duplicateLayer() {
@@ -431,12 +316,12 @@
   $('adLayerUp')?.addEventListener('click', () => moveLayer(1)); $('adLayerDown')?.addEventListener('click', () => moveLayer(-1));
   document.querySelectorAll('[data-ad-tool]').forEach((button) => button.addEventListener('click', () => chooseTool(button.dataset.adTool)));
   $('adStartDesign')?.addEventListener('click', () => {
-    api.ensureDesign(activeScene); if (slides()[activeScene]?.design?.elements?.length) selectedLayer = slides()[activeScene].design.elements.find(isTextLayer)?.id || slides()[activeScene].design.elements[0].id;
-    api.refresh(); syncPlayer(true); renderAll(); scheduleAutosave(); setStatus('Scene editor enabled. Select any layer to recolour, resize, delete or animate it.', 'success');
+    api.ensureDesign(activeScene); if (slides()[activeScene]?.design?.elements?.length) selectedLayer = slides()[activeScene].design.elements[0].id;
+    api.refresh(); syncPlayer(true); renderAll(); setStatus('Scene editor enabled. Select any layer to recolour, resize, delete or animate it.', 'success');
   });
   $('adAddScene')?.addEventListener('click', () => {
     const before = slides().length; api.addScene();
-    window.setTimeout(() => { state(); activeScene = Math.max(0, Math.min(slides().length - 1, slides().length > before ? slides().length - 1 : activeScene)); api.ensureDesign(activeScene); selectedLayer = slides()[activeScene]?.design?.elements?.find(isTextLayer)?.id || slides()[activeScene]?.design?.elements?.[0]?.id || null; syncPlayer(true); renderAll(); scheduleAutosave(); }, 80);
+    window.setTimeout(() => { state(); activeScene = Math.max(0, Math.min(slides().length - 1, slides().length > before ? slides().length - 1 : activeScene)); api.ensureDesign(activeScene); selectedLayer = slides()[activeScene]?.design?.elements?.[0]?.id || null; syncPlayer(true); renderAll(); }, 80);
   });
 
   function startDrag(event, layerId, resize) {
@@ -468,15 +353,43 @@
   function endDrag(event) {
     if (!dragState) return;
     if (event && dragState.pointerId != null && event.pointerId !== dragState.pointerId) return;
-    dragState = null; renderAll(); scheduleAutosave(); setStatus('Position updated.');
+    dragState = null; renderAll(); setStatus('Position updated.');
   }
   overlay?.addEventListener('pointerup', endDrag); overlay?.addEventListener('pointercancel', endDrag);
   stage?.addEventListener('dragover', (event) => { event.preventDefault(); stage.classList.add('drop-ready'); });
   stage?.addEventListener('dragleave', (event) => { if (!stage.contains(event.relatedTarget)) stage.classList.remove('drop-ready'); });
+  async function uploadMediaFile(file) {
+    const isVideo = file.type.startsWith('video/') || /\.mp4$/i.test(file.name);
+    const isImage = file.type.startsWith('image/');
+    if (isVideo) {
+      if (file.type && file.type !== 'video/mp4' && !/\.mp4$/i.test(file.name)) throw new Error('Please export the video as MP4 for the most reliable playback.');
+      if (file.size > 20 * 1024 * 1024) throw new Error('Keep each MP4 at 20 MB or smaller.');
+      const form = new FormData(); form.append('file', file, file.name);
+      const response = await fetch('/advertcontrol/api/upload-video', { method: 'POST', headers: { 'X-CSRFToken': api.getCsrf() }, body: form, credentials: 'same-origin', cache: 'no-store' });
+      const result = await response.json().catch(() => ({}));
+      if (response.status === 401 && result.login_url) { location.href = result.login_url; throw new Error('Your developer session expired. Sign in again.'); }
+      if (!response.ok || !result.ok) throw new Error(result.error || `Video upload failed (HTTP ${response.status}).`);
+      const s = slides()[activeScene]; if (!s) throw new Error('Select a scene before adding a video.');
+      s.media_asset_id = result.asset_id; s.media_name = result.media_name || file.name; s.media_mime = 'video/mp4';
+      api.ensureDesign(activeScene); syncPlayer(true); renderAll();
+      setStatus('MP4 added as this scene’s moving background. Add or edit text and graphic layers over it. Its original soundtrack is kept; enable sound using the preview control.', 'success');
+      return;
+    }
+    if (!isImage) throw new Error('Choose a JPG, PNG, animated GIF or MP4 video.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Keep each image at 8 MB or smaller.');
+    const form = new FormData(); form.append('file', file, file.name);
+    const response = await fetch('/advertcontrol/api/upload-image', { method: 'POST', headers: { 'X-CSRFToken': api.getCsrf() }, body: form, credentials: 'same-origin', cache: 'no-store' });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 401 && result.login_url) { location.href = result.login_url; throw new Error('Your developer session expired. Sign in again.'); }
+    if (!response.ok || !result.ok) throw new Error(result.error || `Image upload failed (HTTP ${response.status}).`);
+    addImageLayer(result.media_url, file.name);
+    setStatus(file.type === 'image/gif' ? 'Animated GIF added. The original animation and every frame are preserved.' : 'Original image uploaded and added to the selected scene.', 'success');
+  }
   stage?.addEventListener('drop', async (event) => {
     event.preventDefault(); stage.classList.remove('drop-ready');
-    const files = [...(event.dataTransfer?.files || [])].filter((file) => file.type.startsWith('image/'));
-    if (files.length) { for (const file of files.slice(0, 10)) { const data = await compressImage(file); addImageLayer(data, file.name); } return; }
+    const dropped = [...(event.dataTransfer?.files || [])].filter((file) => file.type.startsWith('image/') || file.type.startsWith('video/') || /\.mp4$/i.test(file.name));
+    const files = dropped.some(file => file.type.startsWith('video/') || /\.mp4$/i.test(file.name)) ? dropped.filter(file => file.type.startsWith('video/') || /\.mp4$/i.test(file.name)).slice(0, 1) : dropped.slice(0, 10);
+    if (files.length) { for (const file of files) { try { await uploadMediaFile(file); } catch (error) { setStatus(error.message || 'Media upload failed.', 'error'); } } return; }
     const src = event.dataTransfer?.getData('application/x-denmart-image') || event.dataTransfer?.getData('text/uri-list') || event.dataTransfer?.getData('text/plain');
     if (src && /^(https?:|\/|data:image\/)/i.test(src)) addImageLayer(src, event.dataTransfer?.getData('application/x-denmart-name') || 'Product photo');
   });
@@ -499,13 +412,20 @@
       return out;
     } finally { URL.revokeObjectURL(url); }
   }
+  upload?.addEventListener('change', async () => {
+    const selected = [...(upload.files || [])]; if (!selected.length) return;
+    const files = selected.some(file => file.type.startsWith('video/') || /\.mp4$/i.test(file.name)) ? selected.filter(file => file.type.startsWith('video/') || /\.mp4$/i.test(file.name)).slice(0, 1) : selected.filter(file => file.type.startsWith('image/')).slice(0, 10);
+    try { for (const file of files) await uploadMediaFile(file); }
+    catch (error) { setStatus(error.message || 'Could not upload that media.', 'error'); }
+    upload.value = '';
+  });
 
   $('adApplyBackground')?.addEventListener('click', () => {
-    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.background_effect = $('adBgEffect')?.value || 'none'; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; });
+    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; });
     syncPlayer(true); renderAll(); setStatus('Background and video colour updated.');
   });
-  ['adBgColor', 'adBgColor2', 'adBgGradient', 'adBgEffect', 'adVideoTint', 'adVideoTintOpacity'].forEach((id) => $(id)?.addEventListener('change', () => {
-    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.background_effect = $('adBgEffect')?.value || 'none'; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; }, true);
+  ['adBgColor', 'adBgColor2', 'adBgGradient', 'adVideoTint', 'adVideoTintOpacity'].forEach((id) => $(id)?.addEventListener('change', () => {
+    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; }, true);
   }));
 
   async function searchProducts() {
@@ -537,22 +457,9 @@
   $('adDesignProductSearch')?.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); searchProducts(); } });
   $('adDesignProductSearch')?.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(searchProducts, 350); });
 
-  $('adAutoBlend')?.addEventListener('click', () => {
-    const c = state();
-    const palettes = { emerald:['#041b15','#0a5b3d'], midnight:['#050b25','#20376b'], sunrise:['#3a1124','#b9472a'], christmas:['#071e1a','#851e32'], school:['#091a32','#155a88'], ocean:['#04192a','#086f88'], plum:['#1b0c2d','#6c3385'] };
-    const [bg1,bg2] = palettes[c.theme] || palettes.emerald;
-    (c.slides || []).forEach((s,i) => {
-      if (!s.design || !Array.isArray(s.design.elements)) s.design = {enabled:true,elements:[]};
-      const d=s.design; d.enabled=true; d.background=bg1; d.background2=bg2; d.gradient=true;
-      d.background_effect = i%3===0 ? 'particles' : (i%3===1 ? 'sparkles' : 'rays');
-      d.video_tint_opacity = Math.max(0,Math.min(.22,Number(d.video_tint_opacity)||0));
-      d.elements.forEach((el,j)=>{el.opacity=Math.max(.85,Math.min(1,Number(el.opacity??1)));el.effect=['fade','rise','zoom','glow','pop'][j%5];el.motion_duration=1.0+(j%3)*.15;el.delay=Math.min(2,j*.12);if(el.type==='text'){el.shadow=true;el.weight=Math.max(650,Number(el.weight)||700);}});
-    });
-    api.refresh(); syncPlayer(false); renderAll(); scheduleAutosave(); setStatus('Auto blend applied across every scene: matched colour palette, soft background motion, coordinated layer reveals and consistent timing. Review it and save or publish when ready.','success');
-  });
-    $('adDesignSave')?.addEventListener('click', () => { cancelAutosave(); if (visibleName && originalName) originalName.value = visibleName.value; api.save(false, false).catch(() => {}); });
-  $('adDesignPublish')?.addEventListener('click', () => { cancelAutosave(); if (visibleName && originalName) originalName.value = visibleName.value; api.save(true, false, true).catch(() => {}); });
-  $('adUploadFinishedVideo')?.addEventListener('click', () => { if (advanced) advanced.open = true; window.setTimeout(() => $('adVideoUpload')?.click(), 50); });
+  $('adDesignSave')?.addEventListener('click', () => { if (visibleName && originalName) originalName.value = visibleName.value; api.save(false); });
+  $('adDesignPublish')?.addEventListener('click', () => { if (visibleName && originalName) originalName.value = visibleName.value; api.save(true); });
+  $('adUploadFinishedVideo')?.addEventListener('click', () => { upload?.click(); });
   $('adOpenAdvanced')?.addEventListener('click', () => { if (advanced) { advanced.open = !advanced.open; if (advanced.open) advanced.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } });
   $('adDesignExport')?.addEventListener('click', () => {
     if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, false);
@@ -566,7 +473,7 @@
     }, 350);
   });
   const oldSave = $('saveDraft'); if (oldSave) oldSave.addEventListener('click', () => { if (visibleName && originalName) originalName.value = visibleName.value; });
-  const oldPublish = $('publishAd'); if (oldPublish) oldPublish.addEventListener('click', () => { cancelAutosave(); if (visibleName && originalName) originalName.value = visibleName.value; });
+  const oldPublish = $('publishAd'); if (oldPublish) oldPublish.addEventListener('click', () => { if (visibleName && originalName) originalName.value = visibleName.value; });
 
   const statusSource = $('studioStatus');
   if (statusSource && window.MutationObserver) new MutationObserver(() => {
@@ -577,7 +484,8 @@
     if (visibleName && originalName) visibleName.value = currentState.name || originalName.value || '';
     activeScene = Math.max(0, Math.min(activeScene, Math.max(0, slides().length - 1)));
     if (before !== activeScene || !getLayer()) selectedLayer = null;
-    renderAll();
+    renderTimeline(); renderLayers(); renderOverlay(); renderInspector(); renderBackground();
+    if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
   });
   window.addEventListener('resize', renderOverlay);
 
@@ -585,7 +493,6 @@
   // controls and secondary public-display links remain out of the everyday workspace.
   const publicLink = document.querySelector('.ad-studio-nav-actions a[href="/advertisement"]');
   if (publicLink) { publicLink.href = '/'; publicLink.target = '_blank'; publicLink.rel = 'noopener'; publicLink.textContent = 'Open public site ↗'; }
-  window.DenmartAdvertEditor = { scheduleAutosave, cancelAutosave, render: renderAll };
   renderAll();
   if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(0, true);
 })();
