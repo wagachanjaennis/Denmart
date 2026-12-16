@@ -1,16 +1,18 @@
-DENMART EXISTING-REPOSITORY SECTION PATCH — 16 DEC 2026
+DENMART STARTUP HOTFIX — 17 DECEMBER 2026
 
-This is an overlay patch, NOT a full website replacement. Extract its contents into the ROOT of your EXISTING Denmart GitHub repository and allow matching files to be replaced. It contains source/config/data files only; it contains NO SQLite database, credentials, .env file, or uploaded runtime media.
+This is a surgical overlay for the PHOTO-RECOVERY patch that failed on Render.
 
-IMPORTANT BEFORE DEPLOYING
-1. In Render, take a fresh database backup and download the full media backup if available. Keep copies on your PC and another safe location.
-2. Do NOT upload any .sqlite/.db file to GitHub. Do NOT replace the live Render database with the separate review database.
-3. Keep the existing Render DATABASE_URL, persistent disk/mount, secret environment variables, and service settings. The app uses DATABASE_URL (PostgreSQL on Render when configured); SQLite is the local fallback/backup format.
-4. This patch includes a 1,298-row barcode-keyed price recovery reference. Startup recovery is intentionally additive: it fills missing prices and refreshes only recognised system-generated estimates; it preserves owner-entered positive prices. It does not restore a database backup.
-5. Deploy the code, then inspect Render logs for migrations, price recovery, and image-cache errors.
-6. Test public product catalogue, product pages, basket/checkout, admin product editor, all advertising screens, save/publish, video/GIF playback, and offline cache on phone and desktop.
+1. Extract this ZIP.
+2. Copy services/product_images.py into the same relative path in the root of
+   your existing GitHub repository, replacing the previous file.
+3. Commit and redeploy.
 
-DATABASE ANSWER
-Do NOT upload a SQLite database to GitHub. Do NOT discard your downloaded backup. Keep it as an independent recovery copy. The live app's database is whatever DATABASE_URL points to. Prices, inventory, advert campaign settings and other records are stored in the application database. Download fresh backups regularly from the admin Backups page.
+The corrected file defines IMAGE_REMOVED_SENTINEL, fixing the ImportError raised
+when routes/admin.py imports it. It also makes an administrator's explicit image
+removal suppress all automatic fallbacks, so the deleted image does not silently
+reappear from an old manifest or online source.
 
-This patch does not prove that a live Render deployment or real-device acceptance test has passed.
+No database, prices, stock, orders, advert campaigns, secrets, Render environment
+variables, or persistent-disk settings are changed. Do not upload SQLite to GitHub.
+
+The tests/ regression test is optional at runtime.

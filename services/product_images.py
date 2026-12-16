@@ -10,6 +10,12 @@ from functools import lru_cache
 from collections import Counter
 
 
+# Explicit administrator removal must remain distinct from an ordinary empty
+# image field. It prevents automatic catalogue fallbacks from reappearing after
+# an owner intentionally removes a product photograph.
+IMAGE_REMOVED_SENTINEL = "__DENMART_IMAGE_REMOVED__"
+
+
 REAL_PRODUCT_IMAGES = {
     'Axe Dark Temptation 150ml': 'https://images.openbeautyfacts.org/images/products/871/764/425/6183/front_fr.17.400.jpg',
     'Axe Deodorant Spray 100ml': 'https://images.openbeautyfacts.org/images/products/000/009/613/2289/front_fr.19.400.jpg',
@@ -348,7 +354,14 @@ def product_image_sources(product) -> list[str]:
     A photo already cached in PostgreSQL must beat its original external URL. This
     prevents every visit from waiting on a supplier CDN and makes images survive
     Render redeploys. Generated silhouette art is never accepted as a real photo.
+
+    The explicit removal sentinel is an owner instruction, not an image URL. When
+    present, it suppresses all fallbacks so a deleted photograph is not silently
+    restored from an old manifest or an automatic external lookup.
     """
+    if str(getattr(product, "image_url", "") or "").strip() == IMAGE_REMOVED_SENTINEL:
+        return []
+
     values: list[str] = []
 
     def add(raw):
@@ -427,16 +440,14 @@ def product_image_source(product, index: int = 0) -> str:
 
 
 def public_product_image(product) -> str:
-    """Return a fast local/cached image URL, or an empty value when no source is known.
+    """Return a same-origin image route, including for products still awaiting a photo.
 
-    Only products with a known source trigger the image proxy from the storefront.
-    The proxy still supports exact-barcode discovery when called directly, but the
-    catalogue no longer launches slow external lookups for every barcoded SKU.
+    When a customer actually loads a missing catalogue image, the route may discover
+    a high-confidence public-dataset match and cache it in the shared ProductImage
+    table. The route is rate-limited and never substitutes a weak/generic match.
     """
     source = product_image_source(product, 0)
-    if not source:
-        return ""
-    if source.startswith("/static/"):
+    if source and source.startswith("/static/"):
         return source
     product_id = str(getattr(product, "id", "") or "").strip()
     if product_id:
