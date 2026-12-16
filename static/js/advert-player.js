@@ -22,7 +22,19 @@
   function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x+w,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
   function fitText(text,maxWidth,fontSize,weight){const words=String(text||'').split(/\s+/);const lines=[];let line='';ctx.font=`${weight||700} ${fontSize}px Inter, system-ui, sans-serif`;for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
   function drawLines(text,x,y,maxWidth,fontSize,weight,color,maxLines,lineGap){const p=palette();ctx.fillStyle=color||'#fff';const lines=fitText(text,maxWidth,fontSize,weight).slice(0,maxLines||4);ctx.font=`${weight||700} ${fontSize}px Inter, system-ui, sans-serif`;ctx.textBaseline='top';lines.forEach((line,i)=>ctx.fillText(line,x,y+i*(lineGap||fontSize*1.18)));return lines.length*(lineGap||fontSize*1.18);}
-  function drawBackground(t){const p=palette();const g=ctx.createLinearGradient(80+Math.sin(t*.22)*460,0,W, H);g.addColorStop(0,p.bg1);g.addColorStop(.56,p.bg2);g.addColorStop(1,p.bg2);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);const orb=(x,y,r,color,a)=>{ctx.globalAlpha=a;const grad=ctx.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color);grad.addColorStop(1,'transparent');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;};orb(1400+Math.sin(t*.24)*120,230,560,p.accent,.13);orb(320,900+Math.cos(t*.19)*60,420,p.accent2,.10);ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#fff';ctx.lineWidth=1;for(let i=0;i<14;i++){const x=(i*170+(t*15)%170)-100;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+250,H);ctx.stroke();}ctx.restore();for(let i=0;i<36;i++){const x=(i*239+(t*20*(i%3+1)))%(W+40)-20;const y=(i*137+Math.sin(t*.55+i)*35)%(H+30);ctx.globalAlpha=.11+((i%4)*.035);ctx.fillStyle=i%3===0?p.warm:p.accent;ctx.beginPath();ctx.arc(x,y,2+(i%4),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
+  function drawBackground(t){
+    // Clean retail-art direction: warm Denmart gradient, no floating planets,
+    // decorative orbs, star fields or abstract shapes competing with products.
+    const p=palette();
+    const g=ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,p.bg1);g.addColorStop(.58,'#FFC247');g.addColorStop(1,p.bg2);
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const sheen=ctx.createLinearGradient(0,0,W,0);
+    sheen.addColorStop(0,'rgba(255,255,255,.035)');
+    sheen.addColorStop(.5,'rgba(255,255,255,0)');
+    sheen.addColorStop(1,'rgba(120,45,0,.035)');
+    ctx.fillStyle=sheen;ctx.fillRect(0,0,W,H);
+  }
   function drawAtmosphere(style,t){
     if(!style||style==='none')return;const p=palette();ctx.save();
     if(style==='explosion'){for(let burst=0;burst<3;burst++){const phase=(t*0.72+burst*.37)%1,centerX=360+burst*650,centerY=250+(burst%2)*470,radius=40+phase*360;for(let i=0;i<54;i++){const a=i*Math.PI*2/54+burst*.31,dist=radius*(.72+((i*17)%9)/20),x=centerX+Math.cos(a)*dist,y=centerY+Math.sin(a)*dist;ctx.globalAlpha=(1-phase)*.72;ctx.fillStyle=i%3===0?p.warm:i%3===1?p.accent:'#ffffff';ctx.beginPath();ctx.arc(x,y,2+(i%4),0,Math.PI*2);ctx.fill();}}}
@@ -32,7 +44,7 @@
     ctx.restore();
   }
   function drawBrand(t){const p=palette();ctx.save();ctx.globalAlpha=.88;rr(ctx,84,62,66,66,20);ctx.fillStyle=p.accent;ctx.fill();ctx.fillStyle='#062116';ctx.font='900 32px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('D',117,94);ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';ctx.font='800 31px Inter,system-ui,sans-serif';ctx.fillText('DENMART',171,91);ctx.globalAlpha=.68;ctx.font='500 15px Inter,system-ui,sans-serif';ctx.fillText('EVERYDAY ESSENTIALS',173,118);ctx.restore();ctx.fillStyle=p.accent;rr(ctx,84,153,10,72,5);ctx.fill();}
-  function drawBrandMotion(t){const p=palette();ctx.save();ctx.globalAlpha=.22;for(let i=0;i<8;i++){const r=100+i*38;ctx.beginPath();ctx.arc(1410,460,r,0,Math.PI*2);ctx.strokeStyle=i%2?p.accent:p.accent2;ctx.lineWidth=2+(i%3);ctx.stroke();}ctx.globalAlpha=.3;ctx.fillStyle=p.accent;for(let i=0;i<18;i++){const x=1180+((i*103+t*28)%(570));const y=210+((i*71+Math.sin(t+i)*34)%510);ctx.beginPath();ctx.arc(x,y,3+(i%4),0,Math.PI*2);ctx.fill();}ctx.restore();}
+  function drawBrandMotion(t){ /* No decorative planet/orbit fallback in product advertising. */ }
   function drawCanvasDesign(slide,t,progress,localT){
     const design=slide.design||{};const bg1=design.background||'#FFD34E';const bg2=design.background2||'#F47B20';
     if(campaign.media_asset_id&&typeof video!=='undefined'&&video&&video.readyState>=2){

@@ -1074,3 +1074,6 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){
   .denmart-home-v2 .product-card,.denmart-home-v2 .product-image-clean img{transition:none}
 }
+
+/* Product-photo source attribution is available with the item detail image. */
+.photo-credit-link{display:inline-block;margin:.45rem .2rem .2rem;color:inherit;font-size:.78rem;text-decoration:underline;text-underline-offset:3px;opacity:.78}
