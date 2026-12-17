@@ -311,6 +311,12 @@ def home():
     # First paint is intentionally bounded for mobile/free hosting; infinite scrolling
     # continues through the current database-backed catalogue without a giant query.
     products, total_products = catalogue_page(store, page=1, page_size=50) if store else ([], 0)
+    try:
+        from services.new_arrivals import build_arrival_cards
+        new_arrival_cards = build_arrival_cards(current_app.root_path, store.business_id, store.id) if store else []
+    except Exception:
+        current_app.logger.exception("Denmart new-arrival shelf could not be prepared")
+        new_arrival_cards = []
     return render_template(
         "shop/home.html",
         stores=active_stores(),
@@ -318,6 +324,7 @@ def home():
         products=products,
         categories=categories,
         total_products=total_products,
+        new_arrival_cards=new_arrival_cards,
     )
 
 @bp.get("/shop")
@@ -627,32 +634,15 @@ def product_photo(product_id):
     product = _product_for_image(product_id)
     if not product:
         return ("", 404)
-    sources = product_image_sources(product)[:8]
-    result = _try_product_image_sources(product, sources, cache_seconds=604800)
+    # Serve only images already stored in Denmart or bundled in this repository.
+    # No visitor-triggered external search or guessed product photography.
+    sources = [
+        source for source in product_image_sources(product)
+        if source.startswith("/static/") or source.startswith("data:image/")
+    ][:8]
+    result = _try_product_image_sources(product, sources, cache_seconds=31536000)
     if not isinstance(result, tuple) and getattr(result, "status_code", 200) < 400:
         return result
-
-    # Customer traffic can fill a missing catalogue photo progressively. The lookup
-    # is shared/rate-limited in the database, uses strict name/brand/pack checks, and
-    # stores the downloaded WEBP in product_images so the next visit is local/offline.
-    try:
-        from services.catalogue_photo_recovery import discover_and_cache_photo
-        business = Business.query.order_by(Business.created_at).first()
-        outcome = discover_and_cache_photo(product, business_id=(business.id if business else None))
-        if outcome.get("status") == "rate_limited":
-            response = Response(status=429)
-            response.headers["Retry-After"] = str(max(2, int(outcome.get("wait_seconds", 7))))
-            response.headers["Cache-Control"] = "no-store"
-            return response
-        if outcome.get("status") == "matched":
-            refreshed = _product_for_image(product_id)
-            durable = list(getattr(refreshed, "_denmart_durable_image_urls", []) or []) if refreshed else []
-            cached = _try_product_image_sources(refreshed or product, durable[:8], cache_seconds=31536000)
-            if not isinstance(cached, tuple) and getattr(cached, "status_code", 200) < 400:
-                return cached
-    except Exception:
-        db.session.rollback()
-        current_app.logger.info("On-access product photo recovery is temporarily unavailable", exc_info=True)
     return ("", 404)
 
 
@@ -740,7 +730,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v30-final-shelf-and-ad-branding";
+    js = r'''const CACHE_VERSION = "denmart-public-v31-catalogue-arrivals-stock-and-zone-ads";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -751,8 +741,8 @@ const STATIC_ASSETS = [
   "/static/css/app.css",
   "/static/js/app.js",
   "/static/js/offline-core.js",
-  "/static/css/advert-player.css?v=20261023-studio-v3",
-  "/static/js/advert-player.js?v=20261023-studio-v3",
+  "/static/css/advert-player.css?v=20261217-left-immersive-v1",
+  "/static/js/advert-player.js?v=20261217-left-immersive-v1",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"
@@ -859,7 +849,8 @@ async function offlinePage(request, url) {
 // Save the most recently successful public rotation JSON. No private/admin data is cached.
 async function advertisementJson(request, url) {
   const cache = await caches.open(AD_JSON_CACHE);
-  const key = new Request(url.origin + "/advertisement/current.json");
+  const zone = url.searchParams.get("zone") || "main";
+  const key = new Request(url.origin + "/advertisement/current.json?zone=" + encodeURIComponent(zone));
   try {
     const response = await fetch(request);
     if (response.ok) {

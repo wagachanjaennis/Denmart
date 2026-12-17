@@ -689,18 +689,47 @@ def cancel_schedule():
     return jsonify(ok=True, scheduled_ids=[str(item.get("id")) for item in filtered])
 
 
-def _campaign_for_public():
+def _campaign_for_public(zone="main"):
     business = _business()
     if not business:
         return default_campaign()
-    # The immediately published campaign is the fallback, including before/after
-    # a scheduled campaign's window. A scheduled ad can never blank the screen.
-    fallback = _published_campaign(business.id)
+    zone = str(zone or "main").strip().lower()
+    if zone not in {"main", "left", "right"}:
+        zone = "main"
+    # Independent side screens read their own durable SystemSetting campaign.
+    # Missing side-screen settings safely fall back to the established main ad.
+    if zone == "main":
+        fallback = _published_campaign(business.id)
+        scheduled_key = SCHEDULED_KEY
+    else:
+        published_row = SystemSetting.query.filter_by(
+            business_id=business.id, key=f"advert_zone_{zone}_published_campaign"
+        ).first()
+        try:
+            candidate = json.loads(published_row.value) if published_row and published_row.value else None
+        except (TypeError, ValueError):
+            candidate = None
+        fallback = (candidate if isinstance(candidate, dict)
+                    and isinstance(candidate.get("slides"), list) and candidate["slides"]
+                    else _published_campaign(business.id))
+        scheduled_key = f"advert_zone_{zone}_scheduled_campaigns"
     local_now = _local_now()
     today = local_now.date().isoformat()
 
     active = []
-    for item in _scheduled_campaigns(business.id):
+    if zone == "main":
+        scheduled_items = _scheduled_campaigns(business.id)
+    else:
+        try:
+            raw_scheduled = SystemSetting.query.filter_by(
+                business_id=business.id, key=scheduled_key
+            ).first()
+            scheduled_items = json.loads(raw_scheduled.value) if raw_scheduled and raw_scheduled.value else []
+            if not isinstance(scheduled_items, list):
+                scheduled_items = []
+        except (TypeError, ValueError):
+            scheduled_items = []
+    for item in scheduled_items:
         if _within_schedule(item, today, local_now.time(), local_now.weekday()):
             active.append(item)
     if active:
@@ -712,7 +741,7 @@ def _campaign_for_public():
 
 @bp.get("/advertisement/current.json")
 def current_public_campaign():
-    response = current_app.response_class(json.dumps({"campaign": _campaign_for_public()}), mimetype="application/json")
+    response = current_app.response_class(json.dumps({"campaign": _campaign_for_public(request.args.get("zone", "main"))}), mimetype="application/json")
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
 
@@ -720,8 +749,11 @@ def current_public_campaign():
 @bp.get("/advertisement")
 @bp.get("/advertisement/screen")
 def public_screen():
-    campaign = _campaign_for_public()
-    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign))
+    zone = str(request.args.get("zone") or "main").strip().lower()
+    if zone not in {"main", "left", "right"}:
+        zone = "main"
+    campaign = _campaign_for_public(zone)
+    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign, advert_zone=zone))
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
