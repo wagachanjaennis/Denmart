@@ -199,9 +199,14 @@ def seed_catalogue_if_empty():
     store = Store.query.filter_by(business_id=business.id).order_by(Store.created_at).first() if business else None
     if not business or not store:
         return {"seeded": False, "reason": "business/store bootstrap incomplete"}
-    dialect = db.engine.url.get_backend_name()
-    if dialect != "sqlite":
-        return {"seeded": False, "reason": f"catalogue feeder currently supports SQLite, not {dialect}"}
+    # The merge uses SQLAlchemy ORM operations only and is portable across the
+    # SQLite development database and Render PostgreSQL production database.
+    marker_key = "denmart_github_catalogue_seed_20261217_v1"
+    marker = SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first()
+    if marker:
+        media = apply_github_image_manifest()
+        return {"seeded": False, "reason": "GitHub catalogue already merged",
+                "image_manifest": media}
 
     payload = json.loads(seed_file.read_text(encoding="utf-8"))
     tables = payload.get("tables", {})
@@ -378,6 +383,13 @@ def seed_catalogue_if_empty():
     pricing_rule = PricingRule.query.filter_by(business_id=business.id, store_id=store.id).order_by(PricingRule.priority.asc()).first()
     created_price_neutral_rows = _ensure_price_neutral_store_rows(store, pricing_rule)
     media = apply_github_image_manifest()
+    db.session.add(SystemSetting(
+        business_id=business.id, key=marker_key,
+        value=(f"Imported {len(product_id_map)} catalogue identities; "
+               f"{image_counts['inserted']} image records; {alias_inserted} aliases; "
+               "GitHub image manifest applied. Prices and inventory remain database-owned."),
+    ))
+    db.session.commit()
     return {
         "seeded": True,
         "categories_mapped": len(category_id_map),
@@ -387,7 +399,7 @@ def seed_catalogue_if_empty():
         "product_aliases_inserted": alias_inserted,
         "price_neutral_store_rows_created": created_price_neutral_rows,
         "image_manifest": media,
-        "prices_source": "restorable SQLite database only",
+        "prices_source": "live business database only; owner prices remain authoritative",
     }
 
 
@@ -403,7 +415,7 @@ def ensure_market_prices_after_github_seed():
     if not businesses:
         return {"processed": False, "reason": "business bootstrap incomplete"}
 
-    version_key = "denmart_github_seed_pricing_after_catalogue_20261203_v1"
+    version_key = "denmart_github_seed_pricing_after_catalogue_20261217_v2"
     legacy_key = "denmart_active_catalogue_sellable_20261201_v2"
     pending = [business for business in businesses if not SystemSetting.query.filter_by(
         business_id=business.id, key=version_key

@@ -39,6 +39,28 @@
       </div>
       <button class="shop-load-more" id="homeShopLoadMore" type="button" aria-live="polite" aria-controls="homeProductGrid">Load more products</button>
     </section>
+    {% if new_arrival_cards %}
+    <section class="catalogue-section denmart-new-arrivals" aria-label="Denmart new arrivals">
+      <div class="denmart-product-heading"><div><span class="eyebrow">JUST ARRIVED</span><h2>New arrivals</h2></div><span class="new-arrivals-count">{{new_arrival_cards|length}} items</span></div>
+      <div class="denmart-arrival-grid">
+        {% for arrival in new_arrival_cards %}
+        {% set arrival_name = arrival.product.name if arrival.product else arrival.default_name %}
+        <article class="denmart-arrival-card">
+          <a class="denmart-arrival-photo" href="{% if arrival.product %}{{url_for('shop.product',slug=arrival.product.slug)}}?store={{store.code if store else ''}}{% else %}/shop{% endif %}">
+            <img src="{{arrival.image_url}}" alt="{{arrival_name}}" loading="{{'eager' if loop.index <= 6 else 'lazy'}}" decoding="async" width="600" height="600">
+          </a>
+          <div class="denmart-arrival-info">
+            <span class="eyebrow">NEW ARRIVAL</span>
+            <a href="{% if arrival.product %}{{url_for('shop.product',slug=arrival.product.slug)}}?store={{store.code if store else ''}}{% else %}/shop{% endif %}">{{arrival_name}}</a>
+            {% if arrival.store_product and arrival.store_product.selling_price and arrival.store_product.selling_price > 0 %}
+            <strong>KES {{'%.0f'|format(arrival.store_product.selling_price|float)}}</strong>
+            {% else %}<small>Price available in store</small>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
     <section class="denmart-hours-strip-wrap" aria-label="Branch opening hours">
       <div class="denmart-hours-strip" aria-label="Branch opening status">
         {% for branch in stores %}<div><span class="hours-branch-name">{{'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre' if branch.code == 'KIMBO' else branch.name)}}</span><span class="branch-open-status" data-branch-open-status>Checking hours…</span></div>{% endfor %}
@@ -73,5 +95,5 @@
 </div>
 {% if branch_schema %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@graph':branch_schema}|tojson }}</script>{% endif %}
 <script>try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (_) {}</script>
-<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261203-stable-delivery-mobile-v6"></script>
+<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261217-no-photo-initials-stock-price-v1"></script>
 {% endblock %}
