@@ -1,7 +1,13 @@
 """Helpers for turning bundled Denmart new-arrival photos into real products."""
 from pathlib import Path
+from decimal import Decimal
+import re
 
-from models import Product, ProductAlias, Store, StoreProduct
+from extensions import db
+from models import (
+    Business, InventoryTransaction, PriceHistory, Product, ProductAlias,
+    Store, StoreProduct,
+)
 
 ARRIVAL_ALIAS_TYPE = "NEW_ARRIVAL_ASSET"
 ARRIVAL_ALIAS_PREFIX = "__DENMART_NEW_ARRIVAL__:"
@@ -204,3 +210,150 @@ def build_arrival_cards(root_path, business_id: str | None, store_id: str | None
             "price_reference": ARRIVAL_MARKET_REFERENCES.get(filename),
         })
     return cards
+
+
+def register_bundled_arrivals(business_id: str | None = None) -> dict:
+    """Persist every bundled arrival image as a named catalogue product.
+
+    This is an additive, repeat-safe import: it never deletes products, replaces a
+    non-empty owner image, changes an existing positive owner price, or lowers stock.
+    The requested 100-unit launch floor is recorded in the inventory ledger.
+    """
+    root = Path(__file__).resolve().parent.parent
+    filenames = list_arrival_photos(root)
+    if not filenames:
+        return {"photos": 0, "created": 0, "linked": 0, "stock_raised": 0}
+
+    businesses = ([db.session.get(Business, business_id)] if business_id else
+                  Business.query.order_by(Business.created_at).all())
+    businesses = [b for b in businesses if b is not None and
+                  ("denmart" in str(b.name or "").casefold()
+                   or "denmart" in str(b.legal_name or "").casefold())]
+    if not businesses:
+        all_businesses = Business.query.order_by(Business.created_at).all()
+        businesses = all_businesses if len(all_businesses) == 1 else []
+
+    total = {"photos": len(filenames), "created": 0, "linked": 0, "stock_raised": 0}
+    for business in businesses:
+        stores = Store.query.filter_by(business_id=business.id, is_active=True).order_by(Store.created_at).all()
+        if not stores:
+            continue
+        main = next((s for s in stores if str(s.code or "").upper() in {"MAIN", "TOLL"}), stores[0])
+        for number, filename in enumerate(filenames, start=1):
+            marker = arrival_alias(filename)
+            alias_row = (ProductAlias.query.join(Product, Product.id == ProductAlias.product_id)
+                         .join(StoreProduct, StoreProduct.product_id == Product.id)
+                         .join(Store, Store.id == StoreProduct.store_id)
+                         .filter(Store.business_id == business.id,
+                                 ProductAlias.alias_type == ARRIVAL_ALIAS_TYPE,
+                                 ProductAlias.alias == marker).first())
+            product = db.session.get(Product, alias_row.product_id) if alias_row else None
+            image_url = ARRIVAL_STATIC_PREFIX + filename
+            if product is None:
+                product = (Product.query.join(StoreProduct, StoreProduct.product_id == Product.id)
+                           .join(Store, Store.id == StoreProduct.store_id)
+                           .filter(Store.business_id == business.id, Product.image_url == image_url).first())
+            if product is None:
+                name = default_arrival_name(filename, number)
+                brand = ARRIVAL_DEFAULT_BRANDS.get(filename) or None
+                slug_base = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or f"new-arrival-{number}"
+                slug = f"{slug_base}-arrival-{number}"
+                suffix = 2
+                while Product.query.filter_by(slug=slug).first():
+                    slug = f"{slug_base}-arrival-{number}-{suffix}"
+                    suffix += 1
+                product = Product(
+                    name=name, slug=slug, brand=brand, image_url=image_url,
+                    unit="unit", pack_size="unit", status="ACTIVE",
+                    search_keywords=" ".join(x for x in (
+                        name.casefold(), (brand or "").casefold(),
+                        f"new product {number}", "new arrival"
+                    ) if x),
+                )
+                db.session.add(product)
+                db.session.flush()
+                total["created"] += 1
+            else:
+                total["linked"] += 1
+                if not str(product.image_url or "").strip():
+                    product.image_url = image_url
+                if re.fullmatch(r"New (?:Product|Arrival) \d+", str(product.name or ""), flags=re.I):
+                    product.name = default_arrival_name(filename, number)
+                if not product.brand and ARRIVAL_DEFAULT_BRANDS.get(filename):
+                    product.brand = ARRIVAL_DEFAULT_BRANDS[filename]
+
+            price_ref = ARRIVAL_MARKET_REFERENCES.get(filename) or {}
+            suggested = Decimal(str(price_ref.get("default_selling_price") or "0"))
+            for store in stores:
+                row = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
+                if row is None:
+                    row = StoreProduct(
+                        store_id=store.id, product_id=product.id,
+                        cost_price=Decimal("0"), selling_price=(suggested if store.id == main.id else Decimal("0")),
+                        minimum_price=(suggested if store.id == main.id else Decimal("0")),
+                        maximum_price=(suggested * Decimal("1.30") if store.id == main.id and suggested > 0 else None),
+                        stock_quantity=Decimal("100"), reserved_quantity=Decimal("0"),
+                        reorder_level=Decimal("5"), is_available=True,
+                        available_online=True, available_pos=True,
+                    )
+                    db.session.add(row)
+                    db.session.flush()
+                    db.session.add(InventoryTransaction(
+                        store_id=store.id, product_id=product.id,
+                        transaction_type="OPENING_STOCK", quantity=Decimal("100"),
+                        unit_cost=Decimal("0"), reference_type="NEW_ARRIVAL_LAUNCH_BASELINE",
+                        reference_id=row.id,
+                        notes="Owner-requested 100-unit catalogue baseline; reconcile to physical stock before fulfilment.",
+                    ))
+                    total["stock_raised"] += 1
+                    if suggested > 0 and store.id == main.id:
+                        db.session.add(PriceHistory(
+                            store_product_id=row.id, old_price=Decimal("0"), new_price=suggested,
+                            reason=(str(price_ref.get("kind") or "Market reference") + ": "
+                                    + str(price_ref.get("text") or ""))[:240],
+                            source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261217",
+                        ))
+                else:
+                    old = Decimal(str(row.stock_quantity or 0))
+                    reserved = Decimal(str(row.reserved_quantity or 0))
+                    target = max(Decimal("100"), reserved + Decimal("1"))
+                    if old < target:
+                        delta = target - old
+                        row.stock_quantity = target
+                        db.session.add(InventoryTransaction(
+                            store_id=store.id, product_id=product.id,
+                            transaction_type="ADJUSTMENT_IN", quantity=delta,
+                            unit_cost=Decimal(str(row.cost_price or 0)),
+                            reference_type="NEW_ARRIVAL_LAUNCH_BASELINE", reference_id=row.id,
+                            notes="Raised to the owner-requested 100-unit catalogue baseline; reconcile to physical stock.",
+                        ))
+                        total["stock_raised"] += 1
+                    # Availability is a catalogue visibility flag; price validation
+                    # remains enforced by the basket/product UI.
+                    row.is_available = True
+                    row.available_online = True
+                    row.available_pos = True
+                    if (store.id == main.id and Decimal(str(row.selling_price or 0)) <= 0
+                            and suggested > Decimal(str(row.cost_price or 0))):
+                        row.selling_price = suggested
+                        row.minimum_price = suggested
+                        row.maximum_price = suggested * Decimal("1.30")
+                        db.session.add(PriceHistory(
+                            store_product_id=row.id, old_price=Decimal("0"), new_price=suggested,
+                            reason=(str(price_ref.get("kind") or "Market reference") + ": "
+                                    + str(price_ref.get("text") or ""))[:240],
+                            source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261217",
+                        ))
+
+            if not ProductAlias.query.filter_by(
+                product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE
+            ).first():
+                db.session.add(ProductAlias(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE))
+            for alias in (f"New Product {number}", f"New Arrival {number}", product.name):
+                if alias and not ProductAlias.query.filter_by(
+                    product_id=product.id, alias=alias, alias_type="SEARCH"
+                ).first():
+                    db.session.add(ProductAlias(product_id=product.id, alias=alias, alias_type="SEARCH"))
+
+    db.session.commit()
+    return total

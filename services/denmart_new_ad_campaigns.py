@@ -71,6 +71,7 @@ def seed_new_denmart_ad_campaigns() -> dict:
     # This release explicitly replaces the previous campaigns with new creative.
     # A marker prevents the first-boot action from overwriting subsequent admin edits.
     seeded = 0
+    campaign_themes = ["emerald", "ocean", "midnight", "plum"]
     for business in businesses:
         if SystemSetting.query.filter_by(business_id=business.id, key=MARKER).first():
             continue
@@ -114,8 +115,8 @@ def seed_new_denmart_ad_campaigns() -> dict:
                 campaign = {
                     "id": f"denmart-dec17-{group_index+1}",
                     "name": campaign_name,
-                    "theme": "sunrise",
-                    "ticker": "DENMART.CO.KE  •  EVERYDAY SHOPPING  •  TOLL & KIMBO  •  SHOP ONLINE",
+                    "theme": campaign_themes[group_index % len(campaign_themes)],
+                    "ticker": "DENMART SUPERMARKET  •  DENMART.CO.KE",
                     "website": "denmart.co.ke",
                     "show_qr": False,
                     "duration": 6,
@@ -137,7 +138,7 @@ def seed_new_denmart_ad_campaigns() -> dict:
             "id": "denmart-dec17-live-photo-led",
             "name": "Denmart | The Everyday Edit",
             "theme": "sunrise",
-            "ticker": "DENMART.CO.KE  •  PANTRY  •  FRESH  •  HOME  •  PERSONAL CARE  •  SHOP ONLINE",
+            "ticker": "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE",
             "website": "denmart.co.ke",
             "show_qr": False,
             "duration": 6,

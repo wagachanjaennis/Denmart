@@ -440,24 +440,23 @@ def product_image_source(product, index: int = 0) -> str:
 
 
 def public_product_image(product) -> str:
-    """Return a same-origin image route, including for products still awaiting a photo.
+    """Return only a bundled/local or database-embedded photograph.
 
-    When a customer actually loads a missing catalogue image, the route may discover
-    a high-confidence public-dataset match and cache it in the shared ProductImage
-    table. The route is rate-limited and never substitutes a weak/generic match.
+    Denmart's storefront must not guess a product image from a remote catalogue.
+    Products without a verified local/database photo use the initial-letter treatment.
     """
-    source = product_image_source(product, 0)
-    if source and source.startswith("/static/"):
-        return source
-    product_id = str(getattr(product, "id", "") or "").strip()
-    if product_id:
-        return f"/product-photo/{product_id}.jpg"
-    return source
+    for source in product_image_sources(product):
+        if source.startswith("/static/") and _local_static_image(source):
+            return source
+        if is_data_image_url(source):
+            product_id = str(getattr(product, "id", "") or "").strip()
+            if product_id:
+                return f"/product-photo/{product_id}.jpg"
+    return ""
 
 
 def has_public_product_image(product) -> bool:
-    return bool(product_image_source(product, 0))
-
+    return bool(public_product_image(product))
 
 def image_is_real(product) -> bool:
     return has_public_product_image(product)

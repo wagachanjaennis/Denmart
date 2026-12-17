@@ -40,12 +40,49 @@ def test_startup_hotfix_constant_is_defined():
 
 
 def test_original_203_image_assets_are_preserved():
-    paths = [
-        ROOT / "catalogue/products",
-        ROOT / "static/catalogue/products",
-        ROOT / "static/catalogue/new-arrivals",
-        ROOT / "static/advertising/uploads",
-    ]
-    total = sum(len(list(path.glob("*.webp"))) for path in paths) + 1
-    assert total == 203
-    assert (ROOT / "catalogue/PLACEHOLDER.webp").is_file()
+    inventory = json.loads((ROOT / "data/original_image_asset_inventory_20261217.json").read_text())
+    assert inventory["original_asset_count"] == 203
+    assert len(inventory["assets"]) == 203
+    for asset in inventory["assets"]:
+        path = ROOT / asset["path"]
+        assert path.is_file()
+        assert path.stat().st_size == asset["bytes"]
+
+
+def test_github_vault_manifest_has_no_missing_real_image_assets():
+    manifest = json.loads((ROOT / "seed/catalogue_image_manifest.json").read_text())
+    assert len(manifest["images"]) == 144
+    for item in manifest["images"].values():
+        image_url = item["image_url"]
+        assert image_url.startswith("/static/catalogue/github-vault/")
+        image_path = ROOT / "static" / image_url.removeprefix("/static/")
+        assert image_path.is_file() and image_path.stat().st_size > 1000
+
+
+def test_all_new_arrival_photos_have_names_and_are_bundled():
+    source = (ROOT / "services/new_arrivals.py").read_text()
+    assert "ARRIVAL_DEFAULT_NAMES = {" in source
+    photos = list((ROOT / "static/catalogue/new-arrivals").glob("IMG-*.webp"))
+    assert len(photos) == 53
+    for photo in photos:
+        assert photo.is_file() and photo.stat().st_size > 1000
+        assert f"'{photo.name}':" in source
+
+
+def test_storefront_uses_initials_instead_of_photo_placeholders():
+    for relative in [
+        "templates/shop/_card.html", "templates/shop/product.html",
+        "static/js/shop-infinite.js", "static/js/app.js",
+    ]:
+        content = (ROOT / relative).read_text()
+        assert "Photo being added" not in content
+        assert "product-image-initial" in content
+
+
+def test_stock_floor_and_github_import_run_after_catalogue_seed():
+    bootstrap = (ROOT / "bootstrap.py").read_text()
+    feeder = (ROOT / "catalogue_feeder.py").read_text()
+    assert "denmart_catalogue_stock_floor_20261217_v5" in bootstrap
+    assert "seed_catalogue_if_empty" in bootstrap
+    assert "ensure_market_prices_after_github_seed" in bootstrap
+    assert "currently supports SQLite" not in feeder
