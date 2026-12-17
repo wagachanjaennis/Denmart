@@ -1077,3 +1077,27 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
 
 /* Product-photo source attribution is available with the item detail image. */
 .photo-credit-link{display:inline-block;margin:.45rem .2rem .2rem;color:inherit;font-size:.78rem;text-decoration:underline;text-underline-offset:3px;opacity:.78}
+
+/* Product identities: show a clean initial when no real product photograph exists. */
+.product-image-initial{display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:clamp(3rem,8vw,6rem);font-weight:900;letter-spacing:-.06em;color:#fff;background:linear-gradient(145deg,#243b53,#456b83)}
+.product-image.no-product-photo .product-image-initial{display:flex}
+.product-image.image-unavailable .product-image-initial{display:flex}
+.product-image .image-unavailable-label{display:none!important}
+.product-big-photo .product-image-initial{display:none;width:100%;height:100%;min-height:300px;font-size:clamp(5rem,12vw,9rem);border-radius:18px}.product-big-photo.no-product-photo .product-image-initial,.product-big-photo.image-unavailable .product-image-initial{display:flex}
+.product-big-photo .image-unavailable-label{display:none!important}
+/* New arrivals use the actual bundled photos, not generated placeholders. */
+.denmart-new-arrivals{margin-top:34px}
+.denmart-new-arrivals .denmart-product-heading{display:flex;align-items:end;justify-content:space-between;gap:12px}
+.new-arrivals-count{font-size:12px;color:#6b7280;font-weight:700}
+.denmart-arrival-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.denmart-arrival-card{min-width:0;overflow:hidden;background:#fff;border:1px solid rgba(20,35,48,.09);border-radius:16px;box-shadow:0 5px 18px rgba(22,35,48,.055)}
+.denmart-arrival-photo{display:block;aspect-ratio:1/1;background:#f3f5f6;overflow:hidden}
+.denmart-arrival-photo img{width:100%;height:100%;display:block;object-fit:contain;transition:transform .35s ease}
+.denmart-arrival-card:hover .denmart-arrival-photo img{transform:scale(1.045)}
+.denmart-arrival-info{display:flex;flex-direction:column;gap:6px;padding:12px}
+.denmart-arrival-info .eyebrow{font-size:9px;letter-spacing:.12em;color:#a65a12;font-weight:800}
+.denmart-arrival-info>a{color:#17212b;text-decoration:none;font-size:13px;font-weight:750;line-height:1.35;min-height:34px}
+.denmart-arrival-info strong{font-size:13px;color:#9a4d0b}
+.denmart-arrival-info small{font-size:11px;color:#64748b}
+@media(max-width:1100px){.denmart-arrival-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.denmart-arrival-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.denmart-arrival-info{padding:9px}.denmart-arrival-info>a{font-size:12px}}

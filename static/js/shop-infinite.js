@@ -59,9 +59,11 @@
     const imageLink = document.createElement('a');
     imageLink.className = 'product-image product-image-clean';
     imageLink.href = href;
-    const imageLabel = document.createElement('span');
-    imageLabel.className = 'image-unavailable-label';
-    imageLabel.textContent = 'Photo being added';
+    const imageInitial = document.createElement('span');
+    imageInitial.className = 'product-image-initial';
+    imageInitial.setAttribute('aria-hidden', 'true');
+    imageInitial.textContent = name.trim().charAt(0).toUpperCase() || 'D';
+    imageLink.appendChild(imageInitial);
     if (imageUrl) {
       const img = document.createElement('img');
       img.loading = loaded < 8 ? 'eager' : 'lazy';
@@ -76,9 +78,7 @@
         imageLink.classList.add('image-unavailable');
         img.remove();
       }, { once: true });
-      imageLink.append(img, imageLabel);
-    } else {
-      imageLink.appendChild(imageLabel);
+      imageLink.appendChild(img);
     }
 
     const info = document.createElement('div');
@@ -95,7 +95,7 @@
     if (!canAdd) {
       const status = document.createElement('span');
       status.className = 'product-stock-status';
-      status.textContent = hasPrice ? 'Out of stock' : 'Price being verified';
+      status.textContent = hasStock ? 'Price being confirmed' : 'Currently unavailable';
       status.setAttribute('aria-label', status.textContent);
       info.appendChild(status);
     }
@@ -103,13 +103,13 @@
     const bottom = document.createElement('div');
     bottom.className = 'product-bottom';
     const price = document.createElement('strong');
-    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Price being verified';
+    price.textContent = hasPrice ? 'KES ' + money(priceValue) : 'Price in store';
     const add = document.createElement('button');
     add.type = 'button';
-    add.textContent = canAdd ? 'Add' : 'Unavailable';
+    add.textContent = canAdd ? 'Add' : (hasStock ? 'Price pending' : 'Unavailable');
     add.disabled = !canAdd;
-    add.setAttribute('aria-label', canAdd ? 'Add to basket' : (hasPrice ? 'Out of stock' : 'Price being verified'));
-    if (!canAdd) add.title = hasPrice ? 'Currently out of stock' : 'Price is being verified';
+    add.setAttribute('aria-label', canAdd ? 'Add to basket' : (hasStock ? 'Price being confirmed' : 'Unavailable'));
+    if (!canAdd) add.title = hasStock ? 'Price is being confirmed' : 'Currently unavailable';
     else add.addEventListener('click', () => {
       if (typeof window.addToCart === 'function') window.addToCart(id, name, priceValue);
     });
