@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block body_class %}denmart-home-page{% endblock %}
+{% block content %}
+<div class="shop-home-layout denmart-home-v2">
+  <nav class="denmart-category-menubar" aria-label="Supermarket category menu">
+    <div class="denmart-category-menu-track">
+      <a href="/shop{% if store %}?store={{store.code}}{% endif %}" class="denmart-category-menu-link denmart-category-menu-all">All products</a>
+      {% for c in categories %}
+      <a href="/shop?category={{c.id}}{% if store %}&store={{store.code}}{% endif %}" class="denmart-category-menu-link">{{c.name}}</a>
+      {% endfor %}
+    </div>
+  </nav>
+
+  <section class="denmart-ad-display" aria-label="Denmart Supermarket advertising screens">
+    <article class="denmart-ad-screen denmart-live-ad-screen denmart-left-ad-screen" aria-label="Denmart left advertising screen">
+      <iframe title="Denmart left advertising screen" src="/advertisement/screen?zone=left&amp;embed=1" loading="eager" allow="autoplay"></iframe>
+    </article>
+    <article class="denmart-ad-screen denmart-live-ad-screen denmart-right-ad-screen" aria-label="Denmart right advertising screen">
+      <iframe title="Denmart right advertising screen" src="/advertisement/screen?zone=right&amp;embed=1" loading="eager" allow="autoplay"></iframe>
+    </article>
+  </section>
+
+<div class="shop-home-main">
+    <section class="home-search-panel denmart-search-horizon" aria-label="Search Denmart Supermarket">
+      <form id="homeLiveSearch" class="home-main-search live-search-form" action="/shop" method="get" data-store-id="{{store.id if store else ''}}" data-store-code="{{store.code if store else ''}}">
+        <span class="denmart-search-mark" aria-hidden="true">⌕</span>
+        <input name="q" placeholder="Search products, brands or barcode…" autocomplete="off" inputmode="search" aria-label="Search supermarket products">
+        <button type="submit">Search</button>
+        <div class="live-search-dropdown" hidden role="listbox" aria-label="Product matches"></div>
+      </form>
+      <div class="live-search-feedback home-search-feedback" id="homeSearchFeedback" aria-live="polite" hidden></div>
+      <a class="home-advertise-link" href="/advertisement?view=advertise">Advertise with Denmart</a>
+    </section>
+
+    <section class="denmart-network-spaces" aria-label="Partner platforms and website advertising spaces">
+      <div class="denmart-network-spaces-heading">
+        <div><span class="network-spaces-kicker">THE TOROR NETWORK</span><h2>Explore more with us</h2><p>Travel, education, property and more useful destinations.</p></div>
+        <span class="network-spaces-note">Partner websites · Advertising opportunities</span>
+      </div>
+      <div class="denmart-network-space-grid">
+        <a class="denmart-network-space-card network-space-travel" href="https://travels.trorinovations.tech.co.ke" target="_blank" rel="noopener noreferrer">
+          <span class="network-space-icon" aria-hidden="true">✈</span><span class="network-space-copy"><strong>Travels</strong><small>Travel information and journeys</small><em>travels.trorinovations.tech.co.ke</em></span><span class="network-space-action">Visit website <b aria-hidden="true">↗</b></span>
+        </a>
+        <a class="denmart-network-space-card network-space-schools" href="https://kenyanschools.co.ke" target="_blank" rel="noopener noreferrer">
+          <span class="network-space-icon" aria-hidden="true">▤</span><span class="network-space-copy"><strong>Schools Finder</strong><small>Discover schools across Kenya</small><em>kenyanschools.co.ke</em></span><span class="network-space-action">Visit website <b aria-hidden="true">↗</b></span>
+        </a>
+        <a class="denmart-network-space-card network-space-property" href="https://trorinovationstech.co.ke" target="_blank" rel="noopener noreferrer">
+          <span class="network-space-icon" aria-hidden="true">⌂</span><span class="network-space-copy"><strong>Property Finder &amp; Sales</strong><small>Property discovery and listings</small><em>trorinovationstech.co.ke</em></span><span class="network-space-action">Visit website <b aria-hidden="true">↗</b></span>
+        </a>
+        {% for slot in range(4, 8) %}
+        <a class="denmart-network-space-card network-space-vacant" href="/advertisement?view=advertise" aria-label="Rent website advertising space {{slot}}">
+          <span class="network-space-icon" aria-hidden="true">＋</span><span class="network-space-copy"><strong>Your brand here</strong><small>Website space available to rent</small><em>Partner slot {{'%02d'|format(slot)}}</em></span><span class="network-space-action">Rent this space <b aria-hidden="true">→</b></span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+<section class="catalogue-section home-all-products" aria-label="Denmart Supermarket products">
+      <div class="denmart-product-heading"><h2>Browse the shelves</h2></div>
+      <div class="product-grid home-grid" id="homeProductGrid" data-store-code="{{store.code if store else ''}}">
+        {% for item in products %}{% set storefront_card_index = loop.index %}{% include 'shop/_card.html' %}{% else %}<div class="empty-shop">Products will appear here when available for online ordering.</div>{% endfor %}
+      </div>
+      <button class="shop-load-more" id="homeShopLoadMore" type="button" aria-live="polite" aria-controls="homeProductGrid">Load more products</button>
+    </section>
+    {% if new_arrival_cards %}
+    <section class="catalogue-section denmart-new-arrivals" aria-label="Denmart new arrivals">
+      <div class="denmart-product-heading"><div><span class="eyebrow">JUST ARRIVED</span><h2>New arrivals</h2></div><span class="new-arrivals-count">{{new_arrival_cards|length}} items</span></div>
+      <div class="denmart-arrival-grid">
+        {% for arrival in new_arrival_cards %}
+        {% set arrival_name = arrival.product.name if arrival.product else arrival.default_name %}
+        <article class="denmart-arrival-card">
+          <a class="denmart-arrival-photo" href="{% if arrival.product %}{{url_for('shop.product',slug=arrival.product.slug)}}?store={{store.code if store else ''}}{% else %}/shop{% endif %}">
+            <img src="{{arrival.image_url}}" alt="{{arrival_name}}" loading="{{'eager' if loop.index <= 6 else 'lazy'}}" decoding="async" width="600" height="600">
+          </a>
+          <div class="denmart-arrival-info">
+            <span class="eyebrow">NEW ARRIVAL</span>
+            <a href="{% if arrival.product %}{{url_for('shop.product',slug=arrival.product.slug)}}?store={{store.code if store else ''}}{% else %}/shop{% endif %}">{{arrival_name}}</a>
+            {% if arrival.store_product and arrival.store_product.selling_price and arrival.store_product.selling_price > 0 %}
+            <strong>KES {{'%.0f'|format(arrival.store_product.selling_price|float)}}</strong>
+            {% else %}<small>Price available in store</small>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <section class="denmart-hours-strip-wrap" aria-label="Branch opening hours">
+      <div class="denmart-hours-strip" aria-label="Branch opening status">
+        {% for branch in stores %}<div><span class="hours-branch-name">{{'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre' if branch.code == 'KIMBO' else branch.name)}}</span><span class="branch-open-status" data-branch-open-status>Checking hours…</span></div>{% endfor %}
+        <small>Daily trading hours · 6:00 a.m. – 1:00 a.m.</small>
+      </div>
+    </section>
+  </div>
+
+  {% if storefront_public_visitors is not none or storefront_rating_score is not none or storefront_rating_count is not none or storefront_reviews %}
+  <section class="storefront-proof" aria-label="Denmart customer information">
+    {% if storefront_public_visitors is not none or storefront_rating_score is not none or storefront_rating_count is not none %}
+    <div class="storefront-proof-stats">
+      {% if storefront_public_visitors is not none %}<div class="storefront-proof-stat"><span>Visitors</span><strong>{{'{:,}'.format(storefront_public_visitors)}}</strong></div>{% endif %}
+      {% if storefront_rating_score is not none or storefront_rating_count is not none %}<div class="storefront-proof-stat"><span>{% if storefront_rating_score is not none %}Customer rating{% else %}Customer ratings{% endif %}</span>{% if storefront_rating_score is not none %}<strong>{{'%.1f'|format(storefront_rating_score)}} / 5</strong>{% endif %}{% if storefront_rating_count is not none %}<small>{{'{:,}'.format(storefront_rating_count)}} ratings</small>{% endif %}</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if storefront_reviews %}<div class="storefront-feedback"><div class="storefront-feedback-heading"><span class="hub-kicker">CUSTOMER FEEDBACK</span><h2>What shoppers are saying</h2></div><div class="storefront-feedback-grid">{% for review in storefront_reviews %}<article class="storefront-feedback-item"><blockquote>{{review.quote}}</blockquote>{% if review.author or review.area %}<p>{% if review.author %}<strong>{{review.author}}</strong>{% endif %}{% if review.area %}<span>{{review.area}}</span>{% endif %}</p>{% endif %}</article>{% endfor %}</div></div>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="denmart-branches" aria-label="Denmart Supermarket locations">
+    <div class="branch-section-heading"><span class="hub-kicker">VISIT US</span><h2>Denmart Supermarket branches</h2></div>
+    <div class="denmart-branch-grid">
+      {% for branch in stores %}{% set branch_label = 'Toll Branch' if branch.code in ['MAIN','TOLL'] else ('Ebenezer Centre, Kimbo' if branch.code == 'KIMBO' else branch.name) %}{% set branch_address = branch.address or 'Kimbo, Juja, Kiambu County, Kenya' %}{% set branch_map_query = ('Denmart Supermarket ' ~ branch_label ~ ' ' ~ branch_address ~ ' Kenya') %}
+      <article><strong>{{branch_label}}</strong><p>{{branch_address}}</p><p class="branch-hours">Every day · 6:00 a.m. – 1:00 a.m.</p><span class="branch-open-status" data-branch-open-status>Checking hours…</span>
+        {% if branch.latitude is not none and branch.longitude is not none %}<iframe title="Denmart Supermarket {{branch_label}} map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={{branch.latitude}},{{branch.longitude}}&output=embed"></iframe><a href="https://www.google.com/maps/dir/?api=1&destination={{branch.latitude}},{{branch.longitude}}" target="_blank" rel="noopener">Get directions</a>
+        {% else %}<iframe title="Map search for Denmart Supermarket {{branch_label}}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={{branch_map_query|urlencode}}&output=embed"></iframe><a href="https://www.google.com/maps/search/?api=1&query={{branch_map_query|urlencode}}" target="_blank" rel="noopener">Find this branch on Google Maps</a><small>Map search only — exact pin awaits branch-location confirmation.</small>{% endif %}
+        <a href="/locations/{{branch.code}}">Branch details</a>
+      </article>{% endfor %}
+    </div>
+  </section>
+</div>
+{% if branch_schema %}<script type="application/ld+json">{{ {'@context':'https://schema.org','@graph':branch_schema}|tojson }}</script>{% endif %}
+<script>try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch (_) {}</script>
+<script src="{{url_for('static',filename='js/shop-infinite.js')}}?v=20261217-no-photo-initials-stock-price-v1"></script>
+{% endblock %}
