@@ -1103,23 +1103,22 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
 @media(max-width:700px){.denmart-arrival-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.denmart-arrival-info{padding:9px}.denmart-arrival-info>a{font-size:12px}}
 
 
-/* Compact Toror network quick-links, directly below the homepage search. */
-.denmart-home-v2 .denmart-network-spaces{margin:0 0 16px;padding:0;background:transparent;border:0;box-shadow:none;}
-.denmart-home-v2 .denmart-network-space-grid{display:flex;align-items:stretch;gap:9px;width:100%;overflow-x:auto;overflow-y:hidden;padding:3px 2px 9px;scrollbar-width:thin;scrollbar-color:#9a5a21 transparent;-webkit-overflow-scrolling:touch;}
-.denmart-home-v2 .denmart-network-space-card{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:1 0 auto;min-width:0;min-height:49px;padding:10px 15px;border:1px solid #39332d;border-radius:9px;background:linear-gradient(120deg,#20201f,#111);color:#fff;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px #0003;transition:transform .16s ease,border-color .16s ease,background .16s ease;}
-.denmart-home-v2 .denmart-network-space-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:9px 0 0 9px;background:linear-gradient(180deg,#ffc16c,#e66e16);}
-.denmart-home-v2 .denmart-network-space-card:hover{transform:translateY(-2px);border-color:#d77a2b;background:linear-gradient(120deg,#30251b,#171513);}
-.denmart-home-v2 .network-space-icon{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:7px;background:#382719;color:#ffb66d;font-size:1rem;font-weight:900;}
-.denmart-home-v2 .network-space-label{color:#f8f5f1;font-size:.78rem;font-weight:850;letter-spacing:-.01em;}
-.denmart-home-v2 .network-space-arrow{color:#f4a45a;font-size:.9rem;font-weight:900;}
-.denmart-home-v2 .denmart-network-space-card.network-space-vacant{border-style:dashed;border-color:#83572e;background:linear-gradient(120deg,#241a12,#15120f);}
-.denmart-home-v2 .network-space-vacant .network-space-icon{background:#332214;color:#ffd09b;}
-.denmart-home-v2 .network-space-vacant .network-space-label{color:#ffd09b;}
-@media(max-width:700px){
+/* Compact, always-visible horizontal partner navigation below the search bar. */
+.denmart-home-v2 .denmart-network-spaces{display:block;width:100%;margin:0 0 16px;padding:0;border:0;background:transparent;box-shadow:none;}
+.denmart-home-v2 .denmart-network-space-grid{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 1px 8px;scrollbar-width:thin;scrollbar-color:#b96a22 transparent;-webkit-overflow-scrolling:touch;}
+.denmart-home-v2 .denmart-network-space-card{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:0 16px;border:1px solid #d7c4ae;border-radius:9px;background:linear-gradient(135deg,#fff 0%,#f7f1e9 100%);color:#352313;text-decoration:none;white-space:nowrap;font-size:.79rem;font-weight:850;letter-spacing:-.01em;box-shadow:0 2px 7px rgba(58,37,17,.09);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;}
+.denmart-home-v2 .denmart-network-space-card>span{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:6px;background:#f4e4d1;color:#9b4d0c;font-size:.95rem;}
+.denmart-home-v2 .denmart-network-space-card>b{font-size:.78rem;color:#a85a16;}
+.denmart-home-v2 .denmart-network-space-card:hover{transform:translateY(-2px);border-color:#bd742e;background:#fff;box-shadow:0 6px 14px rgba(58,37,17,.15);}
+.denmart-home-v2 .denmart-network-space-card.network-space-travel{border-color:#c9d8e8;background:linear-gradient(135deg,#f5faff,#eaf2fb);}
+.denmart-home-v2 .denmart-network-space-card.network-space-schools{border-color:#c8ddcf;background:linear-gradient(135deg,#f5fbf6,#eaf5ec);}
+.denmart-home-v2 .denmart-network-space-card.network-space-property{border-color:#e6d2b8;background:linear-gradient(135deg,#fffaf2,#f8eddd);}
+.denmart-home-v2 .denmart-network-space-card.network-space-vacant{border-style:dashed;border-color:#bd7b3c;background:linear-gradient(135deg,#fff8ee,#ffefd9);color:#75400f;}
+.denmart-home-v2 .denmart-network-space-card.network-space-vacant>span{background:#f8dfbd;color:#98510f;}
+@media(max-width:600px){
   .denmart-home-v2 .denmart-network-spaces{margin-bottom:12px;}
-  .denmart-home-v2 .denmart-network-space-grid{gap:7px;padding-bottom:8px;}
-  .denmart-home-v2 .denmart-network-space-card{min-height:44px;padding:8px 12px;border-radius:8px;}
-  .denmart-home-v2 .network-space-label{font-size:.72rem;}
+  .denmart-home-v2 .denmart-network-space-grid{gap:7px;padding-bottom:7px;}
+  .denmart-home-v2 .denmart-network-space-card{min-height:40px;padding:0 12px;gap:7px;border-radius:8px;font-size:.72rem;}
+  .denmart-home-v2 .denmart-network-space-card>span{width:21px;height:21px;font-size:.85rem;}
 }
 @media(prefers-reduced-motion:reduce){.denmart-home-v2 .denmart-network-space-card{transition:none}}
-
