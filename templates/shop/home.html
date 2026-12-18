@@ -32,19 +32,19 @@
       <a class="home-advertise-link" href="/advertisement?view=advertise">Advertise with Denmart</a>
     </section>
 
-    <nav class="denmart-network-spaces" aria-label="Partner websites and rentable spaces">
+    <nav class="denmart-network-spaces" aria-label="Explore partner websites">
       <div class="denmart-network-space-grid">
-        <a class="denmart-network-space-card network-space-travel" href="https://travels.trorinovations.tech.co.ke" target="_blank" rel="noopener noreferrer" aria-label="Open Travels website">
-          <span class="network-space-icon" aria-hidden="true">✈</span><span class="network-space-label">Travels</span><span class="network-space-arrow" aria-hidden="true">↗</span>
+        <a class="denmart-network-space-card network-space-travel" href="https://travel.trorinovations.tech.co.ke/" target="_blank" rel="noopener noreferrer" aria-label="Open Travel website">
+          <span class="network-space-icon" aria-hidden="true">✈</span><span class="network-space-label">Travel</span><span class="network-space-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="denmart-network-space-card network-space-schools" href="https://kenyanschools.co.ke" target="_blank" rel="noopener noreferrer" aria-label="Open Schools Finder website">
+        <a class="denmart-network-space-card network-space-schools" href="https://kenyanschools.co.ke/" target="_blank" rel="noopener noreferrer" aria-label="Open Schools Finder">
           <span class="network-space-icon" aria-hidden="true">▤</span><span class="network-space-label">Schools Finder</span><span class="network-space-arrow" aria-hidden="true">↗</span>
         </a>
-        <a class="denmart-network-space-card network-space-property" href="https://trorinovationstech.co.ke" target="_blank" rel="noopener noreferrer" aria-label="Open Property Finder and Sales website">
-          <span class="network-space-icon" aria-hidden="true">⌂</span><span class="network-space-label">Property Finder</span><span class="network-space-arrow" aria-hidden="true">↗</span>
+        <a class="denmart-network-space-card network-space-property" href="https://trorinovationstech.co.ke/" target="_blank" rel="noopener noreferrer" aria-label="Open Property Finder and Sales">
+          <span class="network-space-icon" aria-hidden="true">⌂</span><span class="network-space-label">Property Finder &amp; Sales</span><span class="network-space-arrow" aria-hidden="true">↗</span>
         </a>
-        {% for slot in range(1, 5) %}
-        <a class="denmart-network-space-card network-space-vacant" href="/advertisement?view=advertise" aria-label="Rent website space {{slot}}">
+        {% for slot in range(4, 8) %}
+        <a class="denmart-network-space-card network-space-vacant" href="https://wa.me/254757817361?text=Hello%2C%20I%20would%20like%20to%20enquire%20about%20renting%20website%20space%20{{'%02d'|format(slot)}}%20on%20Denmart." target="_blank" rel="noopener noreferrer" aria-label="Enquire on WhatsApp to rent website space {{slot}}">
           <span class="network-space-icon" aria-hidden="true">＋</span><span class="network-space-label">Rent a space</span><span class="network-space-arrow" aria-hidden="true">↗</span>
         </a>
         {% endfor %}
