@@ -66,7 +66,10 @@ def create_app():
     # Service gates are owner-controlled and deliberately leave /qaz available.
     @app.before_request
     def enforce_service_controls():
-        if request.path.startswith("/qaz") or request.path.startswith("/static/") or request.path in {"/healthz", "/favicon.ico", "/pulse_receiver", "/robots.txt"}:
+        # Keep the restricted operator workspace available during storefront or
+        # subscription maintenance so the owner can still maintain advertisements.
+        if (request.path.startswith(("/qaz", "/advertcontrol")) or request.path.startswith("/static/")
+                or request.path in {"/healthz", "/favicon.ico", "/pulse_receiver", "/robots.txt"}):
             return None
         try:
             business = Business.query.order_by(Business.created_at).first()
@@ -296,6 +299,10 @@ def create_app():
     @app.errorhandler(CSRFError)
     def handle_csrf_error(exc):
         _record_system_error(exc, level="SECURITY", code="CSRF_ERROR")
+        if request.path.startswith("/advertcontrol/api/"):
+            return jsonify(ok=False, error="Your editor security check expired. Reload the advert control page and submit again."), 400
+        if request.path == "/advertcontrol/zone-mode" and request.method == "POST":
+            return ("Your advert-control security check expired. Reload the page and try again.", 400)
         if request.path.startswith("/control") and request.method == "POST":
             from flask import flash
             flash("Your admin security token expired. The action was not submitted; refresh the page and try again.", "warning")

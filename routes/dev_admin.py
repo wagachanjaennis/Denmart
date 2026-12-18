@@ -77,8 +77,8 @@ def login():
         return "Developer controls are not configured.", 404
     if _dev_ok():
         target = str(request.args.get("next") or "").strip()
-        if target == "/advertcontrol":
-            return redirect("/advertcontrol")
+        if target.split("?", 1)[0] == "/advertcontrol":
+            return redirect(target)
         return redirect(url_for("developer_admin.panel"))
     if request.method == "POST":
         name = str(request.form.get("developer_name") or "")
@@ -104,8 +104,8 @@ def login():
             next_path = str(request.form.get("next") or request.args.get("next") or "").strip()
             # Only allow local developer-console/ad-studio paths. Never honour an
             # arbitrary redirect target from a login form.
-            if next_path == "/advertcontrol":
-                return redirect("/advertcontrol")
+            if next_path.split("?", 1)[0] == "/advertcontrol":
+                return redirect(next_path)
             return redirect(url_for("developer_admin.panel"))
         session["developer_attempts"] = attempt_count + 1
         flash("Credentials not accepted.", "error")

@@ -146,8 +146,12 @@
   }
   function chooseScene(index) {
     activeScene = Math.max(0, Math.min(slides().length - 1, Number(index) || 0));
-    selectedLayer = null;
+    const designState = api.ensureDesign(activeScene);
+    const textLayer = (designState?.elements || []).find((item) => item.type === 'text')
+      || (designState?.elements || []).find((item) => ['number', 'badge', 'sticker'].includes(item.type));
+    selectedLayer = textLayer?.id || designState?.elements?.[0]?.id || null;
     if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
+    syncPlayer(true);
     renderAll();
   }
   function renderLayers() {
@@ -194,6 +198,22 @@
     adPropRadius: ['radius', Number], adPropEffect: ['effect', String], adPropDelay: ['delay', Number], adPropDuration: ['motion_duration', Number], adPropShadow: ['shadow', (v) => !!v]
   };
   function renderInspector() {
+    const picker = $('adInspectorTextLayer');
+    if (picker) {
+      const textLayers = elements().filter((item) => ['text', 'number', 'badge', 'sticker'].includes(item.type));
+      picker.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = ''; placeholder.textContent = textLayers.length ? 'Choose a text layer' : 'No text layers yet';
+      picker.appendChild(placeholder);
+      textLayers.forEach((item, index) => {
+        const option = document.createElement('option');
+        option.value = String(item.id);
+        option.textContent = safeText(item.text || elementNames[item.type] || ('Text ' + (index + 1))).slice(0, 70);
+        picker.appendChild(option);
+      });
+      picker.disabled = !textLayers.length;
+      picker.value = textLayers.some((item) => String(item.id) === String(selectedLayer)) ? String(selectedLayer) : '';
+    }
     const el = getLayer(); const props = $('adLayerProperties'); const empty = $('adNoSelection');
     if (props) props.hidden = !el; if (empty) empty.hidden = !!el;
     const label = $('adSelectedLayerLabel'); if (label) label.textContent = el ? (elementNames[el.type] || 'Layer') + (el.text ? ' · ' + safeText(el.text).slice(0, 30) : '') : 'Select an element';
@@ -224,6 +244,9 @@
     if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
   }
   function selectLayer(id) { selectedLayer = id == null ? null : String(id); renderLayers(); renderOverlay(); renderInspector(); }
+  $('adInspectorTextLayer')?.addEventListener('change', (event) => {
+    if (event.target.value) selectLayer(event.target.value);
+  });
 
   function baseLayer(type, extra) {
     const defaults = {
@@ -493,6 +516,14 @@
   // controls and secondary public-display links remain out of the everyday workspace.
   const publicLink = document.querySelector('.ad-studio-nav-actions a[href="/advertisement"]');
   if (publicLink) { publicLink.href = '/'; publicLink.target = '_blank'; publicLink.rel = 'noopener'; publicLink.textContent = 'Open public site ↗'; }
+  // Open the first scene ready for editing: initialize its editable layers locally
+  // and select the headline so the wording field is immediately usable. Nothing is
+  // written to the database until the operator presses Save draft or Publish.
+  const initialDesign = api.ensureDesign(activeScene);
+  const initialTextLayer = (initialDesign?.elements || []).find((item) => item.type === 'text')
+    || (initialDesign?.elements || []).find((item) => ['number', 'badge', 'sticker'].includes(item.type));
+  selectedLayer = initialTextLayer?.id || initialDesign?.elements?.[0]?.id || null;
+  syncPlayer(true);
   renderAll();
-  if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(0, true);
+  if (window.DenmartAdPlayer) window.DenmartAdPlayer.setEditorScene(activeScene, true);
 })();

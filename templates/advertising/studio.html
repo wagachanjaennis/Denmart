@@ -12,9 +12,11 @@
     <a class="{% if advert_zone=='right' %}active{% endif %}" href="/advertcontrol?zone=right"><strong>03 · Shop right screen</strong><small>Independent right panel</small></a>
   </section>
   {% if advert_zone in ['left','right'] %}
-  <form class="advert-zone-link-panel" id="advertZoneLinkForm">
+  <form class="advert-zone-link-panel" id="advertZoneLinkForm" method="post" action="{{ url_for('advertising.set_zone_mode') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="zone" value="{{ advert_zone }}">
     <label for="advertZoneLinkMode">How should this shop screen run?</label>
-    <select id="advertZoneLinkMode" class="admin-input"><option value="independent" {% if advert_link_mode=='independent' %}selected{% endif %}>Use this screen's own campaigns</option><option value="main" {% if advert_link_mode=='main' %}selected{% endif %}>Mirror the main advertisement</option></select>
+    <select id="advertZoneLinkMode" name="mode" class="admin-input"><option value="independent" {% if advert_link_mode=='independent' %}selected{% endif %}>Use this screen's own campaigns</option><option value="main" {% if advert_link_mode=='main' %}selected{% endif %}>Mirror the main advertisement</option></select>
     <button class="admin-action" type="submit">Save screen connection</button>
     <small>Independent campaigns have their own drafts, schedules and publishing. Mirroring uses the main advertisement without copying it.</small>
   </form>
@@ -57,10 +59,10 @@
       </main>
       <aside class="ad-properties" aria-label="Selected layer settings">
         <div class="ad-properties-title"><span class="ad-inspector-icon">✎</span><div><strong>Inspector</strong><small id="adSelectedLayerLabel">Select an element</small></div></div>
-        <div id="adNoSelection" class="ad-inspector-empty">These controls stay available. Choose a text layer below to edit its wording, font, size and colours. Your edits auto-save as a draft.</div>
+        <div id="adNoSelection" class="ad-inspector-empty">Choose a text layer below to edit its wording, font, size and colours. Changes appear in the preview immediately; select Save draft or Publish when you are ready to keep them.</div>
         <div id="adLayerProperties" class="ad-inspector-controls" aria-label="Always available text and style controls">
           <label class="ad-field">Text layer to edit<select id="adInspectorTextLayer" aria-label="Choose text layer"></select></label>
-          <label class="ad-field">Your wording<textarea id="adPropText" rows="4" maxlength="600" autocomplete="off" spellcheck="true" placeholder="Type your own wording here…" aria-label="Edit advertisement text"></textarea><small class="ad-inspector-help">Always available. Choose a text layer above; changes appear on the canvas and auto-save as a draft.</small></label>
+          <label class="ad-field">Your wording<textarea id="adPropText" rows="4" maxlength="600" autocomplete="off" spellcheck="true" placeholder="Type your own wording here…" aria-label="Edit advertisement text"></textarea><small class="ad-inspector-help">Changes appear on the canvas immediately. Select Save draft or Publish when you are ready to keep them.</small></label>
           <div class="ad-field-grid"><label class="ad-field">Font size<input id="adPropFontSize" type="number" min="12" max="220" step="1"></label><label class="ad-field">Weight<select id="adPropWeight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semi-bold</option><option value="700">Bold</option><option value="800">Extra bold</option><option value="900">Black</option></select></label></div>
           <label class="ad-field">Font style<select id="adPropFont"><option value="Inter, system-ui, sans-serif">Modern sans</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Editorial serif</option><option value="Impact, sans-serif">Impact</option><option value="monospace">Monospace</option></select></label>
           <div class="ad-field-grid"><label class="ad-field">Text colour<input id="adPropColor" type="color" value="#ffffff"></label><label class="ad-field">Shape / fill<input id="adPropFill" type="color" value="#e63854"></label><label class="ad-field">Outline<input id="adPropStroke" type="color" value="#ffffff"></label></div>
@@ -135,12 +137,12 @@
     </aside>
   </div>
 </main></div>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261216-denmart-audio-cache-v5">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261218-advertcontrol-access-v1">
 <script id="adCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdPublished" type="application/json">{{published|tojson}}</script>
 <script id="initialAdScheduled" type="application/json">{{scheduled_ids|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261216-denmart-audio-cache-v5"></script>
-<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261216-denmart-audio-cache-v5"></script>
-<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261216-denmart-audio-cache-v5"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261218-advertcontrol-access-v1"></script>
+<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261218-advertcontrol-access-v1"></script>
+<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261218-advertcontrol-access-v1"></script>
 {% endblock %}
