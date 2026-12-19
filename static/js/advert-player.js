@@ -18,7 +18,8 @@
     plum:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#f2cdfb',accent2:'#e9ffba',warm:'#ffe0aa'}
   };
   const palette=()=>palettes[campaign.theme]||palettes.sunrise;
-  function getImage(src){if(!src)return null;if(imageCache.has(src))return imageCache.get(src);const img=new Image();if(/^https?:/i.test(src))img.crossOrigin='anonymous';img.onload=()=>imageCache.set(src,img);img.onerror=()=>imageCache.set(src,null);img.src=src;imageCache.set(src,img);return img;}
+  function getImage(src){if(!src)return null;if(imageCache.has(src))return imageCache.get(src);const img=new Image();if(/^https?:/i.test(src))img.crossOrigin='anonymous';img.decoding='async';if(/\.gif(?:[?#]|$)|\/advertisement\/image\//i.test(src)){img.alt='';img.setAttribute('aria-hidden','true');img.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;z-index:-1!important';document.body.appendChild(img);}img.onload=()=>imageCache.set(src,img);img.onerror=()=>imageCache.set(src,null);img.src=src;imageCache.set(src,img);return img;}
+  function slideVideoId(slide){return String((slide&&slide.media_asset_id)||campaign.media_asset_id||'');}
   function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x+w,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
   function fitText(text,maxWidth,fontSize,weight){const words=String(text||'').split(/\s+/);const lines=[];let line='';ctx.font=`${weight||700} ${fontSize}px Inter, system-ui, sans-serif`;for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
   function drawLines(text,x,y,maxWidth,fontSize,weight,color,maxLines,lineGap){const p=palette();ctx.fillStyle=color||'#fff';const lines=fitText(text,maxWidth,fontSize,weight).slice(0,maxLines||4);ctx.font=`${weight||700} ${fontSize}px Inter, system-ui, sans-serif`;ctx.textBaseline='top';lines.forEach((line,i)=>ctx.fillText(line,x,y+i*(lineGap||fontSize*1.18)));return lines.length*(lineGap||fontSize*1.18);}
@@ -47,7 +48,7 @@
   function drawBrandMotion(t){ /* No decorative planet/orbit fallback in product advertising. */ }
   function drawCanvasDesign(slide,t,progress,localT){
     const design=slide.design||{};const bg1=design.background||'#FFD34E';const bg2=design.background2||'#F47B20';
-    if(campaign.media_asset_id&&typeof video!=='undefined'&&video&&video.readyState>=2){
+    if(slideVideoId(slide)&&typeof video!=='undefined'&&video&&video.readyState>=2){
       ctx.drawImage(video,0,0,W,H);
       const tint=Math.max(0,Math.min(.75,Number(design.video_tint_opacity)||0));
       if(tint>0){ctx.save();ctx.globalAlpha=tint;ctx.fillStyle=design.video_tint||'#F47B20';ctx.fillRect(0,0,W,H);ctx.restore();}
@@ -106,7 +107,7 @@
       else drawOne(el,alpha,oy,scale,rot,clip);
     }
   }
-  function drawScene(slide,index,t,progress,localT){const p=palette();if(slide&&slide.design&&slide.design.enabled){drawCanvasDesign(slide,t,progress,Number.isFinite(localT)?localT:Math.max(0,Number(progress)||0)*Math.max(3,Number(slide.duration)||6));return;}if(campaign.media_asset_id){if(typeof video!=='undefined'&&video&&video.readyState>=2){ctx.drawImage(video,0,0,W,H);}else{ctx.fillStyle='#080b10';ctx.fillRect(0,0,W,H);}return;}drawBackground(t);drawBrand(t);const headline=String(slide.headline||'Your everyday essentials');const body=String(slide.body||'');const cta=String(slide.cta||'SHOP ONLINE');const gallery=(Array.isArray(slide.image_urls)?slide.image_urls:[]).filter(Boolean);if(slide.image_url&&!gallery.includes(slide.image_url))gallery.unshift(slide.image_url);const photoIndex=gallery.length?Math.floor(t/2.2)%gallery.length:0;const imageUrl=String(gallery[photoIndex]||'');
+  function drawScene(slide,index,t,progress,localT){const p=palette();if(slide&&slide.design&&slide.design.enabled){drawCanvasDesign(slide,t,progress,Number.isFinite(localT)?localT:Math.max(0,Number(progress)||0)*Math.max(3,Number(slide.duration)||6));return;}if(slideVideoId(slide)){if(typeof video!=='undefined'&&video&&video.readyState>=2){ctx.drawImage(video,0,0,W,H);}else{ctx.fillStyle='#080b10';ctx.fillRect(0,0,W,H);}return;}drawBackground(t);drawBrand(t);const headline=String(slide.headline||'Your everyday essentials');const body=String(slide.body||'');const cta=String(slide.cta||'SHOP ONLINE');const gallery=(Array.isArray(slide.image_urls)?slide.image_urls:[]).filter(Boolean);if(slide.image_url&&!gallery.includes(slide.image_url))gallery.unshift(slide.image_url);const photoIndex=gallery.length?Math.floor(t/2.2)%gallery.length:0;const imageUrl=String(gallery[photoIndex]||'');
     const fade=Math.min(1,progress*4+0.06);ctx.save();ctx.globalAlpha=fade;ctx.translate(0,(1-fade)*25);
     ctx.fillStyle=p.accent;ctx.font='800 17px Inter,system-ui,sans-serif';ctx.textBaseline='top';ctx.fillText(String(campaign.name||'DENMART').toUpperCase(),101,179);
     const titleSize=headline.length>32?65:headline.length>23?76:88;
@@ -131,13 +132,42 @@
   const video=document.getElementById('adUploadedVideo');const audio=document.getElementById('adBackgroundAudio');const overlay=document.getElementById('adVideoOverlay');const flowNode=document.getElementById('adVideoFlow');let activeAudioId='';let audioUnlocked=false;
   const unlockAudio=()=>{audioUnlocked=true;if(video){video.muted=false;video.volume=1;video.play().catch(()=>{});}if(audio&&audio.src)audio.play().catch(()=>{});};const audioUnlockSurface=document.querySelector('.ad-screen');if(audioUnlockSurface){audioUnlockSurface.addEventListener('click',unlockAudio,{once:true});audioUnlockSurface.addEventListener('touchstart',unlockAudio,{once:true,passive:true});}
   function syncBackgroundAudio(){if(!audio)return;const id=String(campaign.audio_asset_id||'');if(id){const src='/advertisement/audio/'+encodeURIComponent(id);if(activeAudioId!==id||audio.dataset.audioSrc!==src){activeAudioId=id;audio.dataset.audioSrc=src;audio.src=src;audio.loop=campaign.audio_loop!==false;try{audio.load();}catch(_){}}audio.volume=Math.max(0,Math.min(1,Number(campaign.audio_volume??.28)));if(audioUnlocked&&audio.paused)audio.play().catch(()=>{});}else if(activeAudioId){activeAudioId='';audio.pause();audio.removeAttribute('src');audio.load();}}
-  function syncUploadedMedia(){syncBackgroundAudio();if(!video)return;const id=String(campaign.media_asset_id||'');if(id){const src='/advertisement/media/'+encodeURIComponent(id);if(activeMediaId!==id||video.dataset.mediaSrc!==src){activeMediaId=id;video.dataset.mediaSrc=src;video.src=src;try{video.load();const play=video.play();if(play&&play.catch)play.catch(()=>{});}catch(_){}}const layered=(campaign.slides||[]).some(s=>s&&s.design&&s.design.enabled);video.hidden=false;video.style.visibility=layered?'hidden':'visible';if(canvas)canvas.style.visibility=layered?'visible':'hidden';if(overlay){overlay.hidden=layered;overlay.classList.toggle('darken',!!campaign.darken_screen);overlay.style.setProperty('--ad-dim',String(Math.max(.15,Math.min(.85,Number(campaign.overlay_opacity||.52)))));const flow=String(campaign.flow_text||'').trim();flowNode.textContent=flow.toUpperCase();overlay.classList.toggle('flowing',!!(campaign.flow_text_enabled&&flow));flowNode.style.display=campaign.flow_text_enabled&&flow?'block':'none';}}else{if(activeMediaId){activeMediaId='';video.pause();video.removeAttribute('src');video.load();}video.hidden=true;video.style.visibility='visible';if(canvas)canvas.style.visibility='visible';if(overlay)overlay.hidden=true;}}
-  function frame(now){if(!running)return;syncUploadedMedia();const elapsed=(now-started)/1000;const scene=sceneAt(elapsed);const hasDesign=(campaign.slides||[]).some(s=>s&&s.design&&s.design.enabled);if(!campaign.media_asset_id||hasDesign){if(editorSceneIndex!==null){const slide=campaign.slides?.[editorSceneIndex]||campaign.slides?.[0];const d=Math.max(3,Number(slide?.duration||6));const local=(now-editorSceneStarted)/1000;drawScene(slide,editorSceneIndex,local,Math.min(1,local/d),local);}else drawScene(scene.slide,scene.index,elapsed,scene.progress,scene.slideElapsed);}requestAnimationFrame(frame);}
+  function syncUploadedMedia(slide){
+    syncBackgroundAudio();
+    if(!video)return;
+    const id=slideVideoId(slide);
+    if(id){
+      const src='/advertisement/media/'+encodeURIComponent(id);
+      if(activeMediaId!==id||video.dataset.mediaSrc!==src){
+        activeMediaId=id;video.dataset.mediaSrc=src;video.src=src;
+        try{video.load();const play=video.play();if(play&&play.catch)play.catch(()=>{});}catch(_){}
+      }
+      const layered=!!(slide&&slide.design&&slide.design.enabled);
+      video.hidden=false;
+      video.style.visibility=layered?'hidden':'visible';
+      if(canvas)canvas.style.visibility=layered?'visible':'hidden';
+      if(overlay){
+        overlay.hidden=layered;
+        overlay.classList.toggle('darken',!!campaign.darken_screen);
+        overlay.style.setProperty('--ad-dim',String(Math.max(.15,Math.min(.85,Number(campaign.overlay_opacity||.52)))));
+        const flow=String(campaign.flow_text||'').trim();
+        if(flowNode)flowNode.textContent=flow.toUpperCase();
+        overlay.classList.toggle('flowing',!!(campaign.flow_text_enabled&&flow));
+        if(flowNode)flowNode.style.display=campaign.flow_text_enabled&&flow?'block':'none';
+      }
+    }else{
+      if(activeMediaId){activeMediaId='';video.pause();video.removeAttribute('src');video.removeAttribute('data-media-src');video.load();}
+      video.hidden=true;video.style.visibility='visible';
+      if(canvas)canvas.style.visibility='visible';
+      if(overlay)overlay.hidden=true;
+    }
+  }
+  function frame(now){if(!running)return;const elapsed=(now-started)/1000;const scene=sceneAt(elapsed);if(editorSceneIndex!==null){const slide=campaign.slides?.[editorSceneIndex]||campaign.slides?.[0];const d=Math.max(3,Number(slide?.duration||6));const local=(now-editorSceneStarted)/1000;syncUploadedMedia(slide);drawScene(slide,editorSceneIndex,local,Math.min(1,local/d),local);}else{syncUploadedMedia(scene.slide);drawScene(scene.slide,scene.index,elapsed,scene.progress,scene.slideElapsed);}requestAnimationFrame(frame);}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestAnimationFrame(frame));else requestAnimationFrame(frame);
   // Click or tap to ask the browser for kiosk fullscreen without adding player controls.
   if(document.body.classList.contains('ad-screen-body'))document.querySelector('.ad-screen')?.addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});});
   async function refreshScheduledCampaign(){try{const zone=new URLSearchParams(window.location.search).get('zone')||'main';const currentUrl='/advertisement/current.json'+(zone==='main'?'':'?zone='+encodeURIComponent(zone));const r=await fetch(currentUrl,{cache:'no-store'});if(!r.ok)return;const data=await r.json();if(data.campaign&&data.campaign.id&&(data.campaign.id!==campaign.id||data.campaign.updated_at!==campaign.updated_at)){campaign=data.campaign;started=performance.now();const node=document.getElementById('adCampaign');if(node)node.textContent=JSON.stringify(campaign);}}catch(_){}}
   if(document.body.classList.contains('ad-screen-body')){refreshScheduledCampaign();setInterval(refreshScheduledCampaign,10000);}
   // Keep a reference for the in-studio renderer/exporter; nothing is exposed on the public screen.
-  window.DenmartAdPlayer={setCampaign(value,preserveTime=false){campaign=value||{};if(!preserveTime){started=performance.now();if(editorSceneIndex!==null)editorSceneStarted=performance.now();}syncUploadedMedia();},setEditorScene(index,enabled=true,preserveTime=false){editorSceneIndex=enabled?Math.max(0,Number(index)||0):null;if(!preserveTime)editorSceneStarted=performance.now();},render(value,time){campaign=value||campaign;syncUploadedMedia();const scene=sceneAt(time||0);if(!campaign.media_asset_id||(campaign.slides||[]).some(s=>s&&s.design&&s.design.enabled))drawScene(scene.slide,scene.index,time||0,scene.progress,scene.slideElapsed);},drawScene,sceneAt,canvas,palettes};
+  window.DenmartAdPlayer={setCampaign(value,preserveTime=false){campaign=value||{};if(!preserveTime){started=performance.now();if(editorSceneIndex!==null)editorSceneStarted=performance.now();}const scene=editorSceneIndex!==null?{slide:campaign.slides?.[editorSceneIndex]||campaign.slides?.[0]}:sceneAt(0);syncUploadedMedia(scene.slide);},setEditorScene(index,enabled=true,preserveTime=false){editorSceneIndex=enabled?Math.max(0,Number(index)||0):null;if(!preserveTime)editorSceneStarted=performance.now();const slide=editorSceneIndex!==null?(campaign.slides?.[editorSceneIndex]||campaign.slides?.[0]):sceneAt((performance.now()-started)/1000).slide;syncUploadedMedia(slide);},render(value,time){campaign=value||campaign;const scene=sceneAt(time||0);syncUploadedMedia(scene.slide);drawScene(scene.slide,scene.index,time||0,scene.progress,scene.slideElapsed);},drawScene,sceneAt,canvas,palettes};
 })();

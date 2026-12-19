@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#071b16"><meta name="robots" content="noindex,nofollow,noarchive">{% if request.args.get("embed") %}<style>html,body,.ad-screen{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}.ad-screen-hint{display:none!important}canvas{width:100%;height:100%;object-fit:cover}</style>{% endif %}<title>Denmart · Advertisement</title>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-player.css')}}?v=20261217-left-immersive-depth-v1">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-player.css')}}?v=20261219-advert-playback-v2">
 </head>
 <body class="ad-screen-body ad-zone-{{ advert_zone|default('main') }}">
-<main class="ad-screen" aria-label="Denmart advertisement screen"><canvas id="adCanvas" width="1920" height="1080" aria-label="Denmart advertisement"></canvas><video id="adUploadedVideo" playsinline muted loop hidden></video><audio id="adBackgroundAudio" loop preload="auto"></audio><div class="ad-video-overlay" id="adVideoOverlay" hidden><div id="adVideoFlow"></div></div><div class="ad-screen-hint" id="adScreenHint">Denmart · tap for sound and fullscreen</div></main>
+<main class="ad-screen" aria-label="Denmart advertisement screen"><canvas id="adCanvas" width="1920" height="1080" aria-label="Denmart advertisement"></canvas><video id="adUploadedVideo" playsinline muted loop preload="auto" autoplay hidden></video><audio id="adBackgroundAudio" loop preload="auto"></audio><div class="ad-video-overlay" id="adVideoOverlay" hidden><div id="adVideoFlow"></div></div><div class="ad-screen-hint" id="adScreenHint">Denmart · tap for sound and fullscreen</div></main>
 <script id="adCampaign" type="application/json">{{campaign|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261217-left-immersive-depth-v1"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261219-advert-playback-v2"></script>
+<script>
+(()=>{
+  if(!('serviceWorker' in navigator))return;
+  const zone={{advert_zone|default('main')|tojson}};
+  navigator.serviceWorker.register('/shop/sw.js',{scope:'/'}).then(()=>navigator.serviceWorker.ready).then(reg=>{
+    const worker=reg.active||navigator.serviceWorker.controller;
+    if(worker)worker.postMessage({type:'DENMART_CACHE_ADVERT',zone});
+  }).catch(()=>{});
+})();
+</script>
 </body></html>

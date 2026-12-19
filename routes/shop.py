@@ -730,7 +730,7 @@ def shop_app_icon(size):
 
 @bp.get("/shop/sw.js")
 def shop_service_worker():
-    js = r'''const CACHE_VERSION = "denmart-public-v31-catalogue-arrivals-stock-and-zone-ads";
+    js = r'''const CACHE_VERSION = "denmart-public-v32-published-ad-snapshot-media-and-zone-pages";
 const CACHE_PREFIX = "denmart-public-";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -741,8 +741,8 @@ const STATIC_ASSETS = [
   "/static/css/app.css",
   "/static/js/app.js",
   "/static/js/offline-core.js",
-  "/static/css/advert-player.css?v=20261217-left-immersive-v1",
-  "/static/js/advert-player.js?v=20261217-left-immersive-v1",
+  "/static/css/advert-player.css?v=20261219-advert-playback-v2",
+  "/static/js/advert-player.js?v=20261219-advert-playback-v2",
   "/shop/manifest.webmanifest",
   "/shop/app-icon/192.png",
   "/shop/app-icon/512.png"
@@ -831,39 +831,148 @@ function forbiddenPublicCache(path) {
     path.startsWith("/pay/api/") || path.startsWith("/control/pay/") || path.startsWith("/logout");
 }
 
+function advertZoneFromUrl(url) {
+  const zone = String(url.searchParams.get("zone") || "main").toLowerCase();
+  return ["main", "left", "right"].includes(zone) ? zone : "main";
+}
+
+// Screen URLs are stored separately by zone; otherwise a left/right screen can
+// overwrite the main screen's offline HTML snapshot.
+function pageCacheKey(url) {
+  if (url.pathname === "/advertisement" || url.pathname === "/advertisement/screen") {
+    const zone = advertZoneFromUrl(url);
+    const query = new URLSearchParams({ zone });
+    if (url.pathname === "/advertisement/screen" && url.searchParams.get("embed") === "1") query.set("embed", "1");
+    return new Request(url.origin + url.pathname + "?" + query.toString());
+  }
+  return new Request(url.origin + url.pathname);
+}
+
 async function savePage(request, response, url) {
   if (!response || !response.ok || response.redirected) return;
   try {
     const cache = await caches.open(PAGE_CACHE);
     await cache.put(request, response.clone());
-    const canonical = new Request(url.origin + url.pathname);
-    await cache.put(canonical, response.clone());
+    await cache.put(pageCacheKey(url), response.clone());
   } catch (_) {}
 }
 
 async function offlinePage(request, url) {
   const pages = await caches.open(PAGE_CACHE);
-  return await pages.match(request) || await pages.match(new Request(url.origin + url.pathname)) || null;
+  // Prefer the freshest zone-specific snapshot over any legacy no-query page
+  // retained during cache migration.
+  return await pages.match(pageCacheKey(url)) || await pages.match(request) || null;
+}
+
+async function cacheAdvertImage(source) {
+  const raw = String(source || "").trim();
+  if (!raw || raw.startsWith("data:") || raw.startsWith("blob:")) return;
+  try {
+    const url = new URL(raw, self.location.origin);
+    if (!["http:", "https:"].includes(url.protocol)) return;
+    const key = new Request(url.href, url.origin === self.location.origin ? { credentials: "same-origin" } : { mode: "no-cors" });
+    const cache = await caches.open(IMAGE_CACHE);
+    if (await cache.match(key)) return;
+    const response = await fetch(key);
+    await cacheImage(key, response);
+  } catch (_) {}
+}
+
+async function cacheAdvertVideo(assetId) {
+  const id = String(assetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+  if (!id) return;
+  const url = new URL("/advertisement/media/" + encodeURIComponent(id), self.location.origin);
+  const key = new Request(url.href);
+  const cache = await caches.open(AD_MEDIA_CACHE);
+  if (await cache.match(key)) return;
+  try {
+    const response = await fetch(new Request(key, { credentials: "same-origin", cache: "no-store" }));
+    if (response.status !== 200 || !response.ok) return;
+    const length = Number(response.headers.get("Content-Length") || 0);
+    if (length && length > 250 * 1024 * 1024) return;
+    await cache.put(key, response.clone());
+    const keys = await cache.keys();
+    if (keys.length > 12) for (const old of keys.slice(0, keys.length - 12)) await cache.delete(old);
+  } catch (_) {}
+}
+
+async function cacheAdvertCampaign(campaign) {
+  if (!campaign || typeof campaign !== "object") return;
+  const videos = new Set();
+  const images = new Set();
+  if (campaign.media_asset_id) videos.add(String(campaign.media_asset_id));
+  if (Array.isArray(campaign.slides)) {
+    for (const slide of campaign.slides.slice(0, 8)) {
+      if (!slide || typeof slide !== "object") continue;
+      if (slide.media_asset_id) videos.add(String(slide.media_asset_id));
+      if (slide.image_url) images.add(String(slide.image_url));
+      for (const src of (Array.isArray(slide.image_urls) ? slide.image_urls : []).slice(0, 8)) if (src) images.add(String(src));
+      const elements = slide.design && Array.isArray(slide.design.elements) ? slide.design.elements : [];
+      for (const element of elements.slice(0, 32)) if (element && element.image_url) images.add(String(element.image_url));
+    }
+  }
+  const videoList = [...videos].slice(0, 9);
+  for (let index = 0; index < videoList.length; index += 2) {
+    await Promise.all(videoList.slice(index, index + 2).map(cacheAdvertVideo));
+  }
+  const imageList = [...images].slice(0, 80);
+  for (let index = 0; index < imageList.length; index += 8) {
+    await Promise.all(imageList.slice(index, index + 8).map(cacheAdvertImage));
+  }
+}
+
+async function cacheAdvertSnapshot(zone) {
+  const selectedZone = ["main", "left", "right"].includes(String(zone || "").toLowerCase()) ? String(zone).toLowerCase() : "main";
+  const jsonUrl = new URL("/advertisement/current.json?zone=" + encodeURIComponent(selectedZone), self.location.origin);
+  const jsonKey = new Request(jsonUrl.href);
+  const jsonCache = await caches.open(AD_JSON_CACHE);
+  const response = await fetch(new Request(jsonKey, { credentials: "same-origin", cache: "no-store" }));
+  if (!response.ok) throw new Error("Latest advert JSON could not be fetched.");
+  await jsonCache.put(jsonKey, response.clone());
+  const payload = await response.clone().json();
+  await cacheAdvertCampaign(payload && payload.campaign);
+
+  const screenPath = selectedZone === "main"
+    ? "/advertisement?zone=main"
+    : "/advertisement/screen?zone=" + encodeURIComponent(selectedZone) + "&embed=1";
+  const screenUrl = new URL(screenPath, self.location.origin);
+  const pageResponse = await fetch(new Request(screenUrl.href, { credentials: "same-origin", cache: "no-store" }));
+  if (pageResponse.ok) await savePage(new Request(screenUrl.href), pageResponse, screenUrl);
+  return { ok: true, zone: selectedZone, videos: true, images: true, page: pageResponse.ok };
 }
 
 // Save the most recently successful public rotation JSON. No private/admin data is cached.
-async function advertisementJson(request, url) {
+async function advertisementJson(request, url, event) {
   const cache = await caches.open(AD_JSON_CACHE);
-  const zone = url.searchParams.get("zone") || "main";
+  const zone = advertZoneFromUrl(url);
   const key = new Request(url.origin + "/advertisement/current.json?zone=" + encodeURIComponent(zone));
   try {
     const response = await fetch(request);
     if (response.ok) {
       try { await cache.put(key, response.clone()); } catch (_) {}
+      // Let the display continue rendering while the service worker stores every
+      // media asset needed by this rotation for later offline playback.
+      event.waitUntil(response.clone().json().then(data => cacheAdvertCampaign(data && data.campaign)).catch(() => {}));
     }
     return response;
   } catch (_) {
-    return await cache.match(request) || await cache.match(key) ||
+    return await cache.match(key) || await cache.match(request) ||
       new Response(JSON.stringify({ campaign: null, offline: true }), {
         status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }
       });
   }
 }
+
+self.addEventListener("message", event => {
+  const data = event.data || {};
+  if (data.type !== "DENMART_CACHE_ADVERT") return;
+  const zone = data.zone || "main";
+  event.waitUntil(cacheAdvertSnapshot(zone).then(result => {
+    try { event.ports && event.ports[0] && event.ports[0].postMessage(result); } catch (_) {}
+  }).catch(error => {
+    try { event.ports && event.ports[0] && event.ports[0].postMessage({ ok: false, error: String(error && error.message || "Could not cache the new advert.") }); } catch (_) {}
+  }));
+});
 
 function makeRangeResponse(fullResponse, rangeHeader) {
   return fullResponse.blob().then(blob => {
@@ -908,7 +1017,7 @@ async function advertisementMedia(request, url) {
           try {
             await cache.put(key, response.clone());
             const keys = await cache.keys();
-            if (keys.length > 4) for (const old of keys.slice(0, keys.length - 4)) await cache.delete(old);
+            if (keys.length > 12) for (const old of keys.slice(0, keys.length - 12)) await cache.delete(old);
           } catch (_) {}
         }
         full = response;
@@ -937,11 +1046,15 @@ self.addEventListener("fetch", event => {
   if (path.startsWith("/api/")) return;
 
   if (path === "/advertisement/current.json") {
-    event.respondWith(advertisementJson(request, url));
+    event.respondWith(advertisementJson(request, url, event));
     return;
   }
   if (path.startsWith("/advertisement/media/")) {
     event.respondWith(advertisementMedia(request, url));
+    return;
+  }
+  if (path.startsWith("/advertisement/image/")) {
+    event.respondWith(imageCacheFirst(request));
     return;
   }
 

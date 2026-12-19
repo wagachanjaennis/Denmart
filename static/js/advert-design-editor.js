@@ -231,7 +231,7 @@
   }
   function renderBackground() {
     const d = design(false);
-    const vals = { adBgColor: d.background || '#10243a', adBgColor2: d.background2 || '#45264f', adVideoTint: d.video_tint || '#10243a', adVideoTintOpacity: Math.round(Math.max(0, Math.min(.75, Number(d.video_tint_opacity) || 0)) * 100) };
+    const vals = { adBgColor: d.background || '#10243a', adBgColor2: d.background2 || '#45264f', adBgEffect: d.background_effect || 'none', adVideoTint: d.video_tint || '#10243a', adVideoTintOpacity: Math.round(Math.max(0, Math.min(.75, Number(d.video_tint_opacity) || 0)) * 100) };
     Object.entries(vals).forEach(([id, value]) => { if ($(id)) $(id).value = value; });
     if ($('adBgGradient')) $('adBgGradient').checked = d.gradient !== false;
   }
@@ -444,11 +444,11 @@
   });
 
   $('adApplyBackground')?.addEventListener('click', () => {
-    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; });
+    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; d.background_effect = $('adBgEffect').value || 'none'; });
     syncPlayer(true); renderAll(); setStatus('Background and video colour updated.');
   });
-  ['adBgColor', 'adBgColor2', 'adBgGradient', 'adVideoTint', 'adVideoTintOpacity'].forEach((id) => $(id)?.addEventListener('change', () => {
-    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; }, true);
+  ['adBgColor', 'adBgColor2', 'adBgGradient', 'adBgEffect', 'adVideoTint', 'adVideoTintOpacity'].forEach((id) => $(id)?.addEventListener('change', () => {
+    mutateDesign((d) => { d.enabled = true; d.background = $('adBgColor').value; d.background2 = $('adBgColor2').value; d.gradient = $('adBgGradient').checked; d.video_tint = $('adVideoTint').value; d.video_tint_opacity = Number($('adVideoTintOpacity').value || 0) / 100; d.background_effect = $('adBgEffect').value || 'none'; }, true);
   }));
 
   async function searchProducts() {

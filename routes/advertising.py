@@ -181,6 +181,7 @@ def _valid_campaign(raw):
         if image_url and image_url not in image_urls:
             image_urls.insert(0, image_url[:620_000])
         image_urls = image_urls[:8]
+        slide_media_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(item.get("media_asset_id") or ""))[:80]
         slide_out = {
             "headline": re.sub(r"\s+", " ", str(item.get("headline") or "Your everyday essentials")).strip()[:120],
             "body": re.sub(r"\s+", " ", str(item.get("body") or "")).strip()[:280],
@@ -189,6 +190,9 @@ def _valid_campaign(raw):
             "image_urls": image_urls,
             "product_id": re.sub(r"[^A-Za-z0-9_-]", "", str(item.get("product_id") or ""))[:100],
             "product_name": re.sub(r"\s+", " ", str(item.get("product_name") or "")).strip()[:180],
+            "media_asset_id": slide_media_id,
+            "media_name": re.sub(r"[\\/\x00-\x1f]", "", str(item.get("media_name") or ""))[:160],
+            "media_mime": "video/mp4" if slide_media_id else "",
             "show_qr": bool(item.get("show_qr", False)),
             "duration": max(3, min(15, int(item.get("duration") or 6))),
         }
@@ -249,11 +253,15 @@ def _valid_campaign(raw):
                 })
             try: tint_opacity = max(0.0, min(0.75, float(design_in.get("video_tint_opacity", 0))))
             except (TypeError, ValueError): tint_opacity = 0.0
+            background_effect = str(design_in.get("background_effect") or "none").lower()
+            if background_effect not in {"none", "particles", "sparkles", "explosion", "confetti", "rays", "embers"}:
+                background_effect = "none"
             slide_out["design"] = {
                 "enabled": bool(design_in.get("enabled", False)),
                 "background": colour(design_in.get("background"), "#10243a"),
                 "background2": colour(design_in.get("background2"), "#45264f"),
                 "gradient": bool(design_in.get("gradient", True)),
+                "background_effect": background_effect,
                 "video_tint": colour(design_in.get("video_tint"), "#10243a"),
                 "video_tint_opacity": tint_opacity,
                 "elements": elements,
@@ -608,6 +616,10 @@ def save_campaign():
         campaign = _valid_campaign(payload.get("campaign"))
         if campaign.get("media_asset_id") and not _setting(business.id, "advert_asset_" + campaign["media_asset_id"], ""):
             raise ValueError("The uploaded MP4 is no longer available. Upload it again before saving this campaign.")
+        for slide in campaign.get("slides", []):
+            slide_media_id = str(slide.get("media_asset_id") or "")
+            if slide_media_id and not _setting(business.id, "advert_asset_" + slide_media_id, ""):
+                raise ValueError("A scene's uploaded MP4 is no longer available. Upload that video again before saving this campaign.")
         publish = bool(payload.get("publish"))
         live_campaign = _published_campaign(business.id, zone) if publish and campaign.get("schedule_enabled") else None
         same_as_live = bool(live_campaign and str(campaign.get("id")) == str(live_campaign.get("id")))

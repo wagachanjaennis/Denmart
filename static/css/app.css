@@ -1122,3 +1122,12 @@ body.denmart-home-page{background:#080808!important;color:#fff!important}
   .denmart-home-v2 .denmart-network-space-card>span{width:21px;height:21px;font-size:.85rem;}
 }
 @media(prefers-reduced-motion:reduce){.denmart-home-v2 .denmart-network-space-card{transition:none}}
+
+
+/* 19 Dec 2026: native page scrolling on mouse wheel, trackpads and touch devices.
+   Use overflow-x:clip (not hidden) so the document remains the single vertical scroller. */
+html,body{max-width:100%;overscroll-behavior-y:auto!important}
+html.pwa-standalone{overflow-x:clip!important}
+html{height:auto!important;min-height:100%!important;overflow-x:clip!important;overflow-y:auto!important;scroll-behavior:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:auto!important}
+body:not(.agent-page):not(.pos-page):not(.ad-screen-body){height:auto!important;min-height:100vh!important;overflow-x:clip!important;overflow-y:visible!important;position:relative!important;touch-action:auto!important}
+body.pwa-standalone:not(.agent-page):not(.pos-page):not(.ad-screen-body){height:auto!important;min-height:100dvh!important;overflow-x:clip!important;overflow-y:visible!important;overscroll-behavior-y:auto!important;touch-action:auto!important;position:relative!important}
