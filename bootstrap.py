@@ -1031,26 +1031,13 @@ def bootstrap_database():
     _ensure_public_catalogue_indexes()
     _ensure_denmart_storefront_upgrade()
     _ensure_denmart_two_branch_setup()
-    # Owner list is authoritative. Do not run older price or advert seeders.
-    try:
-        from services.owner_launch_v6 import apply_prices
-        apply_prices()
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception("Denmart owner price import failed")
-    try:
-        from services.owner_launch_v6 import publish_ads
-        publish_ads()
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception("Denmart five-spot publication failed")
     _ensure_gateway_secret()
-    try:
-        seed_defaults()
-    except IntegrityError:
-        db.session.rollback()
+    # Seed first so that a new database has its business and store before import.
+    seed_defaults()
+    # Fail startup visibly rather than silently serve an unpriced catalogue.
+    from services.owner_launch_v7 import apply_prices, publish_ads
+    apply_prices()
+    publish_ads()
 
 
 def database_summary():
