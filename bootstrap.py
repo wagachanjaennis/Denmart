@@ -1020,171 +1020,6 @@ def _ensure_denmart_catalogue_sellable_v4():
         db.session.commit()
 
 
-
-def _ensure_denmart_catalogue_stock_floor_v5():
-    """Repair stale/restored stock-out flags and apply the requested >=100 baseline once.
-
-    This migration is deliberately independent of selling-price availability: a named
-    active catalogue product remains visible even when its price still needs review.
-    The basket continues to reject zero-priced products.
-    """
-    businesses = [b for b in Business.query.order_by(Business.created_at).all()
-                  if "denmart" in str(b.name or "").casefold()
-                  or "denmart" in str(b.legal_name or "").casefold()]
-    if not businesses:
-        candidates = Business.query.order_by(Business.created_at).all()
-        businesses = candidates if len(candidates) == 1 else []
-
-    for business in businesses:
-        marker_key = "denmart_catalogue_stock_floor_20261217_v5"
-        if SystemSetting.query.filter_by(business_id=business.id, key=marker_key).first():
-            continue
-        stores = Store.query.filter_by(business_id=business.id, is_active=True).order_by(Store.created_at).all()
-        if not stores:
-            continue
-        main = next((x for x in stores if str(x.code or "").upper() in {"MAIN", "TOLL"}), stores[0])
-        linked_ids = [x[0] for x in db.session.query(StoreProduct.product_id).join(Store)
-                      .filter(Store.business_id == business.id).distinct().all()]
-        category_ids = [x[0] for x in db.session.query(Category.id).filter_by(business_id=business.id).all()]
-        scope = []
-        if linked_ids:
-            scope.append(Product.id.in_(linked_ids))
-        if category_ids:
-            scope.extend((Product.category_id.in_(category_ids), Product.subcategory_id.in_(category_ids)))
-        products = (Product.query.filter(Product.status == "ACTIVE")
-                    .filter(or_(*scope) if scope else text("1=0")).all())
-        products = [p for p in products if str(p.name or "").strip() and not str(p.name or "").strip().isdigit()]
-        raised = created = visible = 0
-        for product in products:
-            for store in stores:
-                row = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
-                if row is None:
-                    row = StoreProduct(
-                        store_id=store.id, product_id=product.id,
-                        cost_price=Decimal("0"), selling_price=Decimal("0"),
-                        minimum_price=Decimal("0"), maximum_price=None,
-                        stock_quantity=Decimal("100"), reserved_quantity=Decimal("0"),
-                        reorder_level=Decimal("5"), is_available=True,
-                        available_online=True, available_pos=True,
-                    )
-                    db.session.add(row)
-                    db.session.flush()
-                    db.session.add(InventoryTransaction(
-                        store_id=store.id, product_id=product.id,
-                        transaction_type="OWNER_CATALOGUE_BASELINE", quantity=Decimal("100"),
-                        unit_cost=Decimal("0"), reference_type="CATALOGUE_STOCK_FLOOR_V5",
-                        reference_id=row.id,
-                        notes="Owner-requested minimum 100-unit catalogue baseline; this is not a physical stocktake.",
-                    ))
-                    created += 1
-                    raised += 1
-                else:
-                    current = Decimal(str(row.stock_quantity or 0))
-                    reserved = Decimal(str(row.reserved_quantity or 0))
-                    target = max(Decimal("100"), reserved + Decimal("1"))
-                    if current < target:
-                        delta = target - current
-                        row.stock_quantity = target
-                        db.session.add(InventoryTransaction(
-                            store_id=store.id, product_id=product.id,
-                            transaction_type="OWNER_CATALOGUE_BASELINE", quantity=delta,
-                            unit_cost=Decimal(str(row.cost_price or 0)),
-                            reference_type="CATALOGUE_STOCK_FLOOR_V5", reference_id=row.id,
-                            notes="Raised to the owner-requested minimum 100-unit catalogue baseline; verify physical count.",
-                        ))
-                        raised += 1
-                # These flags govern catalogue visibility. Price/stock checks in the
-                # basket remain authoritative and prevent a zero-price checkout.
-                row.is_available = True
-                row.available_online = True
-                row.available_pos = True
-                visible += 1
-        db.session.add(SystemSetting(
-            business_id=business.id, key=marker_key,
-            value=(f"v5 completed: {len(products)} named active products; {visible} branch rows visible; "
-                   f"{raised} stock rows raised; {created} rows created. Quantities are launch baselines, "
-                   "not verified physical stock counts."),
-        ))
-        db.session.commit()
-
-
-def _ensure_denmart_left_immersive_campaign():
-    """Seed a durable, photo-led immersive left-screen campaign without replacing owner work."""
-    import json
-    for business in Business.query.order_by(Business.created_at).all():
-        if "denmart" not in str(business.name or "").casefold() and "denmart" not in str(business.legal_name or "").casefold():
-            continue
-        marker = "denmart_left_immersive_campaign_20261217_v1"
-        if SystemSetting.query.filter_by(business_id=business.id, key=marker).first():
-            continue
-        key = "advert_zone_left_published_campaign"
-        existing = SystemSetting.query.filter_by(business_id=business.id, key=key).first()
-        previous = None
-        try:
-            previous = json.loads(existing.value) if existing and existing.value else None
-        except (TypeError, ValueError):
-            previous = None
-        campaigns_key = "advert_zone_left_campaigns"
-        campaign = {
-            "id": "denmart-left-immersive-20261217",
-            "name": "Denmart · Everyday Essentials in Motion",
-            "theme": "sunrise",
-            "ticker": "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  DENMART.CO.KE",
-            "website": "denmart.co.ke", "show_qr": True, "duration": 7,
-            "schedule_enabled": False, "start_date": "", "end_date": "",
-            "daily_start_time": "", "daily_end_time": "",
-            "schedule_days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
-            "priority": 10, "darken_screen": False, "overlay_opacity": 0.28,
-            "flow_text_enabled": False, "flow_text": "",
-            "media_asset_id": "", "media_name": "", "media_mime": "",
-            "slides": [
-                {"headline": "DENMART · MAKE EVERY MOMENT SWEETER",
-                 "body": "Discover everyday favourites and little celebrations in one place.",
-                 "cta": "EXPLORE DENMART.CO.KE", "image_url": "/static/advertising/cake-hero-3d.webp",
-                 "image_urls": [], "show_qr": True, "duration": 8},
-                {"headline": "YOUR EVERYDAY STORE, ONLINE",
-                 "body": "Groceries, home essentials and personal care — ready to discover.",
-                 "cta": "SHOP DENMART.CO.KE", "image_url": "/static/advertising/uploads/eglahs-cakes-hero-2026-12-15.webp",
-                 "image_urls": [], "show_qr": True, "duration": 8},
-                {"headline": "A BETTER WAY TO FIND YOUR FAVOURITES",
-                 "body": "Browse the Denmart catalogue and discover more every day.",
-                 "cta": "VISIT DENMART.CO.KE", "image_url": "/static/advertising/gifs/denmart-supermarket-colorful.gif",
-                 "image_urls": [], "show_qr": True, "duration": 8},
-            ],
-            "updated_at": "denmart-left-immersive-seed-2026-12-17",
-        }
-        campaigns_row = SystemSetting.query.filter_by(business_id=business.id, key=campaigns_key).first()
-        try:
-            items = json.loads(campaigns_row.value or "[]") if campaigns_row else []
-            if not isinstance(items, list):
-                items = []
-        except (TypeError, ValueError):
-            items = []
-        if isinstance(previous, dict) and previous.get("id") != campaign["id"]:
-            if not any(isinstance(item, dict) and item.get("id") == previous.get("id") for item in items):
-                items.append(previous)
-        if not any(isinstance(item, dict) and item.get("id") == campaign["id"] for item in items):
-            items.append(campaign)
-        if campaigns_row is None:
-            campaigns_row = SystemSetting(business_id=business.id, key=campaigns_key)
-            db.session.add(campaigns_row)
-        campaigns_row.value = json.dumps(items, ensure_ascii=False, separators=(",", ":"))
-        if existing is None:
-            existing = SystemSetting(business_id=business.id, key=key)
-            db.session.add(existing)
-        existing.value = json.dumps(campaign, ensure_ascii=False, separators=(",", ":"))
-        link_mode = SystemSetting.query.filter_by(business_id=business.id, key="advert_zone_left_link_mode").first()
-        if link_mode is None:
-            link_mode = SystemSetting(business_id=business.id, key="advert_zone_left_link_mode")
-            db.session.add(link_mode)
-        link_mode.value = "independent"
-        db.session.add(SystemSetting(
-            business_id=business.id, key=marker,
-            value="Published one immersive left-screen campaign; any previous left campaign retained in campaign history.",
-        ))
-        db.session.commit()
-
-
 def bootstrap_database():
     db.create_all()
     _ensure_payment_columns()
@@ -1204,82 +1039,23 @@ def bootstrap_database():
         logging.getLogger(__name__).exception(
             "Denmart saved-price recovery could not run during bootstrap"
         )
+    _ensure_denmart_active_catalogue_sellable()
+    _ensure_denmart_catalogue_sellable_v3()
+    _ensure_denmart_catalogue_sellable_v4()
     try:
-        _ensure_denmart_yellow_orange_ad_branding()
-        _ensure_denmart_left_immersive_campaign()
+        from services.authoritative_catalogue import apply_update
+        apply_update()
     except Exception:
         import logging
         db.session.rollback()
         logging.getLogger(__name__).exception(
-            "Denmart yellow/orange advert branding migration could not run during bootstrap"
+            "Denmart authoritative catalogue update could not run during bootstrap"
         )
-    _ensure_denmart_active_catalogue_sellable()
-    _ensure_denmart_catalogue_sellable_v3()
-    _ensure_denmart_catalogue_sellable_v4()
     _ensure_gateway_secret()
     try:
         seed_defaults()
     except IntegrityError:
         db.session.rollback()
-    # Merge the GitHub catalogue and exact local image manifest into SQLite or
-    # Render PostgreSQL. The versioned merge preserves live owner data.
-    try:
-        from catalogue_feeder import seed_catalogue_if_empty, ensure_market_prices_after_github_seed
-        github_result = seed_catalogue_if_empty()
-        import logging
-        logging.getLogger(__name__).info("Denmart GitHub catalogue import: %s", github_result)
-        ensure_market_prices_after_github_seed()
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception("Denmart GitHub catalogue/image import could not run")
-    _ensure_denmart_left_immersive_campaign()
-    # Persist every bundled new-arrival photograph as a named catalogue product.
-    try:
-        from services.new_arrivals import register_bundled_arrivals
-        result = register_bundled_arrivals()
-        if result.get("photos"):
-            import logging
-            logging.getLogger(__name__).info("Denmart new-arrival image import: %s", result)
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception("Denmart bundled new-arrival import could not run")
-    # Final stock/visibility repair runs after GitHub products and arrivals exist.
-    _ensure_denmart_catalogue_stock_floor_v5()
-    # Re-run the dated barcode price merge after seed/default catalogue rows and
-    # branch sellable rows exist. It is idempotent and preserves owner-entered prices.
-    try:
-        from services.recovered_price_merge import recover_missing_prices
-        recover_missing_prices()
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception(
-            "Denmart post-seed saved-price recovery could not run"
-        )
-    # Run after seed/default product restoration so exact barcode + product-name
-    # matches are available even on the very first database initialisation.
-    try:
-        from services.recovered_photo_merge import restore_recovered_product_photos
-        restore_recovered_product_photos()
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception(
-            "Denmart recovered product-photo merge could not run during bootstrap"
-        )
-    # Publish the new photo-led Denmart advertising campaign once. This deliberately
-    # replaces legacy ad campaigns, but never touches products, prices, stock or orders.
-    try:
-        from services.denmart_new_ad_campaigns import seed_new_denmart_ad_campaigns
-        seed_new_denmart_ad_campaigns()
-    except Exception:
-        import logging
-        db.session.rollback()
-        logging.getLogger(__name__).exception(
-            "Denmart new advertising campaign seed could not run during bootstrap"
-        )
 
 
 def database_summary():

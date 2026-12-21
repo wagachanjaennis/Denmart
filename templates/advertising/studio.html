@@ -75,7 +75,7 @@
           <label class="ad-check"><input id="adPropShadow" type="checkbox"> Soft shadow</label>
           <div class="ad-inspector-actions"><button type="button" id="adPropDuplicate">Duplicate layer</button><button type="button" id="adPropDelete" class="danger">Delete layer</button></div>
         </div>
-        <div class="ad-background-properties" id="adBackgroundProperties"><div class="ad-panel-title"><strong>Canvas background</strong></div><div class="ad-field-grid"><label class="ad-field">Colour<input id="adBgColor" type="color" value="#FFD34E"></label><label class="ad-field">Second colour<input id="adBgColor2" type="color" value="#F47B20"></label></div><label class="ad-check"><input id="adBgGradient" type="checkbox" checked> Blend colours as a gradient</label><label class="ad-field">Background effects<select id="adBgEffect"><option value="none">None</option><option value="particles">Soft floating particles</option><option value="sparkles">Sparkle field</option><option value="explosion">Explosion particles</option><option value="confetti">Confetti celebration</option><option value="rays">Light rays</option><option value="embers">Warm glowing embers</option></select></label><div class="ad-field-grid"><label class="ad-field">Video tint<input id="adVideoTint" type="color" value="#F47B20"></label><label class="ad-field">Tint strength<input id="adVideoTintOpacity" type="range" min="0" max="75" value="0"><small>0 = original colour</small></label></div><button type="button" id="adApplyBackground" class="ad-wide-action">Apply background</button></div>
+        <div class="ad-background-properties" id="adBackgroundProperties"><div class="ad-panel-title"><strong>Canvas background</strong></div><div class="ad-field-grid"><label class="ad-field">Colour<input id="adBgColor" type="color" value="#10243a"></label><label class="ad-field">Second colour<input id="adBgColor2" type="color" value="#45264f"></label></div><label class="ad-check"><input id="adBgGradient" type="checkbox" checked> Blend colours as a gradient</label><label class="ad-field">Background effects<select id="adBgEffect"><option value="none">None</option><option value="particles">Soft floating particles</option><option value="sparkles">Sparkle field</option><option value="explosion">Explosion particles</option><option value="confetti">Confetti celebration</option><option value="rays">Light rays</option><option value="embers">Warm glowing embers</option></select></label><div class="ad-field-grid"><label class="ad-field">Video tint<input id="adVideoTint" type="color" value="#45264f"></label><label class="ad-field">Tint strength<input id="adVideoTintOpacity" type="range" min="0" max="75" value="0"><small>0 = original colour</small></label></div><button type="button" id="adApplyBackground" class="ad-wide-action">Apply background</button></div>
       </aside>
     </div>
     <details class="ad-product-drawer"><summary>Find authentic product photos from Denmart's saved barcode catalogue</summary><div class="ad-product-drawer-body"><div class="ad-product-search-row"><input class="admin-input wide" id="adDesignProductSearch" type="search" placeholder="Product name, brand or barcode" autocomplete="off"><button class="ad-btn publish" type="button" id="adDesignProductSearchButton">Search</button></div><div id="adDesignProductResults" class="ad-design-product-results"><span>Search the existing catalogue, then drag a product image onto the canvas or choose Add.</span></div></div></details>
@@ -94,7 +94,7 @@
       <section class="admin-panel advert-panel" data-ad-legacy-panel="settings"><div class="panel-heading"><div><h2>Campaign settings</h2><p class="muted">16:9 widescreen campaigns with stored drafts, date windows, day/time slots and priority.</p></div></div>
         <div class="admin-form-grid advert-settings-grid">
           <label class="span-2">Campaign name<input class="admin-input wide" id="campaignName" maxlength="120" value="{{current_campaign.name}}" placeholder="Create a Denmart campaign"></label>
-          <label>Visual style<select class="admin-input wide" id="campaignTheme"><option value="sunrise" selected>Denmart golden yellow / orange</option></select></label>
+          <label>Visual style<select class="admin-input wide" id="campaignTheme"><option value="sunrise" selected>Midnight · premium</option></select></label>
           <label>Website on advert<input class="admin-input wide" id="campaignWebsite" maxlength="160" value="{{current_campaign.website or 'denmart.co.ke'}}" placeholder="denmart.co.ke"></label>
           <label class="span-2">Running ticker (text along the bottom)<input class="admin-input wide" id="campaignTicker" maxlength="260" value="{{current_campaign.ticker}}" placeholder="WELCOME TO DENMART · ONLINE ORDERING OPENS SOON · DENMART.CO.KE"></label>
           <label class="checkline span-2"><input type="checkbox" id="campaignQr" {% if current_campaign.show_qr %}checked{% endif %}> Show a real QR code linked to the Denmart online shop</label>
@@ -137,12 +137,12 @@
     </aside>
   </div>
 </main></div>
-<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261219-advert-media-effects-v2">
+<link rel="stylesheet" href="{{url_for('static',filename='css/advert-studio.css')}}?v=20261221-editor-v1">
 <script id="adCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdCampaign" type="application/json">{{current_campaign|tojson}}</script>
 <script id="initialAdPublished" type="application/json">{{published|tojson}}</script>
 <script id="initialAdScheduled" type="application/json">{{scheduled_ids|tojson}}</script>
-<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261219-advert-media-effects-v2"></script>
-<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261219-advert-media-effects-v2"></script>
-<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261219-advert-media-effects-v2"></script>
+<script src="{{url_for('static',filename='js/advert-player.js')}}?v=20261221-editor-v1"></script>
+<script src="{{url_for('static',filename='js/advert-studio.js')}}?v=20261221-editor-v1"></script>
+<script src="{{url_for('static',filename='js/advert-design-editor.js')}}?v=20261221-editor-v1"></script>
 {% endblock %}

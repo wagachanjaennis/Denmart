@@ -9,13 +9,13 @@
   const imageCache=new Map();
   const qrImage=new Image();qrImage.src='/advertisement/qr.png';
   const palettes={
-    emerald:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#a4f4c0',accent2:'#d5ff72',warm:'#ffce88'},
-    midnight:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#9ee7ff',accent2:'#d5c3ff',warm:'#ffda9e'},
-    sunrise:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#ffe1a7',accent2:'#ffb5a8',warm:'#fff2d0'},
-    christmas:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#e9ffd1',accent2:'#d7f5bf',warm:'#ffe0a1'},
-    school:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#f4d35e',accent2:'#a8e6ff',warm:'#ffd8a4'},
-    ocean:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#a8f2e8',accent2:'#b9ddff',warm:'#fff2b0'},
-    plum:{bg1:'#FFD34E',bg2:'#F47B20',accent:'#f2cdfb',accent2:'#e9ffba',warm:'#ffe0aa'}
+    emerald:{bg1:'#10243a',bg2:'#45264f',accent:'#a4f4c0',accent2:'#d5ff72',warm:'#ffce88'},
+    midnight:{bg1:'#10243a',bg2:'#45264f',accent:'#9ee7ff',accent2:'#d5c3ff',warm:'#ffda9e'},
+    sunrise:{bg1:'#10243a',bg2:'#45264f',accent:'#ffe1a7',accent2:'#ffb5a8',warm:'#fff2d0'},
+    christmas:{bg1:'#10243a',bg2:'#45264f',accent:'#e9ffd1',accent2:'#d7f5bf',warm:'#ffe0a1'},
+    school:{bg1:'#10243a',bg2:'#45264f',accent:'#f4d35e',accent2:'#a8e6ff',warm:'#ffd8a4'},
+    ocean:{bg1:'#10243a',bg2:'#45264f',accent:'#a8f2e8',accent2:'#b9ddff',warm:'#fff2b0'},
+    plum:{bg1:'#10243a',bg2:'#45264f',accent:'#f2cdfb',accent2:'#e9ffba',warm:'#ffe0aa'}
   };
   const palette=()=>palettes[campaign.theme]||palettes.sunrise;
   function getImage(src){if(!src)return null;if(imageCache.has(src))return imageCache.get(src);const img=new Image();if(/^https?:/i.test(src))img.crossOrigin='anonymous';img.decoding='async';if(/\.gif(?:[?#]|$)|\/advertisement\/image\//i.test(src)){img.alt='';img.setAttribute('aria-hidden','true');img.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;z-index:-1!important';document.body.appendChild(img);}img.onload=()=>imageCache.set(src,img);img.onerror=()=>imageCache.set(src,null);img.src=src;imageCache.set(src,img);return img;}
@@ -28,7 +28,7 @@
     // decorative orbs, star fields or abstract shapes competing with products.
     const p=palette();
     const g=ctx.createLinearGradient(0,0,W,H);
-    g.addColorStop(0,p.bg1);g.addColorStop(.58,'#FFC247');g.addColorStop(1,p.bg2);
+    g.addColorStop(0,p.bg1);g.addColorStop(.58,'#263d57');g.addColorStop(1,p.bg2);
     ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     const sheen=ctx.createLinearGradient(0,0,W,0);
     sheen.addColorStop(0,'rgba(255,255,255,.035)');
@@ -47,11 +47,11 @@
   function drawBrand(t){const p=palette();ctx.save();ctx.globalAlpha=.88;rr(ctx,84,62,66,66,20);ctx.fillStyle=p.accent;ctx.fill();ctx.fillStyle='#062116';ctx.font='900 32px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('D',117,94);ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';ctx.font='800 31px Inter,system-ui,sans-serif';ctx.fillText('DENMART',171,91);ctx.globalAlpha=.68;ctx.font='500 15px Inter,system-ui,sans-serif';ctx.fillText('EVERYDAY ESSENTIALS',173,118);ctx.restore();ctx.fillStyle=p.accent;rr(ctx,84,153,10,72,5);ctx.fill();}
   function drawBrandMotion(t){ /* No decorative planet/orbit fallback in product advertising. */ }
   function drawCanvasDesign(slide,t,progress,localT){
-    const design=slide.design||{};const bg1=design.background||'#FFD34E';const bg2=design.background2||'#F47B20';
+    const design=slide.design||{};const bg1=design.background||'#10243a';const bg2=design.background2||'#45264f';
     if(slideVideoId(slide)&&typeof video!=='undefined'&&video&&video.readyState>=2){
       ctx.drawImage(video,0,0,W,H);
       const tint=Math.max(0,Math.min(.75,Number(design.video_tint_opacity)||0));
-      if(tint>0){ctx.save();ctx.globalAlpha=tint;ctx.fillStyle=design.video_tint||'#F47B20';ctx.fillRect(0,0,W,H);ctx.restore();}
+      if(tint>0){ctx.save();ctx.globalAlpha=tint;ctx.fillStyle=design.video_tint||'#45264f';ctx.fillRect(0,0,W,H);ctx.restore();}
     }else{
       if(design.gradient!==false){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,bg1);g.addColorStop(1,bg2);ctx.fillStyle=g;}else{ctx.fillStyle=bg1;}
       ctx.fillRect(0,0,W,H);
