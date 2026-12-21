@@ -1038,6 +1038,12 @@ def bootstrap_database():
     from services.owner_launch_v7 import apply_prices, publish_ads
     apply_prices()
     publish_ads()
+    # Restore existing repository photo associations after catalogue bootstrap.
+    # Image-only: does not modify prices, stock or campaigns.
+    from catalogue_feeder import apply_github_image_manifest
+    apply_github_image_manifest()
+    from services.recovered_photo_merge import restore_recovered_product_photos
+    restore_recovered_product_photos()
 
 
 def database_summary():
