@@ -1051,6 +1051,13 @@ def bootstrap_database():
         logging.getLogger(__name__).exception(
             "Denmart authoritative catalogue update could not run during bootstrap"
         )
+    try:
+        from services.launch_campaigns import publish_launch_campaigns
+        publish_launch_campaigns()
+    except Exception:
+        import logging
+        db.session.rollback()
+        logging.getLogger(__name__).exception("Launch campaign publication failed")
     _ensure_gateway_secret()
     try:
         seed_defaults()

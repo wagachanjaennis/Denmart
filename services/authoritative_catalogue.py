@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 from extensions import db
-from models import Business, Store, Product, StoreProduct, PriceHistory, SystemSetting
+from models import Business, Store, Product, StoreProduct, PriceHistory, SystemSetting, InventoryTransaction
 
 
 def norm(s):
@@ -19,7 +19,7 @@ def apply_update():
     if len(businesses) != 1:
         return
     business = businesses[0]
-    key = 'denmart_authoritative_prices_20261221_v1'
+    key = 'denmart_authoritative_prices_20261221_v2'
     if SystemSetting.query.filter_by(business_id=business.id, key=key).first():
         return
     source = json.loads((Path(__file__).resolve().parent.parent / 'data' / 'denmart-price-update.json').read_text())
@@ -65,12 +65,34 @@ def apply_update():
                 row = StoreProduct(store_id=store.id, product_id=p.id, stock_quantity=0,
                                    reserved_quantity=0, is_available=True, available_online=True, available_pos=True)
                 db.session.add(row); db.session.flush(); rows[pair] = row
+            if row.stock_quantity < 100:
+                delta = Decimal(100) - Decimal(str(row.stock_quantity or 0))
+                row.stock_quantity = 100
+                db.session.add(InventoryTransaction(store_id=store.id, product_id=p.id,
+                    transaction_type='OWNER_CATALOGUE_BASELINE', quantity=delta, unit_cost=cost,
+                    reference_type='PRICE_SHEET_BASELINE_V2', reference_id=row.id,
+                    notes='Owner-requested launch baseline; not a physical stock count.'))
+            row.is_available = row.available_online = row.available_pos = True
             old = Decimal(str(row.selling_price or 0))
             row.cost_price, row.selling_price = cost, price
             if old != price:
                 db.session.add(PriceHistory(store_product_id=row.id, old_price=old, new_price=price,
                     reason='Authoritative supplied price sheet', source='DENMART_PRICE_UPDATE_20261221'))
                 prices += 1
+    # Persist the initial storefront ordering once; subsequent admin edits remain intact.
+    from services.product_images import has_public_product_image
+    latest_codes = set(counts)
+    image_flags = {}
+    for store in stores:
+        store_rows = [r for (sid, _), r in rows.items() if sid == store.id]
+        for r in store_rows:
+            if r.product_id not in image_flags:
+                image_flags[r.product_id] = bool(has_public_product_image(r.product))
+        store_rows.sort(key=lambda r: (not image_flags[r.product_id],
+            str(r.product.barcode or '').strip() not in latest_codes,
+            str(r.product.name or '').casefold(), str(r.product_id)))
+        for position, r in enumerate(store_rows):
+            r.storefront_sort_order = position
     db.session.add(SystemSetting(business_id=business.id, key=key,
         value=f'Processed {updated}; new products {created}; skipped ambiguous/invalid {skipped}; price changes {prices}.'))
     db.session.commit()
