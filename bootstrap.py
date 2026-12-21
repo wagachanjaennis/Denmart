@@ -9,10 +9,10 @@ from models import (Business, Store, SystemSetting, StoreProduct, InventoryTrans
 import secrets
 
 
-def _ensure_denmart_yellow_orange_ad_branding():
-    """Apply Denmart's requested warm ad-screen backgrounds once, preserving campaign media and effects."""
+def _ensure_denmart_solid_ad_background():
+    """Migrate any legacy campaign away from the obsolete orange-gradient palette."""
     import json
-    marker = "denmart_yellow_orange_ad_branding_20261216_v1"
+    marker = "denmart_solid_ad_background_20261221_v1"
     campaign_keys = (
         "advert_campaigns", "advert_published_campaign", "advert_scheduled_campaigns",
         "advert_zone_left_campaigns", "advert_zone_left_published_campaign",
@@ -28,16 +28,16 @@ def _ensure_denmart_yellow_orange_ad_branding():
             nonlocal touched
             if not isinstance(campaign, dict):
                 return campaign
-            campaign["theme"] = "sunrise"
+            campaign["theme"] = "midnight"
             for slide in campaign.get("slides", []) or []:
                 if not isinstance(slide, dict):
                     continue
                 design = slide.get("design")
                 if isinstance(design, dict):
-                    design["background"] = "#FFD34E"
-                    design["background2"] = "#F47B20"
-                    design["gradient"] = True
-                    design["video_tint"] = "#F47B20"
+                    design["background"] = "#071A2B"
+                    design["background2"] = "#071A2B"
+                    design["gradient"] = False
+                    design["video_tint"] = "#071A2B"
                     design.setdefault("video_tint_opacity", 0)
             touched = True
             return campaign
@@ -62,7 +62,7 @@ def _ensure_denmart_yellow_orange_ad_branding():
             "advert_cache_enabled": "true",
             "advert_cache_policy": "network-first; retain-last-successful-for-offline",
             "advert_storage_mode": "database-system-settings",
-            "advert_cache_version": "2026-12-16-yellow-orange-ads-v4",
+            "advert_cache_version": "2026-12-21-solid-tv-ads-v5",
             "advert_offline_cache_enabled": "true",
         }
         for key, value in cache_values.items():
@@ -73,7 +73,7 @@ def _ensure_denmart_yellow_orange_ad_branding():
                 db.session.add(SystemSetting(business_id=business.id, key=key, value=value))
         db.session.add(SystemSetting(
             business_id=business.id, key=marker,
-            value="Campaigns warmed to Denmart yellow/orange once; existing slide media, text, timing and effects retained.",
+            value="Legacy campaigns normalized to a single solid midnight background; new TV campaigns are published separately.",
         ))
         if touched or cache_values:
             db.session.commit()
@@ -734,10 +734,9 @@ def _ensure_denmart_catalogue_sellable_v3():
             suggested, method = estimate_market_retail_price(product, categories.get(category_id, ""))
             price = Decimal(str(suggested or 0))
             if price <= 0:
-                # The estimator normally has a category-level fallback. This final
-                # guard keeps an identifiable item from being left with KES 0.00.
-                price = Decimal("100")
-                method = "Generic Kenyan supermarket starter estimate; owner review required"
+                # Do not fabricate a generic KES 100 price for an unidentified SKU.
+                # The storefront hides unpriced rows until an exact price is supplied.
+                return None
             cost = Decimal(str(row.cost_price or 0))
             reason = (f"{method}; KES starter retail estimate, not supplier cost. "
                       "Verify against purchase cost and shelf price before fulfilment.")[:240]
@@ -769,6 +768,10 @@ def _ensure_denmart_catalogue_sellable_v3():
                 created_rows += 1
 
             price = resolve_price(product, row)
+            if price is None or Decimal(str(price or 0)) <= 0:
+                row.is_available = row.available_online = row.available_pos = False
+                skipped_products += 1
+                continue
             row.selling_price = price
             if Decimal(str(row.minimum_price or 0)) <= 0:
                 row.minimum_price = price
@@ -1028,36 +1031,21 @@ def bootstrap_database():
     _ensure_public_catalogue_indexes()
     _ensure_denmart_storefront_upgrade()
     _ensure_denmart_two_branch_setup()
-    # Refresh Denmart system-generated starter prices from the dated, barcode-matched
-    # Kenyan retail reference map. Price-history sources marked as automatic may be
-    # refreshed; owner/manual price-history entries are intentionally preserved.
+    # Owner list is authoritative. Do not run older price or advert seeders.
     try:
-        from services.recovered_price_merge import recover_missing_prices
-        recover_missing_prices()
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception(
-            "Denmart saved-price recovery could not run during bootstrap"
-        )
-    _ensure_denmart_active_catalogue_sellable()
-    _ensure_denmart_catalogue_sellable_v3()
-    _ensure_denmart_catalogue_sellable_v4()
-    try:
-        from services.authoritative_catalogue import apply_update
-        apply_update()
+        from services.owner_launch_v6 import apply_prices
+        apply_prices()
     except Exception:
         import logging
         db.session.rollback()
-        logging.getLogger(__name__).exception(
-            "Denmart authoritative catalogue update could not run during bootstrap"
-        )
+        logging.getLogger(__name__).exception("Denmart owner price import failed")
     try:
-        from services.launch_campaigns import publish_launch_campaigns
-        publish_launch_campaigns()
+        from services.owner_launch_v6 import publish_ads
+        publish_ads()
     except Exception:
         import logging
         db.session.rollback()
-        logging.getLogger(__name__).exception("Launch campaign publication failed")
+        logging.getLogger(__name__).exception("Denmart five-spot publication failed")
     _ensure_gateway_secret()
     try:
         seed_defaults()
