@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block body_class %}admin-page{% endblock %}
+{% block chrome %}{% endblock %}
+{% block head %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/find-me-images.css') }}">{% endblock %}
+{% block content %}
+<div class="control-shell">{% set admin_sidebar_class='control-sidebar' %}{% include 'admin/_nav.html' %}
+<main class="control-main fmi-main">
+  <header class="control-header"><div><span class="eyebrow">CATALOGUE PHOTO WORKSPACE</span><h1>Find Me Images</h1><p>Discover product-packaging photos, verify the match, then download them straight to your computer.</p></div><div class="control-user"><strong>100</strong><small>products per search batch</small></div></header>
+  <section class="admin-panel fmi-intro"><div><h2>Search without touching your catalogue</h2><p>Paste one product per line. Denmart checks its existing catalogue for a name, SKU and barcode match, then searches the web for image candidates.</p></div><div class="fmi-warning"><strong>Human verification matters</strong><span>Web image scraping is best-effort. It cannot prove package size or variant from text alone. Check the picture before downloading.</span></div></section>
+  <section class="admin-panel fmi-search-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="fmiProducts">Product names <span>Up to 100 lines</span></label><textarea id="fmiProducts" rows="7" placeholder="Coca Cola 1.25L&#10;Blueband 1kg&#10;Brookside UHT Milk 500ml"></textarea><div class="fmi-actions"><button type="button" class="admin-action primary-action" id="fmiSearch">Find product images</button><span id="fmiStatus" role="status">No search running.</span></div></section>
+  <section id="fmiResults" class="fmi-results" aria-live="polite"></section>
+</main></div>
+<script src="{{ url_for('static', filename='js/find-me-images.js') }}" defer></script>
+{% endblock %}
