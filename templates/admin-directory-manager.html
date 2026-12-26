@@ -1,0 +1,139 @@
+{% include 'partials/head.html' %}
+<main class="admin-shell" data-admin-site>
+  {% include 'partials/admin-topbar.html' %}
+  <div class="admin-layout">
+    {% include 'partials/admin-nav.html' %}
+    <div class="admin-content directory-manager-content">
+      <section class="admin-welcome">
+        <div>
+          <div class="eyebrow">DIRECTORY CONTROL</div>
+          <h1>Directory editor</h1>
+          <p>Edit schools, campus branches, colleges, TVET institutions and universities in one place.</p>
+          <small class="admin-build-release">{{ directoryTotal }} records · changes update the public directory</small>
+        </div>
+        <div class="admin-welcome-actions">
+          <a class="button button-outline" href="/admin/institutions">Institution approvals</a>
+          <a class="button button-dark" href="#create-institution">Add institution / campus</a>
+        </div>
+      </section>
+
+      {% if request.args.get('saved') %}<div class="success-message">Institution saved. Review its public profile and details.</div>{% endif %}
+
+      <section class="admin-panel" id="create-institution">
+        <div class="admin-panel-heading">
+          <div>
+            <div class="eyebrow">NEW DIRECTORY RECORD</div>
+            <h2>Add an institution or campus</h2>
+            <p class="admin-muted">Add a school, college / TVET, university or a specific branch under an existing institution. New records are published as unverified until you confirm their details.</p>
+          </div>
+        </div>
+        <form class="directory-editor-form" method="post" enctype="multipart/form-data" action="/admin/schools/create">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <div class="directory-editor-grid">
+            <label>Institution / campus name *<input name="name" required maxlength="180" placeholder="e.g. St. Paul's University – Limuru Main Campus"></label>
+            <label>Directory type *<select name="category"><option value="school">School</option><option value="college">College / TVET</option><option value="university">University</option></select></label>
+            <label>Campus / branch name<input name="campus_name" maxlength="160" placeholder="e.g. Limuru Main Campus"></label>
+            <label>Parent institution<select name="parent_institution_id"><option value="">Independent institution / main profile</option>{% for parent in parentInstitutions %}<option value="{{ parent.id }}">{{ parent.name }} · {{ parent.category|title }}</option>{% endfor %}</select><small>Choose a parent when this record represents one of its campuses or branches.</small></label>
+            <label>Ownership<input name="ownership" maxlength="40" placeholder="Public, Private, Church-sponsored"></label>
+            <label>Education levels / programmes<textarea name="levels" rows="2" maxlength="500" placeholder="For schools: ECDE, Pre-primary, Primary, Junior School, Senior School, Secondary. For colleges and universities: certificates, diplomas, undergraduate, postgraduate, etc."></textarea></label>
+            <label>County<select name="county"><option value="">Choose county</option>{% for county in counties %}<option value="{{ county }}">{{ county }}</option>{% endfor %}</select></label>
+            <label>Town / locality<input name="town" maxlength="100" placeholder="e.g. Limuru"></label>
+            <label>Accommodation<input name="accommodation" maxlength="60" placeholder="Boarding, Day, Both, Not applicable"></label>
+            <label>Gender intake<input name="gender" maxlength="40" placeholder="Boys, Girls, Mixed, Not applicable"></label>
+            <label>Curriculum / field<input name="curriculum" maxlength="150" placeholder="CBC, 8-4-4, Hospitality, Engineering..."></label>
+            <label>Street / campus address<input name="address" maxlength="300"></label>
+            <label>Public phone<input name="phone" maxlength="60"></label>
+            <label>Official WhatsApp<input name="whatsapp" maxlength="60"></label>
+            <label>Official email<input name="email" type="email" maxlength="160"></label>
+            <label>Official website<input name="website" type="url" placeholder="https://"></label>
+            <label>Campus video URL<input name="video_url" type="url" placeholder="https://"></label>
+            <label>Cover photograph<input type="file" name="cover_photo" accept="image/jpeg,image/png,image/webp"></label>
+            <label>Institution logo<input type="file" name="logo_photo" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="directory-wide">Campus gallery photographs<input type="file" name="gallery_photos" accept="image/jpeg,image/png,image/webp" multiple><small>Use clear, relevant campus photographs you own or have permission to publish. Maximum 8 MB per image.</small></label>
+            <label class="directory-wide">Description<textarea name="description" rows="3" maxlength="3000" placeholder="Describe the institution, location, academic focus and campus details. Avoid claims that have not been checked."></textarea></label>
+          </div>
+          <div class="directory-editor-actions"><button class="button button-dark" type="submit">Create directory record</button><small>New profiles are marked unverified. You can add photos, map coordinates and more details using Edit below.</small></div>
+        </form>
+      </section>
+
+      <section class="admin-panel" id="directory-records">
+        <div class="admin-panel-heading">
+          <div>
+            <div class="eyebrow">EXISTING DIRECTORY RECORDS</div>
+            <h2>Find and edit an institution</h2>
+            <p class="admin-muted">Search by name, campus, county or town. Use the type filter to manage primary schools, colleges / TVETs or universities separately.</p>
+          </div>
+        </div>
+        <form class="directory-filter-form" method="get" action="/admin/directory">
+          <label>Search<input type="search" name="q" value="{{ directoryQuery }}" placeholder="School, campus, county or town"></label>
+          <label>Type<select name="category"><option value="">All types</option><option value="school" {{ 'selected' if directoryCategory=='school' else '' }}>Schools</option><option value="college" {{ 'selected' if directoryCategory=='college' else '' }}>Colleges & TVET</option><option value="university" {{ 'selected' if directoryCategory=='university' else '' }}>Universities</option></select></label>
+          <label>Status<select name="status"><option value="">All statuses</option>{% for value in ['published','pending','expired','rejected'] %}<option value="{{ value }}" {{ 'selected' if directoryStatus==value else '' }}>{{ value|title }}</option>{% endfor %}</select></label>
+          <button class="button button-dark" type="submit">Find records</button>
+          <a class="button button-outline" href="/admin/directory#directory-records">Clear</a>
+        </form>
+        <div class="directory-results-summary">Showing {{ directoryRecords|length }} of {{ directoryTotal }} records · Page {{ directoryPage }} of {{ directoryPages }}</div>
+
+        <div class="directory-record-list">
+          {% for school in directoryRecords %}
+          <details class="directory-record">
+            <summary>
+              <span class="directory-record-main"><strong>{{ school.name }}</strong><small>{{ school.category|title }}{% if school.campus_name %} · {{ school.campus_name }}{% endif %} · {{ join_nonempty([school.town,school.county]) }}</small></span>
+              <span class="directory-record-status status-pill {{ school.status }}">{{ school.status }}</span>
+              <span class="directory-record-toggle">Edit record</span>
+            </summary>
+            <div class="directory-record-body">
+              <div class="directory-record-tools"><a class="mini-button" href="/school/{{ school.slug }}" target="_blank" rel="noopener">View public profile ↗</a><small>Record #{{ school.id }} · Updated {{ formatDate(school.updated_at) }}</small></div>
+              <form class="directory-editor-form" method="post" enctype="multipart/form-data" action="/admin/schools/{{ school.id }}/edit">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                <div class="directory-editor-grid">
+                  <label>Institution / campus name *<input name="name" value="{{ school.name }}" required maxlength="180"></label>
+                  <label>Directory type<select name="category"><option value="school" {{ 'selected' if school.category=='school' else '' }}>School</option><option value="college" {{ 'selected' if school.category=='college' else '' }}>College / TVET</option><option value="university" {{ 'selected' if school.category=='university' else '' }}>University</option></select></label>
+                  <label>Campus / branch name<input name="campus_name" value="{{ school.campus_name or '' }}" maxlength="160" placeholder="e.g. Main Campus, Nairobi Campus"></label>
+                  <label>Parent institution<select name="parent_institution_id"><option value="">Independent institution / main profile</option>{% for parent in parentInstitutions %}{% if parent.id != school.id %}<option value="{{ parent.id }}" {{ 'selected' if school.parent_institution_id and school.parent_institution_id|int==parent.id|int else '' }}>{{ parent.name }} · {{ parent.category|title }}</option>{% endif %}{% endfor %}</select><small>Use this to connect a campus or branch to its parent university or college.</small></label>
+                  <label>Ownership<input name="ownership" value="{{ school.ownership or '' }}" maxlength="40"></label>
+                  <label>Education levels / programmes<textarea name="levels" rows="2" maxlength="500">{{ school.levels or '' }}</textarea><small>For primary and basic schools, list the levels actually offered. Example: ECDE, Pre-primary, Primary, Junior School, Senior School.</small></label>
+                  <label>County<select name="county"><option value="">Choose county</option>{% for county in counties %}<option value="{{ county }}" {{ 'selected' if school.county==county else '' }}>{{ county }}</option>{% endfor %}</select></label>
+                  <label>Town / locality<input name="town" value="{{ school.town or '' }}" maxlength="100"></label>
+                  <label>Accommodation<input name="accommodation" value="{{ school.accommodation or '' }}" maxlength="60"></label>
+                  <label>Gender intake<input name="gender" value="{{ school.gender or '' }}" maxlength="40"></label>
+                  <label>Curriculum / field<input name="curriculum" value="{{ school.curriculum or '' }}" maxlength="150"></label>
+                  <label>Senior school cluster<select name="senior_school_cluster"><option value="">Not set</option>{% for cluster in ['C1','C2','C3','C4'] %}<option value="{{ cluster }}" {{ 'selected' if school.senior_school_cluster==cluster else '' }}>{{ cluster }}</option>{% endfor %}</select></label>
+                  <label>Fee range<input name="fees_range" value="{{ school.fees_range or '' }}" maxlength="120"></label>
+                  <label>Street / campus address<input name="address" value="{{ school.address or '' }}" maxlength="300"></label>
+                  <label>Latitude<input name="latitude" type="number" step="any" min="-5" max="5.5" value="{{ school.latitude if school.latitude is not none else '' }}"></label>
+                  <label>Longitude<input name="longitude" type="number" step="any" min="33.5" max="42.5" value="{{ school.longitude if school.longitude is not none else '' }}"></label>
+                  <label>Public phone<input name="phone" value="{{ school.phone or '' }}" maxlength="60"></label>
+                  <label>Official WhatsApp<input name="whatsapp" value="{{ school.whatsapp or '' }}" maxlength="60"></label>
+                  <label>Official email<input name="email" type="email" value="{{ school.email or '' }}" maxlength="160"></label>
+                  <label>Official website<input name="website" type="url" value="{{ school.website or '' }}"></label>
+                  <label>Campus video URL<input name="video_url" type="url" value="{{ school.video_url or '' }}"></label>
+                  <label>Replace cover photograph<input type="file" name="cover_photo" accept="image/jpeg,image/png,image/webp"><small>{% if school.cover_path %}Current cover: {{ school.cover_path }}{% else %}No cover photo yet.{% endif %}</small></label>
+                  <label>Replace institution logo<input type="file" name="logo_photo" accept="image/jpeg,image/png,image/webp"><small>{% if school.logo_path %}Current logo: {{ school.logo_path }}{% else %}No logo uploaded.{% endif %}</small></label>
+                  <label class="directory-wide">Add campus gallery photographs<input type="file" name="gallery_photos" accept="image/jpeg,image/png,image/webp" multiple><small>Select several good-quality JPG, PNG or WebP campus images. Maximum 8 MB per image.</small></label>
+                  <label class="directory-wide">Description<textarea name="description" rows="4" maxlength="3000">{{ school.description or '' }}</textarea></label>
+                </div>
+                {% if school.gallery %}
+                <div class="directory-gallery-manager"><strong>Current profile photographs</strong><div class="directory-gallery-grid">{% for photo in school.gallery %}<label class="directory-gallery-item"><img src="{{ photo }}" alt="Current {{ school.name }} photograph" loading="lazy"><span><input type="checkbox" name="remove_photos" value="{{ photo }}"> Remove</span></label>{% endfor %}</div></div>
+                {% endif %}
+                <div class="directory-editor-actions"><button class="button button-dark" type="submit">Save institution changes</button><small>Changes are saved to the existing institution record. Public URLs remain unchanged.</small></div>
+              </form>
+            </div>
+          </details>
+          {% else %}
+          <div class="empty-inline">No institution records match these filters.</div>
+          {% endfor %}
+        </div>
+
+        {% if directoryPages > 1 %}
+        <nav class="directory-pagination" aria-label="Directory editor pages">
+          {% if directoryPage > 1 %}<a href="/admin/directory?q={{ directoryQuery|urlencode }}&amp;category={{ directoryCategory }}&amp;status={{ directoryStatus }}&amp;page={{ directoryPage-1 }}#directory-records">Previous</a>{% endif %}
+          <span>Page {{ directoryPage }} / {{ directoryPages }}</span>
+          {% if directoryPage < directoryPages %}<a href="/admin/directory?q={{ directoryQuery|urlencode }}&amp;category={{ directoryCategory }}&amp;status={{ directoryStatus }}&amp;page={{ directoryPage+1 }}#directory-records">Next</a>{% endif %}
+        </nav>
+        {% endif %}
+      </section>
+      <footer class="admin-footer">Directory edits are audited. Keep institution names, campus locations, programmes, contact details and images accurate. Use only photographs you own, have permission to use, or are properly licensed to publish.</footer>
+    </div>
+  </div>
+</main>
+<script src="/js/admin-workspace.js" defer></script>

@@ -1,0 +1,32 @@
+<aside class="admin-sidebar admin-sidebar-v13" aria-label="Admin workspace navigation">
+  <div class="admin-nav-caption">WORKSPACE</div>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='overview' else '' }}" href="/admin"><span class="admin-nav-icon">⌂</span><span>Overview</span></a>
+  <div class="admin-nav-caption admin-nav-caption-spaced">BUSINESS FIRST</div>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='institutions' else '' }}" href="/admin/institutions"><span class="admin-nav-icon nav-gold">▦</span><span>School management</span></a>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='directory-manager' else '' }}" href="/admin/directory"><span class="admin-nav-icon nav-blue">✎</span><span>Directory editor</span></a>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='payments' else '' }}" href="/admin/payments"><span class="admin-nav-icon nav-green">▤</span><span>Payments & sales</span></a>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='ad-studio' else '' }}" href="/admin/ad-studio"><span class="admin-nav-icon nav-violet">✦</span><span>Advertising studio</span></a>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='global-opportunities' else '' }}" href="/admin/global-opportunities"><span class="admin-nav-icon nav-orange">◎</span><span>Global opportunities</span></a>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='marketplace' else '' }}" href="/admin/marketplace"><span class="admin-nav-icon nav-orange">⌂</span><span>Accommodation</span></a>
+  <div class="admin-nav-caption admin-nav-caption-spaced">CUSTOMERS & TRUST</div>
+  <a class="admin-nav-link {{ 'is-active' if activeAdminPage=='inbox' else '' }}" href="/admin/inbox"><span class="admin-nav-icon nav-blue">✉</span><span>Website inbox</span><b class="admin-nav-count" data-notification-count hidden>0</b></a>
+  <details class="admin-nav-group" {{ 'open' if activeAdminPage in ['claims','reviews','archive','portal-pricing'] else '' }}>
+    <summary><span>More customer tools</span><span class="admin-nav-chevron">⌄</span></summary>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='claims' else '' }}" href="/admin/claims">Profile claims</a>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='reviews' else '' }}" href="/admin/reviews">Ratings & reviews</a>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='archive' else '' }}" href="/admin/archive">Archived conversations</a>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='portal-pricing' else '' }}" href="/admin/portal-pricing">Portal pricing</a>
+  </details>
+  <details class="admin-nav-group" {{ 'open' if activeAdminPage in ['featured','referrals','visitors'] else '' }}>
+    <summary><span>Growth & visibility</span><span class="admin-nav-chevron">⌄</span></summary>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='featured' else '' }}" href="/admin/featured">Featured order</a>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='referrals' else '' }}" href="/admin/referrals">Invite & earn</a>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='visitors' else '' }}" href="/admin/visitors">Visitors & traffic</a>
+  </details>
+  <details class="admin-nav-group" {{ 'open' if activeAdminPage in ['settings','system'] else '' }}>
+    <summary><span>Settings & system</span><span class="admin-nav-chevron">⌄</span></summary>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='settings' else '' }}" href="/admin/settings">Business settings</a>
+    <a class="admin-nav-sub {{ 'is-active' if activeAdminPage=='system' else '' }}" href="/admin/system">Backups & system health</a>
+  </details>
+  <div class="admin-sidebar-bottom"><span class="admin-online-dot"></span><span>Kenya Schools workspace</span></div>
+</aside>
