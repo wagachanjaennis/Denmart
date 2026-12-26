@@ -307,6 +307,13 @@ def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
     value = str(raw_url or "").strip()
     if not value.startswith("/static/catalogue/products/"):
         return True
+    # Barcode-addressed photos are safe to expose only when the requested path
+    # exactly matches this Product's own numeric barcode and the file exists.
+    # This lets image-only GitHub commits add photos without editing product rows.
+    if value.startswith("/static/catalogue/products/by-barcode/"):
+        barcode = str(getattr(product, "barcode", "") or "").strip()
+        expected = f"/static/catalogue/products/by-barcode/{barcode}.webp"
+        return bool(barcode.isdigit() and value.split("?", 1)[0] == expected and _local_static_image(expected))
     product_id = str(getattr(product, "id", "") or "").strip()
     if not product_id:
         return False
