@@ -38,6 +38,7 @@ def create_app():
     from routes.dev_admin import bp as developer_admin_bp
     from routes.feeder import bp as feeder_bp
     from routes.advertising import bp as advertising_bp
+    from routes.find_images import bp as find_images_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(shop_bp)
     app.register_blueprint(pos_bp)
@@ -49,6 +50,7 @@ def create_app():
     app.register_blueprint(developer_admin_bp)
     app.register_blueprint(feeder_bp)
     app.register_blueprint(advertising_bp)
+    app.register_blueprint(find_images_bp)
 
     @app.get("/llms.txt")
     def llms_txt():

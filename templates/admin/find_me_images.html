@@ -5,10 +5,17 @@
 {% block content %}
 <div class="control-shell">{% set admin_sidebar_class='control-sidebar' %}{% include 'admin/_nav.html' %}
 <main class="control-main fmi-main">
-  <header class="control-header"><div><span class="eyebrow">CATALOGUE PHOTO WORKSPACE</span><h1>Find Me Images</h1><p>Discover product-packaging photos, verify the match, then download them straight to your computer.</p></div><div class="control-user"><strong>100</strong><small>products per search batch</small></div></header>
-  <section class="admin-panel fmi-intro"><div><h2>Search without touching your catalogue</h2><p>Paste one product per line. Denmart checks its existing catalogue for a name, SKU and barcode match, then searches the web for image candidates.</p></div><div class="fmi-warning"><strong>Human verification matters</strong><span>Web image scraping is best-effort. It cannot prove package size or variant from text alone. Check the picture before downloading.</span></div></section>
-  <section class="admin-panel fmi-search-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="fmiProducts">Product names <span>Up to 100 lines</span></label><textarea id="fmiProducts" rows="7" placeholder="Coca Cola 1.25L&#10;Blueband 1kg&#10;Brookside UHT Milk 500ml"></textarea><div class="fmi-actions"><button type="button" class="admin-action primary-action" id="fmiSearch">Find product images</button><span id="fmiStatus" role="status">No search running.</span></div></section>
+  <header class="control-header"><div><span class="eyebrow">CATALOGUE PHOTO WORKSPACE</span><h1>Find Me Images</h1><p>Search product names in batches, compare real image candidates, and download a whole set together.</p></div><div class="control-user"><strong>100</strong><small>products per batch</small></div></header>
+  <section class="admin-panel fmi-intro"><div><h2>Find product-pack photos</h2><p>Enter one product per line. Denmart checks its catalogue for a matching name, brand, SKU and barcode, then searches the web using the fullest available product description.</p></div><div class="fmi-warning"><strong>Accuracy before publishing</strong><span>Search results are candidate images, not guaranteed product matches. Check brand, pack size, flavour and variant before using a photo. Source links are included in every ZIP.</span></div></section>
+  <section class="admin-panel fmi-search-panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="fmiProducts">Product names <span>Up to 100 unique lines</span></label>
+    <textarea id="fmiProducts" rows="8" maxlength="24000" placeholder="Coca-Cola Original 1.25L&#10;Blueband Original 1kg&#10;Brookside UHT Milk 500ml"></textarea>
+    <div class="fmi-actions"><button type="button" class="admin-action primary-action" id="fmiSearch">Find product images</button><span id="fmiStatus" role="status" aria-live="polite">Ready. Searches run in small batches so progress remains visible.</span></div>
+  </section>
+  <section id="fmiBulkBar" class="admin-panel fmi-bulk-bar" hidden aria-live="polite"><div><strong id="fmiBulkCount">0 images ready</strong><p>One image per selected product. Your chosen alternate candidate is used when you change a card selection.</p></div><button type="button" class="admin-action primary-action" id="fmiDownloadAll" disabled>Download selected images as one ZIP</button></section>
   <section id="fmiResults" class="fmi-results" aria-live="polite"></section>
+  <section class="admin-panel fmi-footnote"><strong>What happens after download?</strong><p>The ZIP contains compact WEBP images plus a <code>sources.csv</code> map linking each file to its original source. It downloads to your computer; it does not overwrite product photos or change catalogue records. Review image accuracy and the source's reuse terms before publishing. For automatic saving of strictly matched Open Food Facts photos, use <a href="/control/catalogue/photo-recovery">Catalogue photo recovery</a>.</p></section>
 </main></div>
 <script src="{{ url_for('static', filename='js/find-me-images.js') }}" defer></script>
 {% endblock %}
