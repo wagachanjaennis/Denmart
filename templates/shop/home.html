@@ -52,7 +52,7 @@
     </section>
     {% if new_arrival_cards %}
     <section class="catalogue-section denmart-new-arrivals" aria-label="Denmart new arrivals">
-      <div class="denmart-product-heading"><div><span class="eyebrow">JUST ARRIVED</span><h2>New arrivals</h2></div><span class="new-arrivals-count">{{new_arrival_cards|length}} items</span></div>
+      <div class="denmart-product-heading"><div><span class="eyebrow">JUST ARRIVED</span><h2>New arrivals</h2><p class="muted">These products are also listed in their normal departments and can be found through shop search.</p></div><a class="text-btn" href="/shop?q=New%20Arrival">Find all arrivals</a><span class="new-arrivals-count">{{new_arrival_cards|length}} items</span></div>
       <div class="denmart-arrival-grid">
         {% for arrival in new_arrival_cards %}
         {% set arrival_name = arrival.product.name if arrival.product else arrival.default_name %}
@@ -63,9 +63,20 @@
           <div class="denmart-arrival-info">
             <span class="eyebrow">NEW ARRIVAL</span>
             <a href="{% if arrival.product %}{{url_for('shop.product',slug=arrival.product.slug)}}?store={{store.code if store else ''}}{% else %}/shop{% endif %}">{{arrival_name}}</a>
-            {% if arrival.store_product and arrival.store_product.selling_price and arrival.store_product.selling_price > 0 %}
-            <strong>KES {{'%.0f'|format(arrival.store_product.selling_price|float)}}</strong>
-            {% else %}<small>Price available in store</small>{% endif %}
+            {% set arrival_sp = arrival.store_product %}
+            {% set arrival_has_stock = arrival_sp and arrival_sp.is_available and arrival_sp.available_online and (arrival_sp.stock_quantity|float) > (arrival_sp.reserved_quantity|float) %}
+            {% set arrival_has_price = arrival_sp and (arrival_sp.selling_price|float) > 0 %}
+            {% set arrival_can_buy = arrival_has_stock and arrival_has_price %}
+            {% if arrival_has_price %}<strong>KES {{'%.0f'|format(arrival_sp.selling_price|float)}}</strong>{% endif %}
+            {% if not arrival_sp %}<small>Not listed at this branch yet</small>
+            {% elif not arrival_has_stock %}<small class="product-stock-status">Currently unavailable</small>
+            {% elif not arrival_has_price %}<small class="product-stock-status">Price being confirmed</small>{% endif %}
+            <button class="denmart-arrival-add-button" type="button"
+                    {% if not arrival_can_buy %}disabled title="{{'Price is being confirmed' if arrival_has_stock else 'Currently unavailable at this branch'}}"{% endif %}
+                    {% if arrival_can_buy %}onclick="addToCart(this.dataset.productId,this.dataset.productName,Number(this.dataset.productPrice))"
+                    data-product-id="{{arrival_sp.id|e}}" data-product-name="{{arrival.product.name|e}}" data-product-price="{{arrival_sp.selling_price}}"{% endif %}>
+              {{'Add to basket' if arrival_can_buy else ('Price pending' if arrival_has_stock else 'Unavailable')}}
+            </button>
           </div>
         </article>
         {% endfor %}

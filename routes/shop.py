@@ -12,7 +12,7 @@ import requests
 
 from PIL import Image, ImageDraw, ImageFont
 from flask import Blueprint, render_template, request, session, send_file, Response, redirect, current_app, jsonify, url_for
-from sqlalchemy import or_, case
+from sqlalchemy import or_, case, func
 from extensions import db
 from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting
 from services.search import forgiving_rank
@@ -192,6 +192,40 @@ def _interleave_catalogue(rows):
 
 
 @lru_cache(maxsize=1)
+def _core_catalogue_barcodes():
+    """Barcodes from the operator-supplied price list; identity only, no price/stock data."""
+    path = Path(current_app.root_path) / "data" / "denmart_core_catalogue_manifest_20261226.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        return tuple(sorted({str(row.get("barcode") or "").strip()
+                             for row in payload.get("products", [])
+                             if str(row.get("barcode") or "").strip()
+                             and str(row.get("product_name") or "").strip().casefold() != "test"}))
+    except Exception:
+        return tuple()
+
+
+@lru_cache(maxsize=1)
+def _core_catalogue_names():
+    """Name fallbacks for price-list items whose barcode is absent/inconsistent in the seed."""
+    path = Path(current_app.root_path) / "data" / "denmart_core_catalogue_manifest_20261226.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        names = set()
+        for row in payload.get("products", []):
+            if str(row.get("product_name") or "").strip().casefold() == "test":
+                continue
+            if row.get("matched_by_exact_name_in_catalogue_snapshot") or row.get("matched_by_barcode_in_catalogue_snapshot"):
+                for value in (row.get("product_name"), row.get("matched_catalogue_name")):
+                    cleaned = str(value or "").strip().casefold()
+                    if cleaned:
+                        names.add(cleaned)
+        return tuple(sorted(names))
+    except Exception:
+        return tuple()
+
+
+@lru_cache(maxsize=1)
 def _catalogue_priority_ranks():
     """A stable order for popular everyday essentials in the first storefront rows."""
     path = Path(current_app.root_path) / "data" / "catalogue_image_priority.json"
@@ -212,27 +246,59 @@ def _has_custom_storefront_order(store):
 
 
 def _storefront_catalogue_order(query, store=None, q="", category=""):
-    """Use owner-arranged order when saved; otherwise preserve curated first-load order."""
+    """Prioritise photographed price-list items, arrivals, other photos, then image gaps."""
     if q:
         return query.order_by(Product.name, Product.id)
-    if _has_custom_storefront_order(store):
-        return query.order_by(StoreProduct.storefront_sort_order.is_(None),
-                              StoreProduct.storefront_sort_order.asc(), Product.name, Product.id)
-    if category:
-        return query.order_by(Product.name, Product.id)
-    ranks = _catalogue_priority_ranks()
-    # Prefer already-saved photos. If a database row is missing a direct image URL,
-    # use the rank list so build-cached bread, milk, flour, oil and household staples
-    # still lead the catalogue rather than arbitrary UUID ordering.
+    has_manual_order = _has_custom_storefront_order(store)
+    core_barcodes = _core_catalogue_barcodes()
+    core_names = _core_catalogue_names()
+    arrival_product_ids = db.session.query(ProductAlias.product_id).filter(
+        ProductAlias.alias_type == "NEW_ARRIVAL_ASSET"
+    )
+
+    # A saved ProductImage gallery is a real photo even when image_url is blank.
+    saved_image_ids = db.session.query(ProductImage.product_id).distinct()
     image_rank = case(
         (Product.image_url.like("/static/%"), 0),
         (Product.image_url.like("data:image/%"), 0),
+        (Product.id.in_(saved_image_ids), 0),
         (Product.image_url.like("http://%"), 1),
         (Product.image_url.like("https://%"), 1),
         else_=2,
     )
+    has_photo = image_rank < 2
+    is_arrival = Product.id.in_(arrival_product_ids)
+    if core_barcodes or core_names:
+        identity_terms = []
+        if core_barcodes:
+            identity_terms.append(Product.barcode.in_(core_barcodes))
+        if core_names:
+            identity_terms.append(func.lower(Product.name).in_(core_names))
+        is_price_list_item = or_(*identity_terms)
+        # This deliberately lets a photo-ready extra outrank a core item that has
+        # no photo yet, while keeping the two core populations at the front.
+        catalogue_rank = case(
+            (is_price_list_item & has_photo, 0),
+            (is_arrival, 1),
+            ((~is_price_list_item) & (~is_arrival) & has_photo, 2),
+            (is_price_list_item, 3),
+            else_=4,
+        )
+    else:
+        catalogue_rank = case((is_arrival, 1), (has_photo, 2), else_=4)
+
+    ranks = _catalogue_priority_ranks()
     priority_rank = case(ranks, value=Product.id, else_=100000) if ranks else Product.name
-    return query.order_by(image_rank, priority_rank, Product.name, Product.id)
+    order_terms = [catalogue_rank, image_rank]
+    if has_manual_order:
+        # Preserve the operator's saved ordering within each priority band,
+        # without allowing an old manual order to put image gaps ahead of core photos.
+        order_terms.extend([StoreProduct.storefront_sort_order.is_(None),
+                            StoreProduct.storefront_sort_order.asc()])
+    order_terms.extend([priority_rank, Product.name, Product.id])
+    # Do not subsequently round-robin products across these five bands: that
+    # would undo the requested image-first ordering on the visible storefront.
+    return query.order_by(*order_terms)
 
 
 def catalogue_page(store=None, q="", category="", page=1, page_size=60):
@@ -257,7 +323,7 @@ def catalogue_page(store=None, q="", category="", page=1, page_size=60):
     rows = _attach_saved_product_images(rows)
     from services.catalogue_feeder import apply_online_feeder_overlay
     rows = apply_online_feeder_overlay(rows, store.business_id if store else None)
-    return (rows if (not q and _has_custom_storefront_order(store)) else _interleave_catalogue(rows)), total
+    return rows, total
 
 
 @bp.get("/shop/api/products")
@@ -651,7 +717,7 @@ def product_photo_credits():
     """Public attribution page for externally sourced product photographs."""
     rows = (db.session.query(ProductImage, Product)
             .join(Product, Product.id == ProductImage.product_id)
-            .filter(ProductImage.source_type == "denmart-offline-cache")
+            .filter(ProductImage.source_type.in_(["denmart-offline-cache", "openfoodfacts"]))
             .order_by(Product.name.asc(), ProductImage.created_at.asc()).all())
     return render_template("shop/photo_credits.html", photo_rows=rows)
 

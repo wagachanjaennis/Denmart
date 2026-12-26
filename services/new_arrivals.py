@@ -5,8 +5,7 @@ import re
 
 from extensions import db
 from models import (
-    Business, InventoryTransaction, PriceHistory, Product, ProductAlias,
-    Store, StoreProduct,
+    Business, Category, Product, ProductAlias, ProductImage, Store, StoreProduct,
 )
 
 ARRIVAL_ALIAS_TYPE = "NEW_ARRIVAL_ASSET"
@@ -114,6 +113,98 @@ ARRIVAL_DEFAULT_BRANDS = {
     'IMG-20261107-WA0048.webp': 'Always',
 }
 
+
+# The 53 bundled arrival photos are real products, not a separate department.
+# Keep each one inside the existing retail department that shoppers expect.
+ARRIVAL_DEFAULT_CATEGORIES = {
+    'IMG-20261013-WA0003.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0000.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0001.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0002.webp': 'Stationery & General Merchandise',
+    'IMG-20261107-WA0003.webp': 'Rice, Flour, Pasta & Grains',
+    'IMG-20261107-WA0004.webp': 'Baby & Kids',
+    'IMG-20261107-WA0005.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0006.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0007.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0008.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0009.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0010.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0011.webp': 'Beauty & Personal Care',
+    'IMG-20261107-WA0012.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0013.webp': 'Beauty & Personal Care',
+    'IMG-20261107-WA0014.webp': 'Beauty & Personal Care',
+    'IMG-20261107-WA0015.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0016.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0017.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0018.webp': 'Laundry & Home Care',
+    'IMG-20261107-WA0019.webp': 'Stationery & General Merchandise',
+    'IMG-20261107-WA0020.webp': 'Laundry & Home Care',
+    'IMG-20261107-WA0021.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0022.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0023.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0024.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0025.webp': 'Stationery & General Merchandise',
+    'IMG-20261107-WA0026.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0027.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0028.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0029.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0030.webp': 'Baby & Kids',
+    'IMG-20261107-WA0031.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0032.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0033.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0034.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0035.webp': 'Baby & Kids',
+    'IMG-20261107-WA0036.webp': 'Household & Kitchen',
+    'IMG-20261107-WA0037.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0038.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0039.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0040.webp': 'Beauty & Personal Care',
+    'IMG-20261107-WA0041.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0042.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0043.webp': 'Rice, Flour, Pasta & Grains',
+    'IMG-20261107-WA0044.webp': 'Stationery & General Merchandise',
+    'IMG-20261107-WA0045.webp': 'Snacks, Biscuits & Confectionery',
+    'IMG-20261107-WA0046.webp': 'Beauty & Personal Care',
+    'IMG-20261107-WA0047.webp': 'Laundry & Home Care',
+    'IMG-20261107-WA0048.webp': 'Health & Wellness',
+    'IMG-20261107-WA0049.webp': 'Electronics & Small Appliances',
+    'IMG-20261107-WA0050.webp': 'Laundry & Home Care',
+    'IMG-20261107-WA0051.webp': 'Beauty & Personal Care',
+}
+
+def arrival_category_name(filename: str) -> str:
+    return ARRIVAL_DEFAULT_CATEGORIES.get(filename, 'Stationery & General Merchandise')
+
+def _arrival_category(business_id: str, filename: str):
+    return Category.query.filter_by(
+        business_id=business_id, name=arrival_category_name(filename), is_active=True
+    ).first()
+
+def _attach_arrival_photo(product: Product, filename: str) -> None:
+    image_url = ARRIVAL_STATIC_PREFIX + filename
+    existing = ProductImage.query.filter_by(product_id=product.id, image_url=image_url).first()
+    primary_exists = ProductImage.query.filter_by(product_id=product.id, is_primary=True).first()
+    if not str(product.image_url or '').strip() and not primary_exists:
+        product.image_url = image_url
+    if existing:
+        return
+    max_order = db.session.query(db.func.max(ProductImage.sort_order)).filter_by(product_id=product.id).scalar()
+    db.session.add(ProductImage(
+        product_id=product.id, image_url=image_url, thumbnail_url=image_url,
+        alt_text=f'{product.name} — Denmart arrival photo',
+        source_type='DENMART_NEW_ARRIVAL_BUNDLE',
+        license_info='Photo supplied in the Denmart project bundle for Denmart storefront use.',
+        sort_order=(int(max_order or 0) + 1) if primary_exists or str(product.image_url or '').strip() not in ('', image_url) else 0,
+        is_primary=not bool(primary_exists or (str(product.image_url or '').strip() not in ('', image_url))),
+    ))
+
+def _arrival_search_terms(product: Product, number: int, category_name: str) -> None:
+    terms = [str(product.search_keywords or ''), str(product.name or ''), str(product.brand or ''),
+             category_name, 'new arrival', f'new arrival {number}', f'new product {number}']
+    product.search_keywords = ' '.join(dict.fromkeys(
+        token.strip() for term in terms for token in [term] if token and token.strip()
+    ))[:4000]
+
 def default_arrival_name(filename: str, number: int | None = None) -> str:
     return ARRIVAL_DEFAULT_NAMES.get(filename, f'New Product {number or ""}'.strip())
 
@@ -204,6 +295,7 @@ def build_arrival_cards(root_path, business_id: str | None, store_id: str | None
             "number": index,
             "default_name": default_arrival_name(filename, index),
             "default_brand": ARRIVAL_DEFAULT_BRANDS.get(filename, ""),
+            "default_category": arrival_category_name(filename),
             "image_url": ARRIVAL_STATIC_PREFIX + filename,
             "product": product,
             "store_product": store_products.get(product.id) if product else None,
@@ -213,16 +305,18 @@ def build_arrival_cards(root_path, business_id: str | None, store_id: str | None
 
 
 def register_bundled_arrivals(business_id: str | None = None) -> dict:
-    """Persist every bundled arrival image as a named catalogue product.
+    """Safely link bundled arrival photos to the standard catalogue.
 
-    This is an additive, repeat-safe import: it never deletes products, replaces a
-    non-empty owner image, changes an existing positive owner price, or lowers stock.
-    The requested 100-unit launch floor is recorded in the inventory ledger.
+    This is deliberately additive and media-only: existing StoreProduct price,
+    cost, stock, reservation, availability and ordering fields are never changed.
+    Missing StoreProduct links are created at zero price and zero stock so the
+    listing can be discovered but cannot be purchased until an owner enters real
+    figures through the ordinary product editor.
     """
     root = Path(__file__).resolve().parent.parent
     filenames = list_arrival_photos(root)
     if not filenames:
-        return {"photos": 0, "created": 0, "linked": 0, "stock_raised": 0}
+        return {"photos": 0, "created": 0, "linked": 0, "store_links_created": 0}
 
     businesses = ([db.session.get(Business, business_id)] if business_id else
                   Business.query.order_by(Business.created_at).all())
@@ -233,12 +327,11 @@ def register_bundled_arrivals(business_id: str | None = None) -> dict:
         all_businesses = Business.query.order_by(Business.created_at).all()
         businesses = all_businesses if len(all_businesses) == 1 else []
 
-    total = {"photos": len(filenames), "created": 0, "linked": 0, "stock_raised": 0}
+    total = {"photos": len(filenames), "created": 0, "linked": 0, "store_links_created": 0}
     for business in businesses:
         stores = Store.query.filter_by(business_id=business.id, is_active=True).order_by(Store.created_at).all()
         if not stores:
             continue
-        main = next((s for s in stores if str(s.code or "").upper() in {"MAIN", "TOLL"}), stores[0])
         for number, filename in enumerate(filenames, start=1):
             marker = arrival_alias(filename)
             alias_row = (ProductAlias.query.join(Product, Product.id == ProductAlias.product_id)
@@ -248,11 +341,12 @@ def register_bundled_arrivals(business_id: str | None = None) -> dict:
                                  ProductAlias.alias_type == ARRIVAL_ALIAS_TYPE,
                                  ProductAlias.alias == marker).first())
             product = db.session.get(Product, alias_row.product_id) if alias_row else None
-            image_url = ARRIVAL_STATIC_PREFIX + filename
             if product is None:
+                image_url = ARRIVAL_STATIC_PREFIX + filename
                 product = (Product.query.join(StoreProduct, StoreProduct.product_id == Product.id)
                            .join(Store, Store.id == StoreProduct.store_id)
                            .filter(Store.business_id == business.id, Product.image_url == image_url).first())
+            category = _arrival_category(business.id, filename)
             if product is None:
                 name = default_arrival_name(filename, number)
                 brand = ARRIVAL_DEFAULT_BRANDS.get(filename) or None
@@ -263,10 +357,13 @@ def register_bundled_arrivals(business_id: str | None = None) -> dict:
                     slug = f"{slug_base}-arrival-{number}-{suffix}"
                     suffix += 1
                 product = Product(
-                    name=name, slug=slug, brand=brand, image_url=image_url,
+                    name=name, slug=slug, brand=brand,
+                    category_id=category.id if category else None,
+                    image_url=ARRIVAL_STATIC_PREFIX + filename,
                     unit="unit", pack_size="unit", status="ACTIVE",
                     search_keywords=" ".join(x for x in (
                         name.casefold(), (brand or "").casefold(),
+                        arrival_category_name(filename).casefold(),
                         f"new product {number}", "new arrival"
                     ) if x),
                 )
@@ -275,85 +372,39 @@ def register_bundled_arrivals(business_id: str | None = None) -> dict:
                 total["created"] += 1
             else:
                 total["linked"] += 1
-                if not str(product.image_url or "").strip():
-                    product.image_url = image_url
+                if not product.category_id and category:
+                    product.category_id = category.id
+                if not product.image_url:
+                    product.image_url = ARRIVAL_STATIC_PREFIX + filename
                 if re.fullmatch(r"New (?:Product|Arrival) \d+", str(product.name or ""), flags=re.I):
                     product.name = default_arrival_name(filename, number)
                 if not product.brand and ARRIVAL_DEFAULT_BRANDS.get(filename):
                     product.brand = ARRIVAL_DEFAULT_BRANDS[filename]
 
-            price_ref = ARRIVAL_MARKET_REFERENCES.get(filename) or {}
-            suggested = Decimal(str(price_ref.get("default_selling_price") or "0"))
+            category_name = arrival_category_name(filename)
+            _arrival_search_terms(product, number, category_name)
+            _attach_arrival_photo(product, filename)
+
             for store in stores:
                 row = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
                 if row is None:
-                    row = StoreProduct(
+                    db.session.add(StoreProduct(
                         store_id=store.id, product_id=product.id,
-                        cost_price=Decimal("0"), selling_price=(suggested if store.id == main.id else Decimal("0")),
-                        minimum_price=(suggested if store.id == main.id else Decimal("0")),
-                        maximum_price=(suggested * Decimal("1.30") if store.id == main.id and suggested > 0 else None),
-                        stock_quantity=Decimal("100"), reserved_quantity=Decimal("0"),
-                        reorder_level=Decimal("5"), is_available=True,
+                        cost_price=Decimal("0"), selling_price=Decimal("0"),
+                        minimum_price=Decimal("0"), maximum_price=None,
+                        stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"),
+                        reorder_level=Decimal("0"), is_available=True,
                         available_online=True, available_pos=True,
-                    )
-                    db.session.add(row)
-                    db.session.flush()
-                    db.session.add(InventoryTransaction(
-                        store_id=store.id, product_id=product.id,
-                        transaction_type="OPENING_STOCK", quantity=Decimal("100"),
-                        unit_cost=Decimal("0"), reference_type="NEW_ARRIVAL_LAUNCH_BASELINE",
-                        reference_id=row.id,
-                        notes="Owner-requested 100-unit catalogue baseline; reconcile to physical stock before fulfilment.",
                     ))
-                    total["stock_raised"] += 1
-                    if suggested > 0 and store.id == main.id:
-                        db.session.add(PriceHistory(
-                            store_product_id=row.id, old_price=Decimal("0"), new_price=suggested,
-                            reason=(str(price_ref.get("kind") or "Market reference") + ": "
-                                    + str(price_ref.get("text") or ""))[:240],
-                            source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261217",
-                        ))
-                else:
-                    old = Decimal(str(row.stock_quantity or 0))
-                    reserved = Decimal(str(row.reserved_quantity or 0))
-                    target = max(Decimal("100"), reserved + Decimal("1"))
-                    if old < target:
-                        delta = target - old
-                        row.stock_quantity = target
-                        db.session.add(InventoryTransaction(
-                            store_id=store.id, product_id=product.id,
-                            transaction_type="ADJUSTMENT_IN", quantity=delta,
-                            unit_cost=Decimal(str(row.cost_price or 0)),
-                            reference_type="NEW_ARRIVAL_LAUNCH_BASELINE", reference_id=row.id,
-                            notes="Raised to the owner-requested 100-unit catalogue baseline; reconcile to physical stock.",
-                        ))
-                        total["stock_raised"] += 1
-                    # Availability is a catalogue visibility flag; price validation
-                    # remains enforced by the basket/product UI.
-                    row.is_available = True
-                    row.available_online = True
-                    row.available_pos = True
-                    if (store.id == main.id and Decimal(str(row.selling_price or 0)) <= 0
-                            and suggested > Decimal(str(row.cost_price or 0))):
-                        row.selling_price = suggested
-                        row.minimum_price = suggested
-                        row.maximum_price = suggested * Decimal("1.30")
-                        db.session.add(PriceHistory(
-                            store_product_id=row.id, old_price=Decimal("0"), new_price=suggested,
-                            reason=(str(price_ref.get("kind") or "Market reference") + ": "
-                                    + str(price_ref.get("text") or ""))[:240],
-                            source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261217",
-                        ))
+                    total["store_links_created"] += 1
 
-            if not ProductAlias.query.filter_by(
-                product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE
-            ).first():
+            if not ProductAlias.query.filter_by(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE).first():
                 db.session.add(ProductAlias(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE))
-            for alias in (f"New Product {number}", f"New Arrival {number}", product.name):
-                if alias and not ProductAlias.query.filter_by(
-                    product_id=product.id, alias=alias, alias_type="SEARCH"
-                ).first():
+            aliases = (product.name, "New Arrival", f"New Arrival {number}", f"New Product {number}", category_name)
+            for alias in aliases:
+                if alias and not ProductAlias.query.filter_by(product_id=product.id, alias=alias, alias_type="SEARCH").first():
                     db.session.add(ProductAlias(product_id=product.id, alias=alias, alias_type="SEARCH"))
 
     db.session.commit()
     return total
+

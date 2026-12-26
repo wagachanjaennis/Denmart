@@ -1,0 +1,70 @@
+{
+  "source": "PRICE UPDATE(1).txt uploaded by user",
+  "source_rows": 3517,
+  "unique_barcodes": 3513,
+  "catalogue_seed_snapshot": "2026-12-03; not a live database and not a live-site export",
+  "exact_barcode_matches_in_snapshot": 785,
+  "additional_unique_exact_normalized_name_matches_in_snapshot": 457,
+  "combined_price_list_identity_matches_in_snapshot": 1242,
+  "combined_identity_matches_with_an_attached_image_record_in_snapshot": 34,
+  "unique_products_in_priority_queue": 3479,
+  "classification_confidence_counts": {
+    "high": 1459,
+    "medium": 551,
+    "low-source-only": 578,
+    "review": 929
+  },
+  "recommended_category_counts": {
+    "Snacks, Biscuits & Confectionery": 429,
+    "Cooking Oils, Sauces & Spices": 183,
+    "Food Cupboard": 83,
+    "Drinks & Water": 264,
+    "Dairy, Eggs & Chilled": 236,
+    "Sugar, Tea & Coffee": 76,
+    "Bakery & Bread": 75,
+    "Rice, Flour, Pasta & Grains": 109,
+    "Meat, Poultry & Fish": 34,
+    "Beauty & Personal Care": 422,
+    "Laundry & Home Care": 265,
+    "Health & Wellness": 38,
+    "REVIEW — assign within the 20 existing departments": 929,
+    "Breakfast & Cereals": 31,
+    "Stationery & General Merchandise": 47,
+    "Fresh Produce": 102,
+    "Baby & Kids": 74,
+    "Household & Kitchen": 84,
+    "Electronics & Small Appliances": 26,
+    "Pet Care": 8,
+    "Frozen Foods & Ice Cream": 2
+  },
+  "photo_priority_tiers": {
+    "2": 423,
+    "3": 2713,
+    "1": 347,
+    "0": 34
+  },
+  "photo_queue_tiers": {
+    "tier_1": "Everyday basket essentials: bread, milk, eggs, flour/maize meal, rice, oil, sugar, tea/coffee, water/drinks, toilet tissue, detergent, soap, toothpaste, baby/feminine care and core pantry staples.",
+    "tier_2": "Frequent repeat purchases: biscuits/snacks, sauces/spices, honey/spreads, shampoo/lotion, wipes, cleaning supplies and common household goods.",
+    "tier_3": "Remaining products, seasonal items and general merchandise."
+  },
+  "safety": "This plan contains identity/category/photo-priority fields only. It contains no cost, selling price, quantity, stock, tax, availability, transaction, order, customer or payment fields.",
+  "photo_priority_tiers_full_source_rows": {
+    "tier_0_existing_image_match": 34,
+    "tier_1_everyday_essentials": 347,
+    "tier_2_frequent_repeat_purchases": 423,
+    "tier_3_remaining_seasonal_general": 2713
+  },
+  "deduplicated_photo_queue_tiers": {
+    "tier_1_everyday_essentials": 347,
+    "tier_2_frequent_repeat_purchases": 422,
+    "tier_3_remaining_seasonal_general": 2710
+  },
+  "first_200_selection": "Category-balanced interleaving of the tier-1 everyday essentials, preserving the original priority order within each department.",
+  "category_override_notes": [
+    "Obvious juice, juice-blend, soda, flavoured-water and named soft-drink products were assigned to Drinks & Water even when the source department suggested produce or sugar/tea.",
+    "Potato crisps/chips and tea-biscuit products were assigned to Snacks, Biscuits & Confectionery.",
+    "Cupcake Coffee 6PCS was assigned to Bakery & Bread.",
+    "Water Colour Small was assigned to Stationery & General Merchandise."
+  ]
+}

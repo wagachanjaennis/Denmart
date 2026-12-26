@@ -492,13 +492,8 @@ def storefront_order():
     rows = _attach_saved_product_images(rows)
     from services.catalogue_feeder import apply_online_feeder_overlay
     rows = apply_online_feeder_overlay(rows, store.business_id)
-    if not _has_custom_storefront_order(store):
-        # Before the first manual save, match the same family mix used on each
-        # 60-item storefront page and the infinite-scroll endpoint.
-        storefront_sequence = []
-        for offset in range(0, len(rows), 60):
-            storefront_sequence.extend(_interleave_catalogue(rows[offset:offset + 60]))
-        rows = storefront_sequence
+    # Keep the catalogue's five priority bands intact in the visual editor too.
+    # Interleaving product families here would scramble the photo-first sequence.
     from services.new_arrivals import list_arrival_photos
     arrival_photos = list_arrival_photos(current_app.root_path)
     return render_template("admin/storefront_order.html", stores=stores, store=store, rows=rows, arrival_photos=arrival_photos)
@@ -507,11 +502,11 @@ def storefront_order():
 @bp.post(f"{ADMIN_BASE}/new-arrivals/register-all")
 @admin_required("products.create")
 def register_all_new_arrivals():
-    """Create searchable, disabled Product + StoreProduct drafts for all bundled arrival photos."""
+    """Connect all bundled arrival photos to normal departments without touching trading data."""
     from services.new_arrivals import (
         ARRIVAL_ALIAS_TYPE, ARRIVAL_STATIC_PREFIX, arrival_alias,
-        ARRIVAL_DEFAULT_BRANDS, ARRIVAL_MARKET_REFERENCES,
-        default_arrival_name, list_arrival_photos,
+        arrival_category_name, ARRIVAL_DEFAULT_BRANDS, default_arrival_name,
+        list_arrival_photos, _arrival_search_terms, _attach_arrival_photo,
     )
 
     store_id = request.form.get("store_id", "").strip()
@@ -520,8 +515,7 @@ def register_all_new_arrivals():
         flash("Choose an active mart before registering the arrival products.", "error")
         return redirect(url_for("admin.new_arrivals"))
 
-    created = 0
-    linked = 0
+    created = linked = store_links_created = 0
     photos = list_arrival_photos(current_app.root_path)
     try:
         for number, filename in enumerate(photos, start=1):
@@ -533,14 +527,16 @@ def register_all_new_arrivals():
                                   ProductAlias.alias == marker,
                                   ProductAlias.alias_type == ARRIVAL_ALIAS_TYPE).first())
             product = db.session.get(Product, asset_link.product_id) if asset_link else None
-
-            # Recognise a product already linked by its exact bundled photo.
             if not product:
                 product = (Product.query.join(StoreProduct, StoreProduct.product_id == Product.id)
                            .join(Store, Store.id == StoreProduct.store_id)
                            .filter(Store.business_id == current_user.business_id,
                                    Product.image_url == ARRIVAL_STATIC_PREFIX + filename).first())
 
+            category_name = arrival_category_name(filename)
+            category = Category.query.filter_by(
+                business_id=current_user.business_id, name=category_name, is_active=True
+            ).first()
             if not product:
                 name = default_arrival_name(filename, number)
                 brand = ARRIVAL_DEFAULT_BRANDS.get(filename) or None
@@ -551,100 +547,73 @@ def register_all_new_arrivals():
                     slug = f"{base}-arrival-{number}-{suffix}"
                     suffix += 1
                 product = Product(
-                    name=name, slug=slug, brand=brand, image_url=ARRIVAL_STATIC_PREFIX + filename,
+                    name=name, slug=slug, brand=brand,
+                    category_id=category.id if category else None,
+                    image_url=ARRIVAL_STATIC_PREFIX + filename,
                     unit="unit", pack_size="unit", status="ACTIVE",
-                    search_keywords=" ".join(x for x in [name.casefold(), (brand or "").casefold(), f"new product {number}", "new arrival"] if x),
+                    search_keywords=" ".join(x for x in (
+                        name.casefold(), (brand or "").casefold(), category_name.casefold(),
+                        f"new product {number}", "new arrival"
+                    ) if x),
                 )
                 db.session.add(product)
                 db.session.flush()
                 created += 1
             else:
                 linked += 1
+                # Keep an existing, deliberate department assignment.
+                if not product.category_id and category:
+                    product.category_id = category.id
                 if not product.image_url:
                     product.image_url = ARRIVAL_STATIC_PREFIX + filename
-                generic_name = bool(re.fullmatch(r"New (?:Product|Arrival) \d+", str(product.name or ""), flags=re.IGNORECASE))
-                if generic_name:
+                if re.fullmatch(r"New (?:Product|Arrival) \d+", str(product.name or ""), flags=re.IGNORECASE):
                     product.name = default_arrival_name(filename, number)
                 if not product.brand and ARRIVAL_DEFAULT_BRANDS.get(filename):
                     product.brand = ARRIVAL_DEFAULT_BRANDS[filename]
 
-            price_reference = ARRIVAL_MARKET_REFERENCES.get(filename) or {}
-            suggested_price = Decimal(str(price_reference.get("default_selling_price") or "0"))
+            _arrival_search_terms(product, number, category_name)
+            _attach_arrival_photo(product, filename)
             store_product = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
-            if not store_product:
-                store_product = StoreProduct(
+            if store_product is None:
+                # Deliberately zero-priced and zero-stock. It is discoverable but cannot
+                # be purchased until the owner enters a confirmed price and counted stock.
+                db.session.add(StoreProduct(
                     store_id=store.id, product_id=product.id,
-                    cost_price=Decimal("0"), selling_price=suggested_price,
-                    minimum_price=suggested_price, maximum_price=(suggested_price * Decimal("1.30") if suggested_price > 0 else None),
-                    stock_quantity=Decimal("100"), reserved_quantity=Decimal("0"),
-                    reorder_level=Decimal("5"), is_available=suggested_price > 0,
-                    available_online=suggested_price > 0, available_pos=suggested_price > 0,
-                )
-                db.session.add(store_product)
-                db.session.flush()
-                db.session.add(InventoryTransaction(
-                    store_id=store.id, product_id=product.id, transaction_type="OPENING_STOCK",
-                    quantity=Decimal("100"), unit_cost=Decimal("0"), reference_type="NEW_ARRIVAL_LAUNCH_BASELINE",
-                    reference_id=store_product.id,
-                    notes="100-unit launch baseline entered at operator request; reconcile to physical count before accepting fulfilment.",
-                    created_by=current_user.id,
+                    cost_price=Decimal("0"), selling_price=Decimal("0"),
+                    minimum_price=Decimal("0"), maximum_price=None,
+                    stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"),
+                    reorder_level=Decimal("0"), is_available=True,
+                    available_online=True, available_pos=True,
                 ))
-                if suggested_price > 0:
-                    db.session.add(PriceHistory(
-                        store_product_id=store_product.id, old_price=Decimal("0"), new_price=suggested_price,
-                        reason=(str(price_reference.get("kind") or "Market reference") + ": " + str(price_reference.get("text") or ""))[:240],
-                        source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261215", changed_by=current_user.id,
-                    ))
-            else:
-                # Respect the operator's minimum quantity request without replacing a higher stock balance.
-                current_stock = Decimal(str(store_product.stock_quantity or 0))
-                if current_stock < Decimal("100"):
-                    stock_delta = Decimal("100") - current_stock
-                    store_product.stock_quantity = Decimal("100")
-                    db.session.add(InventoryTransaction(
-                        store_id=store.id, product_id=product.id, transaction_type="ADJUSTMENT_IN",
-                        quantity=stock_delta, unit_cost=Decimal(str(store_product.cost_price or 0)),
-                        reference_type="NEW_ARRIVAL_LAUNCH_BASELINE", reference_id=store_product.id,
-                        notes="Raised to the 100-unit launch baseline at operator request; reconcile to physical count before accepting fulfilment.",
-                        created_by=current_user.id,
-                    ))
-                if (Decimal(str(store_product.selling_price or 0)) <= 0 and suggested_price > 0
-                        and suggested_price > Decimal(str(store_product.cost_price or 0))):
-                    store_product.selling_price = suggested_price
-                    store_product.minimum_price = suggested_price
-                    store_product.maximum_price = suggested_price * Decimal("1.30")
-                    store_product.is_available = True
-                    store_product.available_online = True
-                    store_product.available_pos = True
-                    db.session.add(PriceHistory(
-                        store_product_id=store_product.id, old_price=Decimal("0"), new_price=suggested_price,
-                        reason=(str(price_reference.get("kind") or "Market reference") + ": " + str(price_reference.get("text") or ""))[:240],
-                        source="DENMART_NEW_ARRIVAL_MARKET_REFERENCE_20261215", changed_by=current_user.id,
-                    ))
+                store_links_created += 1
 
-            # A permanent asset marker links this exact image to its DB product.
             if not ProductAlias.query.filter_by(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE).first():
                 db.session.add(ProductAlias(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE))
-            # Preserve the former generic identifiers as searchable aliases, too.
-            generic_aliases = (f"New Product {number}", f"New Arrival {number}")
-            for generic_alias in generic_aliases:
-                if not ProductAlias.query.filter_by(product_id=product.id, alias=generic_alias, alias_type="SEARCH").first():
-                    db.session.add(ProductAlias(product_id=product.id, alias=generic_alias, alias_type="SEARCH"))
-            if product.name and not ProductAlias.query.filter_by(product_id=product.id, alias=product.name, alias_type="SEARCH").first():
-                db.session.add(ProductAlias(product_id=product.id, alias=product.name, alias_type="SEARCH"))
+            aliases = (product.name, "New Arrival", f"New Arrival {number}", f"New Product {number}", category_name)
+            for alias in aliases:
+                if alias and not ProductAlias.query.filter_by(product_id=product.id, alias=alias, alias_type="SEARCH").first():
+                    db.session.add(ProductAlias(product_id=product.id, alias=alias, alias_type="SEARCH"))
 
         db.session.commit()
     except Exception:
         db.session.rollback()
         current_app.logger.exception("Could not register all new-arrival products")
-        flash("The arrival import could not be completed. No partial changes were saved; check the application log.", "error")
+        flash("The arrival registration could not be completed. No partial changes were saved; check the application log.", "error")
         return redirect(url_for("admin.new_arrivals", store_id=store.id))
 
     audit("NEW_ARRIVALS_REGISTERED", "Store", store.id, new_values={
         "photos": len(photos), "created_products": created, "already_linked": linked,
+        "new_store_links_at_zero_price_and_stock": store_links_created,
+        "existing_prices_stock_availability_and_ledgers_changed": False,
     })
-    flash(f"Registered {len(photos)} arrival photos: {created} new product records created and {linked} already linked. All photos are registered with the requested 100-unit launch baseline. Only the two evidenced arrivals receive suggested prices; the rest stay disabled until priced. Reconcile all quantities to physical stock before fulfilment.", "success")
-    return redirect(url_for("admin.products", q="New arrival", store_id=store.id))
+    flash(
+        f"Linked {len(photos)} arrival photos to the normal catalogue: {created} new products and "
+        f"{linked} existing products. Categories and search aliases were added. Existing prices, costs, "
+        f"stock, availability, Price History and Inventory Transactions were not changed. "
+        f"New mart links start at zero price and zero stock, so their buttons remain unavailable "
+        f"until real figures are entered in the normal product editor.", "success"
+    )
+    return redirect(url_for("admin.products", q="New Arrival", store_id=store.id))
 
 
 @bp.get(f"{ADMIN_BASE}/new-arrivals")
@@ -680,9 +649,10 @@ def new_arrivals():
 @bp.post(f"{ADMIN_BASE}/new-arrivals/<filename>/create")
 @admin_required("products.create")
 def create_product_from_arrival(filename):
-    """Create or connect a real Product/StoreProduct record from a bundled photo."""
+    """Attach a bundled photo and product identity only; never change trading balances."""
     from services.new_arrivals import (
-        ARRIVAL_ALIAS_TYPE, ARRIVAL_STATIC_PREFIX, arrival_alias, list_arrival_photos,
+        ARRIVAL_ALIAS_TYPE, ARRIVAL_STATIC_PREFIX, arrival_alias, arrival_category_name,
+        ARRIVAL_DEFAULT_BRANDS, list_arrival_photos, _arrival_search_terms, _attach_arrival_photo,
     )
 
     if filename not in list_arrival_photos(current_app.root_path):
@@ -693,9 +663,6 @@ def create_product_from_arrival(filename):
     sku = request.form.get("sku", "").strip()[:80] or None
     category_id = request.form.get("category_id", "").strip() or None
     store_id = request.form.get("store_id", "").strip()
-    raw_price = request.form.get("selling_price", "").strip()
-    raw_cost = request.form.get("cost_price", "").strip()
-    raw_stock = request.form.get("stock_quantity", "").strip()
     if not name:
         flash("Enter a product name before saving this arrival.", "error")
         return redirect(url_for("admin.new_arrivals", store_id=store_id))
@@ -704,27 +671,20 @@ def create_product_from_arrival(filename):
     if not store:
         flash("Choose an active mart before saving the product.", "error")
         return redirect(url_for("admin.new_arrivals"))
-    if category_id and not Category.query.filter_by(
-        id=category_id, business_id=current_user.business_id, is_active=True
-    ).first():
+    default_category = arrival_category_name(filename)
+    if category_id:
+        category = Category.query.filter_by(
+            id=category_id, business_id=current_user.business_id, is_active=True
+        ).first()
+    else:
+        category = Category.query.filter_by(
+            business_id=current_user.business_id, name=default_category, is_active=True
+        ).first()
+        category_id = category.id if category else None
+    if category_id and not category:
         flash("Choose a valid category.", "error")
         return redirect(url_for("admin.new_arrivals", store_id=store.id))
-    try:
-        price = Decimal(raw_price) if raw_price else Decimal("0")
-        cost = Decimal(raw_cost) if raw_cost else Decimal("0")
-        quantity = Decimal(raw_stock) if raw_stock else Decimal("0")
-    except (InvalidOperation, ValueError, TypeError):
-        flash("Enter valid numbers for selling price, cost and quantity.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-    if not all(value.is_finite() for value in (price, cost, quantity)) or price < 0 or cost < 0 or quantity < 0:
-        flash("Prices and opening stock must be finite, non-negative numbers.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-    if price > 0 and cost > 0 and price <= cost:
-        flash("Selling price must be above cost price.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-    if price == 0 and cost > 0:
-        flash("Enter a selling price before saving a cost price. Leave both blank for an unpriced draft.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
+
     asset_alias = arrival_alias(filename)
     asset_link = ProductAlias.query.filter_by(alias=asset_alias, alias_type=ARRIVAL_ALIAS_TYPE).first()
     product = db.session.get(Product, asset_link.product_id) if asset_link else None
@@ -749,7 +709,6 @@ def create_product_from_arrival(filename):
         if foreign_link:
             flash("That barcode is attached to another business catalogue and cannot be changed here.", "error")
             return redirect(url_for("admin.new_arrivals", store_id=store.id))
-        # The administrator has explicitly supplied the correct name for this photo.
         product.name = name
         product.brand = brand or product.brand
         if category_id:
@@ -762,9 +721,6 @@ def create_product_from_arrival(filename):
             product.barcode = barcode
         if sku:
             product.sku = sku
-        if not product.image_url:
-            product.image_url = ARRIVAL_STATIC_PREFIX + filename
-        product.search_keywords = " ".join(x for x in [name.lower(), (product.brand or "").lower()] if x)
     else:
         from seed import slugify
         base_slug = slugify(name) or "product"
@@ -775,69 +731,49 @@ def create_product_from_arrival(filename):
         product = Product(
             name=name, slug=slug, brand=brand, category_id=category_id, barcode=barcode, sku=sku,
             unit="unit", pack_size="unit", image_url=ARRIVAL_STATIC_PREFIX + filename,
-            status="ACTIVE", search_keywords=" ".join(x for x in [name.lower(), (brand or "").lower()] if x),
+            status="ACTIVE", search_keywords=" ".join(x for x in [name.lower(), (brand or "").lower(), default_category.lower(), "new arrival"] if x),
         )
         db.session.add(product)
         db.session.flush()
 
-    store_product = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).with_for_update().first()
-    effective_cost = cost if raw_cost else (Decimal(str(store_product.cost_price or 0)) if store_product else cost)
-    effective_price = price if price > 0 else (Decimal(str(store_product.selling_price or 0)) if store_product else Decimal("0"))
-    if (effective_price > 0 and effective_cost > 0 and effective_price <= effective_cost) or (effective_price == 0 and effective_cost > 0):
-        db.session.rollback()
-        flash("Selling price must be above this mart's cost price. Leave both price fields blank for an unpriced draft.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-    if not store_product:
-        store_product = StoreProduct(
-            store_id=store.id, product_id=product.id, cost_price=cost, selling_price=price,
-            minimum_price=price, maximum_price=(price * Decimal("1.30") if price > 0 else None),
-            stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"), reorder_level=Decimal("5"),
-            is_available=price > 0, available_online=price > 0, available_pos=price > 0,
-        )
-        db.session.add(store_product)
-        db.session.flush()
-    else:
-        old_price = Decimal(str(store_product.selling_price or 0))
-        if price > 0 and price != old_price:
-            db.session.add(PriceHistory(
-                store_product_id=store_product.id, old_price=old_price, new_price=price,
-                reason="Price set while identifying a new arrival", source="NEW_ARRIVAL_SETUP",
-                changed_by=current_user.id,
-            ))
-            store_product.selling_price = price
-            store_product.minimum_price = price
-            store_product.maximum_price = price * Decimal("1.30")
-            store_product.is_available = True
-            store_product.available_online = True
-            store_product.available_pos = True
-        if raw_cost:
-            store_product.cost_price = cost
-
-    if quantity > 0:
-        store_product.stock_quantity = Decimal(str(store_product.stock_quantity or 0)) + quantity
-        db.session.add(InventoryTransaction(
-            store_id=store.id, product_id=product.id, transaction_type="OPENING_STOCK" if store_product.stock_quantity == quantity else "ADJUSTMENT_IN",
-            quantity=quantity, unit_cost=store_product.cost_price, reference_type="NEW_ARRIVAL_SETUP",
-            reference_id=store_product.id, notes="Opening stock entered while identifying a new arrival",
-            created_by=current_user.id,
+    _arrival_search_terms(product, 1, default_category)
+    _attach_arrival_photo(product, filename)
+    store_product = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
+    if store_product is None:
+        # New media-only listing: no guessed selling price, cost, stock or reorder level.
+        db.session.add(StoreProduct(
+            store_id=store.id, product_id=product.id,
+            cost_price=Decimal("0"), selling_price=Decimal("0"),
+            minimum_price=Decimal("0"), maximum_price=None,
+            stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"),
+            reorder_level=Decimal("0"), is_available=True,
+            available_online=True, available_pos=True,
         ))
 
     if not ProductAlias.query.filter_by(product_id=product.id, alias=name, alias_type="SEARCH").first():
         db.session.add(ProductAlias(product_id=product.id, alias=name, alias_type="SEARCH"))
+    if not ProductAlias.query.filter_by(product_id=product.id, alias=default_category, alias_type="SEARCH").first():
+        db.session.add(ProductAlias(product_id=product.id, alias=default_category, alias_type="SEARCH"))
+    if not ProductAlias.query.filter_by(product_id=product.id, alias="New Arrival", alias_type="SEARCH").first():
+        db.session.add(ProductAlias(product_id=product.id, alias="New Arrival", alias_type="SEARCH"))
     if not ProductAlias.query.filter_by(product_id=product.id, alias=asset_alias, alias_type=ARRIVAL_ALIAS_TYPE).first():
         db.session.add(ProductAlias(product_id=product.id, alias=asset_alias, alias_type=ARRIVAL_ALIAS_TYPE))
+
     from services.catalogue_feeder import mark_local_override
     mark_local_override(current_user.business_id, product.id)
     db.session.commit()
     audit("NEW_ARRIVAL_PRODUCT_LINKED", "Product", product.id, new_values={
-        "name": product.name, "barcode": product.barcode, "arrival_photo": filename,
-        "store_id": store.id, "selling_price": str(store_product.selling_price),
-        "stock_quantity_added": str(quantity),
+        "name": product.name, "barcode": product.barcode, "category": default_category,
+        "arrival_photo": filename, "store_id": store.id,
+        "existing_price_stock_and_availability_changed": False,
+        "price_history_or_inventory_transactions_created": False,
     })
-    if store_product.selling_price and store_product.selling_price > 0:
-        flash(f"{product.name} is now a searchable product. Its price and mart setup are saved.", "success")
-    else:
-        flash(f"{product.name} is saved as a draft with its photo and barcode. Add a selling price in Edit before enabling it for sale.", "success")
+    flash(
+        f"{product.name} was connected to {default_category}, search and the New Arrivals shelf. "
+        "Existing price, cost, stock, availability, price history and inventory transactions were not changed. "
+        "A new mart link starts at zero price and zero stock and remains unavailable until verified figures are saved in the normal product editor.",
+        "success"
+    )
     return redirect(url_for("admin.new_arrivals", store_id=store.id))
 
 

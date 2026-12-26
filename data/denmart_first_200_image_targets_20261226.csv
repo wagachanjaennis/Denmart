@@ -1,0 +1,201 @@
+﻿image_priority_rank,image_priority_tier,product_name,barcode,recommended_category,classification_confidence,source_category,matched_by_barcode_in_catalogue_snapshot,matched_by_exact_name_in_catalogue_snapshot,matched_in_catalogue_snapshot,matched_catalogue_name,image_linked_in_catalogue_snapshot,source_priority_rank
+1,1,BROOKSIDE DAIRY FRESH BANANA MILK 250ML,6009610610351,"Dairy, Eggs & Chilled",high,FRESH FOOD,False,False,False,,False,1
+2,1,B B BREAD 400G,6164004213089,Bakery & Bread,high,BREAD,True,False,True,BB BREAD 400G,False,44
+3,1,210 HOME BAKING FLOUR 2KG,6164000726149,"Rice, Flour, Pasta & Grains",high,TOYS,False,False,False,,False,67
+4,1,ALITEA GINGER TEA 3IN1 18G,9555021504965,"Sugar, Tea & Coffee",high,SPICES,False,False,False,,False,151
+5,1,DOLA COOKING OIL 2LTRS,6164004692273,"Cooking Oils, Sauces & Spices",high,Stationery,False,False,False,,False,126
+6,1,CHAMP ORANGE JUICE 300ML,6161104405659,Drinks & Water,high,Stationery,False,False,False,,False,228
+7,1,BELLA TISSUE 8ROLLS,6164000242564,Laundry & Home Care,high,HYGIENE,False,True,True,BELLA TISSUE 8ROLLS,False,280
+8,1,SEDOSO FACE AND BODY SCRUB COFFEE 125ML,745314495295,Beauty & Personal Care,medium,HEALTH & BEAUTY,False,False,False,,False,214
+9,1,CAD COCOA & SUGAR 100G,7622202380594,Breakfast & Cereals,high,Stationery,False,False,False,,False,153
+10,1,URBAN BITES POTATO CHRISPS SUMMER SALT 30G,6164001015327,"Snacks, Biscuits & Confectionery",high,SNACKS & PUFFS,False,False,False,,False,345
+11,1,CUSSONS BABY TEA TREE OIL SOAP 100G,6161102011289,Baby & Kids,high,BABY,False,False,False,,False,125
+12,1,WATER BOTTLE 500ML STRING,6161110889894,Household & Kitchen,medium,Stationery,False,False,False,,False,275
+13,1,KOTEX  ULTRA LONG SANITARY PAD,5029053569802,Health & Wellness,medium,HYGIENE,False,False,False,,False,323
+14,1,BROOKSIDE DAIRY FRESH COFFEE MILK 250ML,6009610610344,"Dairy, Eggs & Chilled",high,FRESH FOOD,False,False,False,,False,2
+15,1,BROADWAYS BROWN BREAD 400G,6166000001738,Bakery & Bread,high,SNACKS & PUFFS,False,True,True,Broadways Brown Bread 400g,False,45
+16,1,210 MAIZE FLOUR 2KG,6164000726170,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,68
+17,1,BARAKA CHAI 25  TEA BAGS,6161101860147,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,True,False,True,BARAKA CHAI TEABAGS,False,152
+18,1,DOLA COOKING OIL 500ML,6164004692297,"Cooking Oils, Sauces & Spices",high,Stationery,True,False,True,DOLA rs INC ah,False,127
+19,1,NOVIDA PINEAPPLE ZERO SUGAR 300 ML,54011908,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,207
+20,1,COSY WHITE TISSUE PAPER 2 PLY 8ROLLS,6161101890090,Laundry & Home Care,high,HOUSE HOLD,False,False,False,,False,281
+21,1,SEDOSO FACE AND BODY SCRUB COFFEE MOCHA 250G,745314094955,Beauty & Personal Care,medium,Health & Beauty,False,False,False,,False,215
+22,1,HANAN  NEWBORN WATER WIPES 72,6161114908652,Baby & Kids,high,Stationery,True,False,True,HANAN NEWBORN WATER WIPES,False,251
+23,1,BROOKSIDE NATURAL LALA MILK BOTTLE 1L,6161107151775,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,3
+24,1,BROADWAYS PREMIUM BREAD 400 G,6166000001769,Bakery & Bread,high,FOOD CUPBOARD,False,False,False,,False,46
+25,1,210 MAIZE MEAL 1KG,6164000726187,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,69
+26,1,CUPPA LEMON ICE TEA 180G,721688285502,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,156
+27,1,FRESH FRI VEGETABLE OIL 1L,6161106610228,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,128
+28,1,CHEMI WATER 1.5LTR,7174001157155,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,229
+29,1,DANEEL TISSUE 2 PACK,792382681808,Laundry & Home Care,high,Stationery,False,False,False,,False,282
+30,1,MILELE BATHING SOAP 250G,6161117772427,Beauty & Personal Care,medium,HYGIENE,False,False,False,,False,305
+31,1,GOOD CARE BABY DIAPER L-MAXI,6223007653398,Baby & Kids,high,Stationery,False,False,False,,False,322
+32,1,BROOKSIDE UHT WHOLE MILK 250ML,6009610610191,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,True,False,True,BROOKS IDE UHT WHOLE MILK 250M,False,4
+33,1,BROADWAYS WHITE BREAD  400G,6166000001721,Bakery & Bread,high,BREAD,False,True,True,Broadways White Bread 400g,False,47
+34,1,AJAB ALL PURPOSE BAKING FLOUR 1KG,6161113940134,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,70
+35,1,CUPPA LEMON ICE TEA 18G,726529518283,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,157
+36,1,FRESH FRI VEGETABLE OIL 250ML,6161106610532,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,129
+37,1,AFIA JUICE MANGO TETRA 250ML,6164000012280,Drinks & Water,high,DRINKS & BEVERAGES,True,False,True,TARIA JUICE MANGO TETRA 250ML,False,227
+38,1,DANEEL TISSUE 4 PACK,792382489541,Laundry & Home Care,high,Stationery,True,True,True,DANEEL TISSUE 4 PACK,False,283
+39,1,SAWA BATHING SOAP HERBAL 125G,6161106610679,Beauty & Personal Care,medium,HYGIENE,True,False,True,Sawa,False,310
+40,1,COUNTY FRESH MILK 200ML,792382445813,"Dairy, Eggs & Chilled",high,Stationery,True,True,True,COUNTY FRESH MILK 200ML,False,5
+41,1,CUPCAKE COFFEE 6PCS 270G,6161105071549,Bakery & Bread,high,FOOD CUPBOARD,False,False,False,,False,155
+42,1,AJAB HOME BAKING FLOUR 2KG,6161113940141,"Rice, Flour, Pasta & Grains",high,Fresh Food,False,False,False,,False,71
+43,1,EDEN GINGER TEA 15G,6161102750089,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,158
+44,1,FRESH FRI VEGETABLE OIL 2L,6161106610235,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,130
+45,1,COKE ZERO SUGAR 500ML,5449000131836,Drinks & Water,high,TOYS,False,False,False,,False,154
+46,1,DAWN PEKEE TISSUE SMART 4ROLLS,6161100765207,Laundry & Home Care,high,HYGIENE,False,False,False,,False,284
+47,1,ZURI HERBAL BATHING SOAP 200G,6161100902497,Beauty & Personal Care,medium,HYGIENE,False,False,False,,False,312
+48,1,DAIRY FRESH BUBBLEGUM FLAVOURED MILK 250ML,6009610610337,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,True,False,True,REVIEW REQUIRED - IMG-20261022-WA0090.jpg row 5,False,6
+49,1,BROADWAYS WHITE BREAD 200G,6166000001714,Bakery & Bread,high,SNACKS & PUFFS,False,False,False,,False,48
+50,1,AJAB HOME BAKING FLOUR 500G,6161113940127,"Rice, Flour, Pasta & Grains",high,FOOD CUPBOARD,False,False,False,,False,72
+51,1,EDEN TEA 100G,6161102750058,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,159
+52,1,FRESH FRI VEGETABLE OIL 3L,6161106610242,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,131
+53,1,CHEMI WATER 5LTRS,7174001157124,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,230
+54,1,FARE SOFT TISSUE,792382658251,Laundry & Home Care,high,TOYS,False,True,True,FARE SOFT TISSUE,False,285
+55,1,ZURI PARADISE BATHING SOAP 200G,6161100902480,Beauty & Personal Care,medium,HYGIENE,False,False,False,,False,313
+56,1,DAIRY PRIDEUHT WHOLE MILK,710497721417,"Dairy, Eggs & Chilled",high,TOYS,False,True,True,DAIRY PRIDEUHT WHOLE MILK,False,7
+57,1,BROWN BREAD,7174000726123,Bakery & Bread,high,Stationery,False,False,False,,False,49
+58,1,AJAB MANDAZI WHEAT FLOUR 2KGS,6161113940417,"Rice, Flour, Pasta & Grains",high,Stationery,True,True,True,AJAB MANDAZI WHEAT FLOUR 2KGS,False,73
+59,1,EDEN TEA 15G,6161102750072,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,160
+60,1,FRESH FRI VEGETABLE OIL 500ML,6161106610211,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,132
+61,1,DEL MONTE JUICE BLEND MANGO 1L,24000150152,Drinks & Water,high,DRINKS,False,False,False,,False,244
+62,1,FAY POCKET TISSUE 10S,6161101891134,Laundry & Home Care,high,HYGIENE,False,False,False,,False,286
+63,1,CLOSEUP TRIPLE FRESH TOOTHPASTE 30G,8934839126551,Beauty & Personal Care,medium,HEALTH & BEAUTY,False,False,False,,False,314
+64,1,DAIRYBEST WHOLE MILK,6161101000543,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,8
+65,1,DELIGHT 200G BREAD,792382504978,Bakery & Bread,high,BREAD,False,False,False,,False,50
+66,1,AJAB PREMIUM MAIZE FLOUR 2KG,6161113941063,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,74
+67,1,EDEN TEA 250G,6161102750027,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,161
+68,1,FRESH FRI VEGETABLE OIL 5L,6161106610259,"Cooking Oils, Sauces & Spices",high,House Hold,False,False,False,,False,133
+69,1,CLUB SODA APPLE 1.25ML,6161102050059,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,231
+70,1,HANAN TISSUE 10PACK,6164000242526,Laundry & Home Care,high,HYGIENE,False,False,False,,False,287
+71,1,CLOSEUP TRIPLE FRESH TOOTHPASTE 60G,8934839126544,Beauty & Personal Care,medium,HYGIENE,False,False,False,,False,315
+72,1,FRESHA LOW FAT MILK 200ML,6164005002071,"Dairy, Eggs & Chilled",high,Stationery,False,False,False,,False,13
+73,1,DELIGHT BREAD 400G,792382504985,Bakery & Bread,high,BREAD,True,False,True,DELIGHT BREAD,False,51
+74,1,AJAB PREMIUM MAIZE MEAL 1KG,6161113941056,"Rice, Flour, Pasta & Grains",high,FRESH FOOD,False,False,False,,False,75
+75,1,EDEN TEA 25G,6161102750034,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,162
+76,1,MASTER CHEF COOKING OIL 5LTS,6164004692181,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,134
+77,1,GOFRUT MANGO JUICE 500ML,6161104405376,Drinks & Water,high,TOYS,True,False,True,‘GOFRUT MANGO JUICE SOOML,False,250
+78,1,HANAN TISSUE 4PK,6164000242496,Laundry & Home Care,high,HYGIENE,False,False,False,,False,288
+79,1,COLGATE CHARCOAL TOOTHPASTE 120G,8718951350885,Beauty & Personal Care,medium,HYGIENE,False,False,False,,False,316
+80,1,FRESHA LOW FAT MILK 500ML,6164005002064,"Dairy, Eggs & Chilled",high,Stationery,False,False,False,,False,14
+81,1,FESTIVE  BROWN  BREAD 400G,6161105070252,Bakery & Bread,high,SNACKS & PUFFS,False,False,False,,False,52
+82,1,AMAIZE PREMIUM MAIZE MEAL 2KG,6161102170993,"Rice, Flour, Pasta & Grains",high,House Hold,False,False,False,,False,76
+83,1,EDEN TEA 50G,6161102750096,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,163
+84,1,MASTER CHEF VEGETABLE OIL 1LTS,6164004692211,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,135
+85,1,CLUB SODA APPLE 2L,6161102059946,Drinks & Water,high,Stationery,False,False,False,,False,232
+86,1,HANAN TISSUE 8 PACK,6164000242502,Laundry & Home Care,high,HYGIENE,False,False,False,,False,289
+87,1,COLGATE HERBAL TOOTHPASTE 70G,6920354817816,Beauty & Personal Care,medium,Fresh Food,False,False,False,,False,317
+88,1,FRESHA STRAWBERRY FLAVOURED MILK 200ML,6164005002019,"Dairy, Eggs & Chilled",high,Stationery,False,False,False,,False,15
+89,1,FESTIVE  WHITE BREAD 400G,6161105070238,Bakery & Bread,high,SNACKS & PUFFS,False,True,True,Festive White Bread 400g,False,53
+90,1,CIL BLENDED RICE 2KG,6161102170696,"Rice, Flour, Pasta & Grains",high,FOOD CUPBOARD,False,False,False,,False,77
+91,1,ELLEN TEA 100G,7174001247153,"Sugar, Tea & Coffee",high,Stationery,True,False,True,EN TEAY,False,164
+92,1,PIKA COOKING OIL 10LTRS,6161110130422,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,136
+93,1,PICK N PEEL MANGO JUICE 1L 1L,6008459000699,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,261
+94,1,HODARIJUMBO ROLL TISSUE,7174000592322,Laundry & Home Care,high,Stationery,False,False,False,,False,290
+95,1,PEPSODENT CAVITY FIGHTER TOOTHPASTE 150G,8934839128265,Beauty & Personal Care,medium,HEALTH & BEAUTY,False,False,False,,False,318
+96,1,FRESHA VANILLA FLAVOURED MILK 200ML,6164005002026,"Dairy, Eggs & Chilled",high,Stationery,False,False,False,,False,16
+97,1,FESTIVE BREAD 800G,6161105070245,Bakery & Bread,high,SNACKS & PUFFS,False,True,True,‘FESTIVE BREAD 800G,False,54
+98,1,CIL BLENDEED RICE 1KG,6161102170702,"Rice, Flour, Pasta & Grains",high,SWEETS,False,False,False,,False,78
+99,1,ELLEN TEA 250G,7174001247160,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,165
+100,1,PIKA COOKING OIL 1L,6161110130255,"Cooking Oils, Sauces & Spices",high,TOYS,False,False,False,,False,137
+101,1,CLUB SODA COLA 2LITRE,6161102050264,Drinks & Water,high,Stationery,False,False,False,,False,233
+102,1,JENTO WHITE TISSUE,6161102575941,Laundry & Home Care,high,HYGIENE,False,False,False,,False,291
+103,1,PEPSODENT CAVITY FIGHTER TOOTHPASTE 30G,8934839129439,Beauty & Personal Care,medium,TOYS,False,False,False,,False,319
+104,1,KIENYEJI EGGS 1,54491479,"Dairy, Eggs & Chilled",high,FOOD CUPBOARD,False,False,False,,False,17
+105,1,FESTIVE WHITE BREAD 600G,6161105070283,Bakery & Bread,high,BREAD,False,False,False,,False,55
+106,1,DAAWAT AROMATIC RICE 1KG,6161103940779,"Rice, Flour, Pasta & Grains",high,Fresh Food,False,False,False,,False,79
+107,1,ELLEN TEA 50G,7174001247146,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,166
+108,1,PIKA PURE VEGETABLE OIL 500ML,6161110130248,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,138
+109,1,CLUB SODA LEMON AND LIME 1.25L,6161102050332,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,234
+110,1,NEPTUNE TISSUE 4PACK WHITE,6161101661089,Laundry & Home Care,high,HYGIENE,False,False,False,,False,292
+111,1,PEPSODENT HERBAL SALT&MINT TOOTHPASTE 65G,8934839129699,Beauty & Personal Care,medium,HYGIENE,False,False,False,,False,320
+112,1,LATO MILK 500ML,6164002812109,"Dairy, Eggs & Chilled",high,Stationery,False,True,True,LATO MILK 500ML,False,20
+113,1,MILL BAKERS BREAD 400G,6164000009600,Bakery & Bread,high,BREAD,False,False,False,,False,56
+114,1,DAAWAT RICE 5KG.,6161103940106,"Rice, Flour, Pasta & Grains",high,Stationery,False,False,False,,False,80
+115,1,GITHAMBO KENYAN TEA 500G,792382463015,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,167
+116,1,PIKA PURE VEGETABLE OIL 5L,6161110130569,"Cooking Oils, Sauces & Spices",high,SPICES,False,False,False,,False,139
+117,1,CLUB SODA LEMON AND LIME 350ML,6161102050110,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,235
+118,1,ROSSY TISSUE 2PK,6161100760615,Laundry & Home Care,high,HYGIENE,True,False,True,Rossy twin,False,293
+119,1,PEPSODENT HERBAL TOOTHPASTE 30G,8934839129668,Beauty & Personal Care,medium,Cleaning,False,False,False,,False,321
+120,1,LOW FAT MILK UHT 250ML,6161101000604,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,21
+121,1,MILLBAKERS MILKY BREAD 600G,6164000009594,Bakery & Bread,high,FOOD CUPBOARD,False,False,False,,False,57
+122,1,DIAMOND MAIZE MEAL 2KG,792382504725,"Rice, Flour, Pasta & Grains",high,FLOUR,False,True,True,DIAMOND MAIZE MEAL 2KG,False,81
+123,1,GREEN TEA TANGAWIZI 50G,6161102041187,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,168
+124,1,PIKA VEGETABLE OIL 2L,6161110130262,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,140
+125,1,CLUB SODA ORANGE 350ML,6161102050127,Drinks & Water,high,DRINKS & BEVERAGES,True,False,True,TCLUB SODA ORANGE 350ML,False,236
+126,1,SUNGURA JUMBO TISSUE,6164003614085,Laundry & Home Care,high,Stationery,True,True,True,SUNGURA JUMBO TISSUE,False,294
+127,1,MOLO MILK 200ML,6161102794700,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,22
+128,1,SILINDA FESTIVE BREAD 400G,6161105070597,Bakery & Bread,high,FRESH FOOD,False,False,False,,False,58
+129,1,DOLA MAIZE FLOUR 2KG,6164000883101,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,82
+130,1,GREEN TEA W.L.G 50G,6161102040722,"Sugar, Tea & Coffee",high,BEVERAGES,False,False,False,,False,169
+131,1,POSTMAN COOKING OIL 500ML,6161101665049,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,141
+132,1,CLUB SODA PINACOLADA 1.25L,6161102050066,Drinks & Water,high,Stationery,False,False,False,,False,237
+133,1,TAJI SINGLE TISSUE,6161109510389,Laundry & Home Care,high,Stationery,True,True,True,TAJI SINGLE TISSUE,False,295
+134,1,MOLO MILK FULL CREAM UHT 500ML,6161102794694,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,23
+135,1,SUPA LOAF  800G,6161102320183,Bakery & Bread,high,SNACKS & PUFFS,True,False,True,‘SUPA LOAF,False,59
+136,1,EPESI MAIZE MEAL 2KG,6161115700019,"Rice, Flour, Pasta & Grains",high,TOYS,False,True,True,EPESI MAIZE MEAL 2KG,False,83
+137,1,KABRAS WHITE SUGAR 1KG,6161104471210,"Sugar, Tea & Coffee",high,House Hold,False,True,True,KABRAS WHITE SUGAR 1KG,False,171
+138,1,RINA VEGETABLE OIL 2L,6161101661300,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,142
+139,1,CLUB SODA PINACOLADA 2L,6161102050073,Drinks & Water,high,Stationery,True,True,True,CLUB SODA PINACOLADA 2L,False,238
+140,1,TENA POCKET TISSUE,6161102573466,Laundry & Home Care,high,HYGIENE,False,False,False,,False,296
+141,1,MOLO MILK TETRAPACK 200ML,6161107150570,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,24
+142,1,SUPA LOAF 600G,6161102320169,Bakery & Bread,high,SNACKS & PUFFS,False,False,False,,False,60
+143,1,EXE MANDAZI WHEAT FLOUR 2KG,6161100450332,"Rice, Flour, Pasta & Grains",high,Stationery,False,False,False,,False,84
+144,1,KABRAS WHITE SUGAR 2KG,6161104471319,"Sugar, Tea & Coffee",high,House Hold,False,True,True,KABRAS WHITE SUGAR 2KG,False,172
+145,1,RINA VEGETABLE OIL 3 LITRES,6161101661249,"Cooking Oils, Sauces & Spices",high,COOKING OIL,False,False,False,,False,143
+146,1,CLUB SODA PINEAPPLE 1.25ML,6161102050479,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,239
+147,1,TENA POCKET TISSUE 10 PACK,6161102573497,Laundry & Home Care,high,HYGIENE,False,False,False,,False,297
+148,1,NARUMORO MILK ESL 500ML,745110747925,"Dairy, Eggs & Chilled",high,DRINKS & BEVERAGES,False,False,False,,False,25
+149,1,SUPA LOAF BARREL 600G,6161102320299,Bakery & Bread,high,BREAD,False,False,False,,False,61
+150,1,EXE SELF RAISING FLOUR 2KG,6008792000424,"Rice, Flour, Pasta & Grains",high,Fresh Food,False,False,False,,False,85
+151,1,KAISUGU CLASSIC TEA 15G,6164001948151,"Sugar, Tea & Coffee",high,BEVERAGES,True,False,True,TKAISUGU CLASSIC TEA wo,False,173
+152,1,SALIT COOKING OIL 1L,6161106610044,"Cooking Oils, Sauces & Spices",high,SPICES,True,True,True,SALIT COOKING OIL 1L,False,144
+153,1,DALADALA WATER 1.5LTRS,726529368314,Drinks & Water,high,Stationery,False,False,False,,False,240
+154,1,TENA TISSUE SINGLE,6161102573008,Laundry & Home Care,high,HYGIENE,False,False,False,,False,298
+155,1,RAVINES MILK ESL 200ML,6161116210128,"Dairy, Eggs & Chilled",high,TOYS,False,False,False,,False,27
+156,1,SUPA LOAF BARREL BREAD 400G,6161102320060,Bakery & Bread,high,SNACKS & PUFFS,True,False,True,‘SUPA LOAF BARREL BREAD,False,62
+157,1,HODARI MAIZE MEAL 2KG,6008792500047,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,87
+158,1,KAISUGU CLASSIC TEA 50G,6164001948335,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,174
+159,1,SALIT COOKING OIL 2L,6161106610051,"Cooking Oils, Sauces & Spices",high,SPICES,False,False,False,,False,145
+160,1,DALADALA WATER 500ML,735745719817,Drinks & Water,high,Stationery,False,False,False,,False,241
+161,1,TIARA JUMBO TISSUE,6161114908959,Laundry & Home Care,high,Stationery,False,True,True,TIARA JUMBO TISSUE,False,299
+162,1,RAVINES MILK ESL 500ML,6161116210111,"Dairy, Eggs & Chilled",high,TOYS,False,False,False,,False,28
+163,1,SUPA LOAF BARREL BREAD 800G,6161102320305,Bakery & Bread,high,SNACKS & PUFFS,False,False,False,,False,63
+164,1,JASIRI MAIZE FLOUR 2KGS,745760626922,"Rice, Flour, Pasta & Grains",high,Stationery,False,False,False,,False,88
+165,1,KAISUGU TANGAWIZI TEA 100G,6164001948410,"Sugar, Tea & Coffee",high,DRINKS,False,False,False,,False,175
+166,1,SALIT COOKING OIL 3LITRES,6161106610068,"Cooking Oils, Sauces & Spices",high,Stationery,True,False,True,SALIT COOKING Gi SLITRES ‘a0,False,146
+167,1,DASANI MINERAL WATER 1L,5449000098764,Drinks & Water,high,DRINKS,False,False,False,,False,242
+168,1,TISSUE POA 4 PK,6161101830706,Laundry & Home Care,high,TOYS,True,False,True,TISSUE POA PK,False,300
+169,1,ROYAL COFFEE YOGHURT 450ML,6164003275774,"Dairy, Eggs & Chilled",high,Stationery,True,True,True,ROYAL COFFEE YOGHURT 450ML,False,29
+170,1,SUPA LOAF WHITE 200G,6164000136641,Bakery & Bread,high,FOOD CUPBOARD,False,False,False,,False,64
+171,1,JOYMAX MAIZE MEAL 1KG,769503188546,"Rice, Flour, Pasta & Grains",high,FLOUR,False,True,True,JOYMAX MAIZE MEAL 1KG,False,89
+172,1,KAISUGU TANGAWIZI TEA 15G,6164001948434,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,176
+173,1,SALIT COOKING OIL 5 LITRES,6161106610075,"Cooking Oils, Sauces & Spices",high,Stationery,False,False,False,,False,147
+174,1,DASANI MINERAL WATER 500ML,87303322,Drinks & Water,high,DRINKS,False,False,False,,False,243
+175,1,TISSUE POA JUMBO,6161101892230,Laundry & Home Care,high,TOYS,False,True,True,TISSUE POA JUMBO,False,301
+176,1,ROYAL MILK 200 ML,6164003275293,"Dairy, Eggs & Chilled",high,Stationery,True,False,True,ROYAL MILK ML,False,30
+177,1,YUBASH BEST BREAD,792382656622,Bakery & Bread,high,TOYS,False,True,True,YUBASH BEST BREAD,False,65
+178,1,JOYMAX MAIZE MEAL 2KG,769503188553,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,90
+179,1,KAISUGU TANGAWIZI TEA 50G,6164001948403,"Sugar, Tea & Coffee",high,Drinks & Beverages,False,False,False,,False,177
+180,1,SALIT COOKING OIL 500ML,6161106610495,"Cooking Oils, Sauces & Spices",high,TOYS,False,False,False,,False,148
+181,1,DEL MONTE JUICE BLEND MIXED BERRY 1L,24000150138,Drinks & Water,high,DRINKS,False,False,False,,False,245
+182,1,TOILEX TOILET TISSUE 2 PACK,6161100760066,Laundry & Home Care,high,HOUSE HOLD,True,False,True,Toilet twin,False,302
+183,1,ROYAL MILK 500ML,6164003275286,"Dairy, Eggs & Chilled",high,Stationery,False,False,False,,False,31
+184,1,YUBASH BEST BREAD BROWN 400G,792382658145,Bakery & Bread,high,TOYS,False,False,False,,False,66
+185,1,LEA PREMIUM MAIZE MEAL 1KG,792382669783,"Rice, Flour, Pasta & Grains",high,FOOD CUPBOARD,False,False,False,,False,91
+186,1,KENAFRIC ICING SUGAR 500G,6009636440956,"Sugar, Tea & Coffee",high,Stationery,False,False,False,,False,178
+187,1,UFUTA COOKING OIL 1L,6161107770310,"Cooking Oils, Sauces & Spices",high,Stationery,True,False,True,UFUTA COOKING OW 1L MS,False,149
+188,1,DELMONTE TROPICAL JUICE 1L,024000150121,Drinks & Water,high,DRINKS & BEVERAGES,False,False,False,,False,246
+189,1,TOILEX TOILET TISSUE SINGLES,6161100760196,Laundry & Home Care,high,CLEANING,False,False,False,,False,303
+190,1,SANGARE ESL MILK 500ML,6164004900187,"Dairy, Eggs & Chilled",high,TOYS,False,False,False,,False,33
+191,1,HALF POUND CAKE COFFEE,6161105071624,Bakery & Bread,high,SNACKS & PUFFS,False,True,True,HALF POUND CAKE COFFEE,False,170
+192,1,LEA WHEAT FLOUR 2KG,792382679140,"Rice, Flour, Pasta & Grains",high,TOYS,False,False,False,,False,92
+193,1,KERICHO GOLD PURE KENYA TEA 100G,6161101860024,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,False,False,,False,179
+194,1,UFUTA COOKING OIL 2L,6161107775230,"Cooking Oils, Sauces & Spices",high,Stationery,False,False,False,,False,150
+195,1,DELMONTE TROPICAL JUICE BLEND 250ML,024000102595,Drinks & Water,high,DRINKS,False,False,False,,False,247
+196,1,VELVEX TISSUE 10 PACK,6009614480134,Laundry & Home Care,high,Stationery,False,False,False,,False,304
+197,1,TUZO ESL LONG LIFE MILK 200ML,6161101680431,"Dairy, Eggs & Chilled",high,DAIRY PRODUCTS,False,False,False,,False,34
+198,1,MILL BAKERS TEA CAKE 150G,6164000009358,Bakery & Bread,high,Fresh Food,False,False,False,,False,201
+199,1,NDOVU ALL PURPOSE WHEAT FLOUR 2KG,6161103620015,"Rice, Flour, Pasta & Grains",high,FLOUR,False,False,False,,False,93
+200,1,KERICHO GOLD TEA BAGS 25ENV,6161101860086,"Sugar, Tea & Coffee",high,DRINKS & BEVERAGES,False,True,True,KERICHO GOLD TEA BAGS 25ENV,False,180

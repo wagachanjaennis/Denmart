@@ -11,6 +11,7 @@ Open Food Facts attribution/licence metadata. It is not run during app startup.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import io
 import re
@@ -89,7 +90,9 @@ def main(limit: int, branch_code: str) -> None:
         if not store:
             raise SystemExit(f"Active branch {branch_code!r} was not found.")
 
-        # Only currently sellable products in the chosen branch are considered.
+        # Only active products configured for online sales with a confirmed positive
+        # price are considered. Current quantity is deliberately not rewritten or
+        # used to decide whether a product deserves a photo.
         candidates = (
             Product.query.join(StoreProduct, StoreProduct.product_id == Product.id)
             .filter(
@@ -99,9 +102,39 @@ def main(limit: int, branch_code: str) -> None:
                 StoreProduct.available_online.is_(True),
                 StoreProduct.selling_price > 0,
             )
-            .order_by(Product.name)
             .all()
         )
+        # Use the uploaded price-list photo queue first. Rows absent from that
+        # queue are still eligible afterwards, but never displace the core list.
+        priority_path = root / "data" / "denmart_image_priority_queue_20261226.csv"
+        priority_by_barcode = {}
+        priority_by_name = {}
+        if priority_path.is_file():
+            with priority_path.open("r", encoding="utf-8-sig", newline="") as handle:
+                for row in csv.DictReader(handle):
+                    code = re.sub(r"\s+", "", str(row.get("barcode") or ""))
+                    try:
+                        rank = int(row.get("image_priority_rank") or 999999)
+                    except (TypeError, ValueError):
+                        rank = 999999
+                    if code:
+                        priority_by_barcode[code] = min(rank, priority_by_barcode.get(code, 999999))
+                    # Name fallback covers legacy catalogue products with a blank or
+                    # inconsistent barcode, but barcode remains the primary identity.
+                    for value in (row.get("product_name"), row.get("matched_catalogue_name")):
+                        name_key = norm(value)
+                        if name_key:
+                            priority_by_name[name_key] = min(rank, priority_by_name.get(name_key, 999999))
+
+        def candidate_priority(item):
+            code = re.sub(r"\s+", "", str(item.barcode or ""))
+            name_key = norm(item.name)
+            barcode_rank = priority_by_barcode.get(code, 999999)
+            name_rank = priority_by_name.get(name_key, 999999)
+            rank = min(barcode_rank, name_rank)
+            return (0 if rank < 999999 else 1, rank, norm(item.name))
+
+        candidates.sort(key=candidate_priority)
         existing_image_ids = {
             str(value[0])
             for value in db.session.query(ProductImage.product_id).distinct().all()
@@ -173,8 +206,10 @@ def main(limit: int, branch_code: str) -> None:
                     alt_text=f"{item.name} product pack photo",
                     source_type="openfoodfacts",
                     license_info=(
-                        "Open Food Facts product image. Source attribution: Open Food Facts; "
-                        "image licensing/attribution requirements under CC BY-SA 3.0 apply."
+                        f"Image source: Open Food Facts product record https://world.openfoodfacts.org/product/{barcode}. "
+                        "Open Food Facts contributor photographs are made available under a Creative Commons "
+                        "Attribution-ShareAlike (CC BY-SA) licence. Retain source attribution and comply with "
+                        "the applicable ShareAlike terms."
                     ),
                     is_primary=True,
                     sort_order=0,
@@ -193,7 +228,8 @@ def main(limit: int, branch_code: str) -> None:
 
     print(f"Finished: {added} photos added, {skipped} skipped, {errors} errors.")
     if added < limit:
-        print("Fewer than requested matching photos were found; no unrelated/generic image was assigned.")
+        print("Fewer than requested exact matches were available from the source. No unrelated/generic image was assigned.")
+    print("Price, cost, stock, availability, sales history and payment records were not modified by this photo-only script.")
 
 
 if __name__ == "__main__":

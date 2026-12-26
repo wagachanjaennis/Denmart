@@ -4,31 +4,32 @@
   <div>
     <span class="eyebrow">BASKET → PAY</span>
     <h1>Your shopping basket</h1>
-    <p>Review your items, enter the M-PESA registered name and phone number, then continue to payment.</p>
+    <p>Review your basket, add your contact and delivery details, then submit your order to open the payment instructions and live approval page.</p>
   </div>
   <a class="text-btn" href="/shop">Continue shopping</a>
 </section>
 <div class="cart-layout pay-cart-layout">
   <section class="cart-list" id="cartPage"></section>
   <aside class="cart-summary">
+    <div class="pay-checkout-steps" aria-label="Checkout steps"><strong>1. Basket and delivery details</strong><span>2. Submit order and open M-PESA instructions</span><span>3. Pay and keep the approval page open</span></div>
     <div class="basket-total-label">TOTAL</div>
     <div class="basket-total"><span>Basket total</span><strong>KES <span id="cartGrandTotal">0.00</span></strong></div>
-    <form method="post" action="/pay/start" id="payStartForm" class="pay-start-form" onsubmit="return preparePayForm()">
+    <form method="post" action="/pay/start" id="payStartForm" class="pay-start-form" onsubmit="return preparePayForm(event)">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="cart_json" id="cartJson">
       <label>Full M-PESA registered name<input required name="customer_name" autocomplete="name" placeholder="Exactly as registered on the phone"></label>
       <label>Phone number<input required name="customer_phone" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX, 01XXXXXXXX or +2547XXXXXXXX"></label>
-      <label>Delivery location / pickup point<input required name="delivery_location" maxlength="500" autocomplete="street-address" placeholder="Estate, road, building or pickup point"></label>
+      <label>Delivery location / pickup point<input required name="delivery_location" maxlength="500" autocomplete="street-address" placeholder="Estate, road, building or pickup point"><small class="small muted">Type your location here. This written location is required; GPS access is optional.</small></label>
       <input type="hidden" name="delivery_latitude" id="deliveryLatitude">
       <input type="hidden" name="delivery_longitude" id="deliveryLongitude">
       <label>Estimated distance (km)
         <input name="delivery_distance_km" id="deliveryDistanceKm" type="number" min="0" max="200" step="0.1" inputmode="decimal" placeholder="Estimate automatically or leave for admin">
       </label>
       <div class="distance-estimate-controls">
-        <button class="secondary-action" type="button" id="estimateDistanceButton">Estimate from my location</button>
-        <p class="small muted" id="distanceEstimateStatus" role="status" aria-live="polite">Distance is optional. Tap “Estimate from my location” to request location access. If it cannot be calculated, you can still continue and Denmart admin can confirm the distance and final fee using the pickup point.</p>
+        <button class="secondary-action" type="button" id="estimateDistanceButton">Use my current location (optional)</button>
+        <p class="small muted" id="distanceEstimateStatus" role="status" aria-live="polite">GPS is optional and does not submit your order. After entering your details, click “Submit order & continue to payment” below. If GPS is denied or unavailable, your typed location is still enough to continue.</p>
       </div>
-      <p class="small muted">Allowing location access also attaches your GPS pin to the order so the delivery colleague can open your exact map position. If you decline, your written location is still sent and the team can request a pin.</p>
+      <p class="small muted">Your GPS pin is attached only when you allow it. You do not need to enable location permission to reach payment; the written delivery location is sent with your order.</p>
       {% if payment_methods|length > 1 %}
       <label>How will you pay?<select name="payment_method" required>{% for method in payment_methods %}<option value="{{method}}">{{"M-PESA PayBill" if method == "PAYBILL" else "M-PESA Buy Goods"}}</option>{% endfor %}</select></label>
       {% elif payment_methods|length == 1 %}
@@ -36,8 +37,9 @@
       {% else %}
       <div class="pay-config-warning">Payment destination is unavailable. Please configure an M-PESA destination under Admin → PAY.</div>
       {% endif %}
-      <button class="primary-sale-button pay-continue-button" type="submit">Continue to payment</button>
-      <p class="small muted">Use the name that will appear on the M-PESA confirmation SMS. Denmart checks the name, phone number and exact amount before automatic approval.</p>
+      <button class="primary-sale-button pay-continue-button" type="submit">Submit order & continue to payment</button>
+      <p class="small muted" id="paySubmitStatus" role="status" aria-live="polite">The next page shows the exact amount and Denmart payment destination. Keep that page open while your payment is confirmed and the order moves to approval.</p>
+      <p class="small muted">Use the name that will appear on the M-PESA confirmation SMS. Denmart checks the phone number and exact amount before automatic or manual approval.</p>
     </form>
   </aside>
 </div>
@@ -49,10 +51,13 @@
 {% endblock %}
 {% block scripts %}
 <script>
-function preparePayForm(){
+function preparePayForm(event){
   let cart=[];
   try{cart=JSON.parse(localStorage.getItem('denmart-cart-v14')||'[]')}catch(_e){cart=[]}
-  if(!cart.length){window.toast&&toast('Your basket is empty.');return false;}
+  if(!Array.isArray(cart)||!cart.length){window.toast&&toast('Your basket is empty. Add products before submitting the order.');return false;}
+  if(cart.some(item=>!item||!String(item.id||'').trim()||!Number.isFinite(Number(item.qty))||Number(item.qty)<=0)){
+    window.toast&&toast('Your basket has an item that needs updating. Refresh the basket and try again.');return false;
+  }
   const phone=document.querySelector('[name="customer_phone"]')?.value.trim()||'';
   const name=document.querySelector('[name="customer_name"]')?.value.trim()||'';
   const location=document.querySelector('[name="delivery_location"]')?.value.trim()||'';
@@ -65,7 +70,9 @@ function preparePayForm(){
   }
   document.getElementById('cartJson').value=JSON.stringify(cart);
   const button=document.querySelector('.pay-continue-button');
-  if(button){button.disabled=true;button.textContent='Starting payment…';}
+  const status=document.getElementById('paySubmitStatus');
+  if(button){button.disabled=true;button.textContent='Submitting order…';}
+  if(status)status.textContent='Submitting your basket to Denmart. You will be redirected to the payment instructions and live approval page next.';
   return true;
 }
 (function(){
@@ -99,7 +106,7 @@ function preparePayForm(){
       if(lonField)lonField.value=Number(position.coords.longitude).toFixed(7);
       button.disabled=false;button.textContent='Location pin saved';
       if(!hasPickupCoordinates){
-        status.textContent='Your exact GPS pin has been attached to the order. The delivery distance and fee can be confirmed by Denmart before payment approval.';
+        status.textContent='GPS pin saved. This step is complete. Now click “Submit order & continue to payment” below. Denmart can confirm the delivery fee from the pickup point.';
         return;
       }
       const straight=distanceKm(position.coords.latitude,position.coords.longitude,pickupLat,pickupLon);
@@ -110,15 +117,15 @@ function preparePayForm(){
         return;
       }
       field.value=roadApprox.toFixed(1);
-      status.textContent='Estimated '+roadApprox.toFixed(1)+' km from '+pickupName+'. This is an approximate road-distance estimate; Denmart admin can confirm the final fee.';
+      status.textContent='GPS pin and an estimated '+roadApprox.toFixed(1)+' km have been saved from '+pickupName+'. This step is complete. Now click “Submit order & continue to payment” below.';
     },error=>{
       button.disabled=false;button.textContent='Estimate from my location';
       if(error&&error.code===1){
-        status.textContent='Location permission is off. Turn on Location for your device and allow this site to use it, then try again. You can still continue with distance blank; Denmart admin can confirm the fee from the pickup point.';
+        status.textContent='Location permission was declined. That is okay: your typed delivery location is enough. Continue with the “Submit order & continue to payment” button below.';
       }else if(error&&error.code===2){
-        status.textContent='Your device location is unavailable. Turn on device Location and try again, or continue with distance blank so Denmart admin can confirm the fee from the pickup point.';
+        status.textContent='Your device location is unavailable. That is okay: your typed delivery location is enough. Continue with the “Submit order & continue to payment” button below.';
       }else{
-        status.textContent='The location request timed out. Try once more, or leave distance blank and continue; Denmart admin can confirm the fee from the pickup point.';
+        status.textContent='The location request timed out. Your typed delivery location is enough. Continue with the “Submit order & continue to payment” button below.';
       }
     },{enableHighAccuracy:false,timeout:12000,maximumAge:120000});
   });

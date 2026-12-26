@@ -8,7 +8,7 @@
   {% include 'admin/_nav.html' %}
   <main class="control-main arrivals-admin-main">
     <header class="control-header">
-      <div><span class="eyebrow">CATALOGUE ENRICHMENT</span><h1>New arrivals</h1><p>Turn each of the new-arrival photos into a real, searchable Denmart product.</p></div>
+      <div><span class="eyebrow">CATALOGUE ENRICHMENT</span><h1>New arrivals</h1><p>Connect each arrival photo to a real product and its normal shopping department.</p></div>
       <a class="admin-action secondary-action" href="/control/products">Open full product catalogue</a>
     </header>
 
@@ -19,17 +19,17 @@
     </section>
 
     <section class="admin-panel arrival-help-panel">
-      <div><strong>How to process them</strong><p>Register the photo set once to create searchable products with attached images. Each receives the requested 100-unit launch baseline; this is a setup quantity, not a verified physical count. Jasiri and Cadbury Dream have sourced price guidance. Other arrivals stay disabled until you confirm their exact selling prices.</p></div>
+      <div><strong>Photo-only registration</strong><p>Registering these photos adds product identity, category, image and search links only. It does not change any existing selling price, cost, stock, availability, sales history, Price History or Inventory Transactions. New mart links start at zero price and zero stock, so the product is visible in its department but cannot be purchased until real figures are entered in the normal product editor.</p></div>
       <form method="get" action="/control/new-arrivals" class="arrival-toolbar">
         <label>Mart for new products<select class="admin-input" name="store_id" required>{% for store in stores %}<option value="{{store.id}}" {% if store.id==store_id %}selected{% endif %}>{{store.name}}</option>{% endfor %}</select></label>
         <label>Find a photo or saved product<input class="admin-input" name="q" value="{{q}}" placeholder="Search New Product 1, name, brand, barcode…"></label>
         <button class="admin-action">Search</button>
       </form>
       {% if pending_count %}
-      <form method="post" action="/control/new-arrivals/register-all" class="arrival-register-all-form" onsubmit="return confirm('Register all {{total_count}} arrival photos with a 100-unit launch baseline? Only evidenced arrivals get suggested prices; other items remain disabled until priced. Reconcile stock to physical count before fulfilment.');">
+      <form method="post" action="/control/new-arrivals/register-all" class="arrival-register-all-form" onsubmit="return confirm('Connect all {{total_count}} photos to the normal catalogue? Existing prices, stock, availability and ledgers will not be changed. New mart links start at zero price and zero stock.');">
         <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
         <input type="hidden" name="store_id" value="{{store_id}}">
-        <button class="admin-action arrival-save-button" type="submit">Register all {{total_count}} arrivals as products</button>
+        <button class="admin-action arrival-save-button" type="submit">Connect all {{total_count}} arrivals to the catalogue</button>
       </form>
       {% endif %}
     </section>
@@ -45,17 +45,10 @@
                 <span class="arrival-state registered">Already in catalogue</span>
                 <h3>{{item.product.name}}</h3>
                 <p class="arrival-product-meta">{{item.product.brand or 'Unbranded'}}{% if item.product.barcode %} · {{item.product.barcode}}{% elif item.product.sku %} · {{item.product.sku}}{% endif %}</p>
-                {% if item.price_reference %}
-                  <div class="arrival-market-reference">
-                    <strong>{{item.price_reference.kind}}</strong>
-                    <p>{{item.price_reference.text}}</p>
-                    <a href="{{item.price_reference.source_url}}" target="_blank" rel="noopener noreferrer">{{item.price_reference.source_label}}</a>
-                  </div>
-                {% endif %}
                 {% if item.store_product %}
                   {% if item.store_product.selling_price and item.store_product.selling_price > 0 %}<strong class="arrival-price">KES {{'%.2f'|format(item.store_product.selling_price|float)}}</strong>{% else %}<strong class="arrival-price missing">Price not set</strong>{% endif %}
                   <small class="arrival-product-meta">{{item.store_product.store.name}} · {{'Available' if item.store_product.is_available else 'Draft / disabled'}}</small>
-                  <a class="admin-action arrival-edit-link" href="{{url_for('admin.product_edit', product_id=item.product.id, store_id=item.store_product.store_id)}}">Edit name, barcode, price & stock</a>
+                  <a class="admin-action arrival-edit-link" href="{{url_for('admin.product_edit', product_id=item.product.id, store_id=item.store_product.store_id)}}">Open product editor</a>
                 {% else %}
                   <strong class="arrival-price missing">No mart link</strong>
                   <a class="admin-action arrival-edit-link" href="{{url_for('admin.product_edit', product_id=item.product.id)}}">Open product editor</a>
@@ -65,27 +58,15 @@
               <div class="arrival-card-body">
                 <span class="arrival-state pending">Needs product details</span>
                 <h3>{{item.default_name}}</h3>
-                {% if item.price_reference %}
-                  <div class="arrival-market-reference">
-                    <strong>{{item.price_reference.kind}}</strong>
-                    <p>{{item.price_reference.text}}</p>
-                    <a href="{{item.price_reference.source_url}}" target="_blank" rel="noopener noreferrer">{{item.price_reference.source_label}}</a>
-                  </div>
-                {% endif %}
                 <form method="post" action="{{url_for('admin.create_product_from_arrival', filename=item.filename)}}" class="arrival-create-form">
                   <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
                   <input type="hidden" name="store_id" value="{{store_id}}">
                   <label>Product name<input class="admin-input" name="name" value="{{item.default_name}}" maxlength="240" required></label>
                   <label>Brand <input class="admin-input" name="brand" maxlength="160" value="{{item.default_brand or ''}}" placeholder="Optional"></label>
                   <label>Barcode <input class="admin-input" name="barcode" maxlength="80" inputmode="numeric" autocomplete="off" placeholder="Scan barcode or leave blank"></label>
-                  <label>Category<select class="admin-input" name="category_id"><option value="">Choose later</option>{% for category in categories %}<option value="{{category.id}}">{{category.name}}</option>{% endfor %}</select></label>
-                  <div class="arrival-price-fields">
-                    <label>Selling price (KES)<input class="admin-input" name="selling_price" type="number" min="0.01" step="0.01" inputmode="decimal" value="{{item.price_reference.default_selling_price if item.price_reference and item.price_reference.default_selling_price else ''}}" placeholder="Optional"></label>
-                    <label>Cost (KES)<input class="admin-input" name="cost_price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Optional"></label>
-                  </div>
-                  <label>Opening stock <input class="admin-input" name="stock_quantity" type="number" min="0" step="0.001" inputmode="decimal" value="100" placeholder="100 launch baseline — adjust to actual stock"></label>
-                  <button class="admin-action arrival-save-button" type="submit">Save product from photo</button>
-                  <small class="arrival-form-note">The default quantity 100 is a launch baseline, not a verified physical count. Reconcile before fulfilment. A prefilled price is a market/supplier reference; confirm your invoice and shelf price before publishing. Leave price blank to save as a disabled draft.</small>
+                  <label>Category<select class="admin-input" name="category_id" required>{% for category in categories %}<option value="{{category.id}}" {% if category.name == item.default_category %}selected{% endif %}>{{category.name}}</option>{% endfor %}</select></label>
+                  <button class="admin-action arrival-save-button" type="submit">Save photo and catalogue details</button>
+                  <small class="arrival-form-note">This action saves the photo, product identity, category and search links only. It never enters a price or stock quantity. Use the normal product editor later to enter a confirmed shelf price and a physically counted quantity.</small>
                 </form>
               </div>
             {% endif %}

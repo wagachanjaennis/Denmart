@@ -187,6 +187,13 @@ def pay_home():
     return redirect(url_for("shop.cart"))
 
 
+@bp.get("/checkout")
+@bp.get("/pay/checkout")
+def legacy_checkout_entry():
+    """Send old checkout links to the current supported basket-to-payment flow."""
+    return redirect(url_for("shop.cart"))
+
+
 @bp.post("/pay/start")
 def start_payment():
     raw_cart = request.form.get("cart_json", "")
