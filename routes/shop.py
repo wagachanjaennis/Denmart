@@ -17,7 +17,7 @@ from extensions import db
 from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting
 from services.search import forgiving_rank
 from services.branding import brand_display_name
-from services.product_images import public_product_image, has_public_product_image, data_url_to_bytes, is_data_image_url, product_image_source, product_image_sources
+from services.product_images import (public_product_image, has_public_product_image, data_url_to_bytes, is_data_image_url, product_image_source, product_image_sources, REAL_PRODUCT_IMAGES, real_product_image_url)
 
 bp = Blueprint("shop", __name__)
 
@@ -257,6 +257,45 @@ def _catalogue_barcode_photo_codes():
     """Barcode-named GitHub photos, including new images not yet stored in Product.image_url."""
     static_folder = current_app.static_folder or str(Path(current_app.root_path) / "static")
     return _barcode_photo_codes_for_static_folder(str(Path(static_folder).resolve()))
+
+
+@lru_cache(maxsize=1)
+def _manifest_real_photo_product_ids():
+    """Product IDs with real image files recorded in either bundled photo manifest."""
+    root = Path(current_app.root_path).resolve()
+    static_root = Path(current_app.static_folder or (root / "static")).resolve()
+    found = set()
+    for manifest in (
+        root / "catalogue" / "catalogue-image-manifest.json",
+        static_root / "catalogue" / "catalogue-image-manifest.json",
+    ):
+        try:
+            payload = json.loads(manifest.read_text(encoding="utf-8"))
+            products = payload.get("products", {}) if isinstance(payload, dict) else {}
+        except (OSError, ValueError, TypeError):
+            continue
+        if not isinstance(products, dict):
+            continue
+        for product_id, item in products.items():
+            if not isinstance(item, dict) or item.get("type") != "photo":
+                continue
+            candidate = str(item.get("url") or "").strip()
+            file_name = str(item.get("file") or "").strip()
+            candidates = []
+            if candidate.startswith("/static/"):
+                candidates.append(static_root / candidate.removeprefix("/static/").split("?", 1)[0])
+            if file_name:
+                candidates.append(static_root / "catalogue" / "products" / file_name.lstrip("/\\"))
+            for image_path in candidates:
+                try:
+                    resolved = image_path.resolve()
+                    resolved.relative_to(static_root)
+                    if resolved.is_file() and resolved.stat().st_size > 128:
+                        found.add(str(product_id))
+                        break
+                except (OSError, ValueError):
+                    continue
+    return tuple(sorted(found))
 
 
 @lru_cache(maxsize=1)
