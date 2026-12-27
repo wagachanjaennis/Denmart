@@ -122,11 +122,24 @@ def catalogue_query(store=None, q="", category="", max_rows=2000):
     from services.catalogue_feeder import apply_online_feeder_overlay
     rows = apply_online_feeder_overlay(rows, store.business_id if store else None)
     if not q:
-        if _has_custom_storefront_order(store):
-            return sorted(rows, key=lambda row: (row.storefront_sort_order is None,
-                                                 row.storefront_sort_order if row.storefront_sort_order is not None else 10**9,
-                                                 (row.product.name or "").casefold()))
-        return sorted(rows, key=lambda row: (0 if has_public_product_image(row.product) else 1, row.product.name.lower()))
+        has_manual_order = _has_custom_storefront_order(store)
+        priority_ranks = _catalogue_priority_ranks()
+        if has_manual_order:
+            # Photo availability always wins globally; saved manual order is kept
+            # only within the photographed and no-photo groups. New Arrivals are
+            # included because their bundled images are attached to normal products.
+            return sorted(rows, key=lambda row: (
+                0 if has_public_product_image(row.product) else 1,
+                row.storefront_sort_order is None,
+                row.storefront_sort_order if row.storefront_sort_order is not None else 10**9,
+                priority_ranks.get(str(row.product_id), 100000),
+                (row.product.name or "").casefold(),
+            ))
+        return sorted(rows, key=lambda row: (
+            0 if has_public_product_image(row.product) else 1,
+            priority_ranks.get(str(row.product_id), 100000),
+            (row.product.name or "").casefold(),
+        ))
     product_ids = [row.product_id for row in rows]
     aliases_by_product = {}
     if product_ids:
@@ -225,6 +238,27 @@ def _core_catalogue_names():
         return tuple()
 
 
+@lru_cache(maxsize=4)
+def _barcode_photo_codes_for_static_folder(static_folder):
+    """Return barcode stems for image files actually bundled in the barcode folder."""
+    folder = Path(static_folder) / "catalogue" / "products" / "by-barcode"
+    codes = set()
+    try:
+        for path in folder.iterdir():
+            if (path.is_file() and path.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"}
+                    and path.stem.isdigit() and path.stat().st_size > 128):
+                codes.add(path.stem)
+    except (FileNotFoundError, NotADirectoryError, PermissionError, OSError):
+        return tuple()
+    return tuple(sorted(codes))
+
+
+def _catalogue_barcode_photo_codes():
+    """Barcode-named GitHub photos, including new images not yet stored in Product.image_url."""
+    static_folder = current_app.static_folder or str(Path(current_app.root_path) / "static")
+    return _barcode_photo_codes_for_static_folder(str(Path(static_folder).resolve()))
+
+
 @lru_cache(maxsize=1)
 def _catalogue_priority_ranks():
     """A stable order for popular everyday essentials in the first storefront rows."""
@@ -246,58 +280,46 @@ def _has_custom_storefront_order(store):
 
 
 def _storefront_catalogue_order(query, store=None, q="", category=""):
-    """Prioritise photographed price-list items, arrivals, other photos, then image gaps."""
+    """Put every photo-backed product first, including New Arrivals and barcode-folder photos."""
     if q:
         return query.order_by(Product.name, Product.id)
-    has_manual_order = _has_custom_storefront_order(store)
-    core_barcodes = _core_catalogue_barcodes()
-    core_names = _core_catalogue_names()
-    arrival_product_ids = db.session.query(ProductAlias.product_id).filter(
-        ProductAlias.alias_type == "NEW_ARRIVAL_ASSET"
-    )
 
-    # A saved ProductImage gallery is a real photo even when image_url is blank.
-    saved_image_ids = db.session.query(ProductImage.product_id).distinct()
-    image_rank = case(
-        (Product.image_url.like("/static/%"), 0),
-        (Product.image_url.like("data:image/%"), 0),
-        (Product.id.in_(saved_image_ids), 0),
-        (Product.image_url.like("http://%"), 1),
-        (Product.image_url.like("https://%"), 1),
-        else_=2,
+    has_manual_order = _has_custom_storefront_order(store)
+    # A saved ProductImage gallery is a real photo even when Product.image_url is blank.
+    gallery_image_exists = db.session.query(ProductImage.id).filter(
+        ProductImage.product_id == Product.id
+    ).exists()
+
+    # Include barcode-named assets uploaded to static/catalogue/products/by-barcode.
+    # The source helper already serves these files by barcode, but a SQL ordering
+    # rule that ignores them can leave those photographed products far down the list.
+    barcode_photo_codes = _catalogue_barcode_photo_codes()
+    barcode_photo_exists = (Product.barcode.in_(barcode_photo_codes)
+                            if barcode_photo_codes else False)
+
+    # Also account for exact-name photos and the existing image manifest. New Arrival
+    # photos are attached to Product.image_url and/or ProductImage and naturally join
+    # this same photographed group rather than being placed in a separate lower band.
+    curated_photo_names = tuple(name for name in REAL_PRODUCT_IMAGES if real_product_image_url(name))
+    manifest_photo_ids = _manifest_real_photo_product_ids()
+    photo_sources_exist = or_(
+        Product.image_url.like("/static/%"), Product.image_url.like("data:image/%"),
+        Product.image_url.like("http://%"), Product.image_url.like("https://%"),
+        gallery_image_exists, barcode_photo_exists,
+        Product.name.in_(curated_photo_names) if curated_photo_names else False,
+        Product.id.in_(manifest_photo_ids) if manifest_photo_ids else False,
     )
-    has_photo = image_rank < 2
-    is_arrival = Product.id.in_(arrival_product_ids)
-    if core_barcodes or core_names:
-        identity_terms = []
-        if core_barcodes:
-            identity_terms.append(Product.barcode.in_(core_barcodes))
-        if core_names:
-            identity_terms.append(func.lower(Product.name).in_(core_names))
-        is_price_list_item = or_(*identity_terms)
-        # This deliberately lets a photo-ready extra outrank a core item that has
-        # no photo yet, while keeping the two core populations at the front.
-        catalogue_rank = case(
-            (is_price_list_item & has_photo, 0),
-            (is_arrival, 1),
-            ((~is_price_list_item) & (~is_arrival) & has_photo, 2),
-            (is_price_list_item, 3),
-            else_=4,
-        )
-    else:
-        catalogue_rank = case((is_arrival, 1), (has_photo, 2), else_=4)
+    image_rank = case((photo_sources_exist, 0), else_=1)
 
     ranks = _catalogue_priority_ranks()
     priority_rank = case(ranks, value=Product.id, else_=100000) if ranks else Product.name
-    order_terms = [catalogue_rank, image_rank]
+    order_terms = [image_rank]
     if has_manual_order:
-        # Preserve the operator's saved ordering within each priority band,
-        # without allowing an old manual order to put image gaps ahead of core photos.
+        # Preserve operator ordering inside each group, never allowing an old manual
+        # sequence to put an image gap above a product with a photo.
         order_terms.extend([StoreProduct.storefront_sort_order.is_(None),
                             StoreProduct.storefront_sort_order.asc()])
     order_terms.extend([priority_rank, Product.name, Product.id])
-    # Do not subsequently round-robin products across these five bands: that
-    # would undo the requested image-first ordering on the visible storefront.
     return query.order_by(*order_terms)
 
 
