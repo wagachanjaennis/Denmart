@@ -90,6 +90,8 @@ def infer_category_name(product: Product) -> str:
     # Resolve product-type exceptions before overlapping brand/flavour words.
     if "water bottle" in text:
         return "Household & Kitchen"
+    if "ice cream marshmallow" in text:
+        return "Snacks, Biscuits & Confectionery"
     if any(term in text for term in ("frozen", "ice cream", "ice-cream")):
         return "Frozen Foods & Ice Cream"
     if any(term in text for term in ("biscuit", "biskuit", "cookie", "crips", "kripsii", "urban bites", "bitez")):
