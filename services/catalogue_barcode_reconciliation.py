@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from extensions import db
-from models import Business, Category, Product, Store, StoreProduct, SystemSetting
+from models import Business, Product, Store, StoreProduct, SystemSetting
 from services.storefront_barcode_scope import visible_storefront_barcodes
 
 MARKER = "denmart_real_barcode_reconciliation_20270102_v1"
@@ -39,6 +39,15 @@ def reconcile_seed_placeholder_barcodes() -> dict:
     visible = set(visible_storefront_barcodes())
     if not visible:
         raise RuntimeError("Storefront barcode allow-list is empty; barcode reconciliation was not run.")
+
+    recovered_names_by_code = defaultdict(set)
+    for row in recovered:
+        if not isinstance(row, dict):
+            continue
+        old_code = str(row.get("barcode") or "").strip()
+        name_key = _normal_name(row.get("name"))
+        if _PLACEHOLDER.fullmatch(old_code) and name_key:
+            recovered_names_by_code[old_code].add(name_key)
 
     owner_by_name = defaultdict(list)
     owner_code_counts = defaultdict(int)
@@ -81,7 +90,12 @@ def reconcile_seed_placeholder_barcodes() -> dict:
             if not _PLACEHOLDER.fullmatch(old_code):
                 continue
             candidates += 1
-            target_code = target_by_name.get(_normal_name(product.name))
+            product_name_key = _normal_name(product.name)
+            recovered_name_keys = recovered_names_by_code.get(old_code, set())
+            if len(recovered_name_keys) != 1 or product_name_key not in recovered_name_keys:
+                skipped += 1
+                continue
+            target_code = target_by_name.get(product_name_key)
             if not target_code:
                 skipped += 1
                 continue
