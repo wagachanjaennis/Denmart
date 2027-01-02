@@ -296,6 +296,9 @@ CATALOG["Electronics & Small Appliances"] = [
 # Expand the clean starter catalogue to a supermarket-sized Kenyan assortment.
 from catalog_expansion import expand_catalog
 CATALOG = expand_catalog(CATALOG)
+# Dedicated departments for non-food essentials in the extended supermarket catalogue.
+for _department in ("Stationery & General Merchandise", "Electronics & Small Appliances", "Health & Wellness"):
+    CATALOG.setdefault(_department, [])
 
 
 # Approximate starter price bands (KES) to make the catalogue usable immediately.
