@@ -1,0 +1,158 @@
+DELETE AFTER APPLYING THE PATCH
+===============================
+
+Delete these retired New Arrivals implementation files and source folder:
+  - services/new_arrivals.py
+  - templates/admin/new_arrivals.html
+  - static/css/admin-new-arrivals.css
+  - static/css/denmart-new-arrivals.css
+  - static/catalogue/new-arrivals/ (entire directory; 53 source photos have been copied into the central folder)
+
+The 53 source photos from static/catalogue/new-arrivals/ have been copied to
+static/catalogue/products/by-barcode/. Five are named with a confirmed barcode;
+48 are named PENDING-BARCODE-... and must remain pending until verified.
+
+Delete these old central image filenames. Their replacement barcode or
+PENDING-BARCODE-SEED files are included in the patch:
+  - static/catalogue/products/by-barcode/290113426517.webp
+  - static/catalogue/products/by-barcode/290113633587.webp
+  - static/catalogue/products/by-barcode/290115207584.webp
+  - static/catalogue/products/by-barcode/290117842131.webp
+  - static/catalogue/products/by-barcode/290127367211.webp
+  - static/catalogue/products/by-barcode/290129500109.webp
+  - static/catalogue/products/by-barcode/290135602230.webp
+  - static/catalogue/products/by-barcode/290136632593.webp
+  - static/catalogue/products/by-barcode/290136712534.webp
+  - static/catalogue/products/by-barcode/290143474726.webp
+  - static/catalogue/products/by-barcode/290144233853.webp
+  - static/catalogue/products/by-barcode/290150117057.webp
+  - static/catalogue/products/by-barcode/290150407464.webp
+  - static/catalogue/products/by-barcode/290176081309.webp
+  - static/catalogue/products/by-barcode/290179648632.webp
+  - static/catalogue/products/by-barcode/290181180929.webp
+  - static/catalogue/products/by-barcode/290186093559.webp
+  - static/catalogue/products/by-barcode/290194869657.webp
+  - static/catalogue/products/by-barcode/290196185096.webp
+  - static/catalogue/products/by-barcode/290206861866.webp
+  - static/catalogue/products/by-barcode/290208602976.webp
+  - static/catalogue/products/by-barcode/290231534777.webp
+  - static/catalogue/products/by-barcode/290231770235.webp
+  - static/catalogue/products/by-barcode/290231904299.webp
+  - static/catalogue/products/by-barcode/290238842653.webp
+  - static/catalogue/products/by-barcode/290247964900.webp
+  - static/catalogue/products/by-barcode/290251401241.webp
+  - static/catalogue/products/by-barcode/290260411590.webp
+  - static/catalogue/products/by-barcode/290265816648.webp
+  - static/catalogue/products/by-barcode/290266391581.webp
+  - static/catalogue/products/by-barcode/290269508002.webp
+  - static/catalogue/products/by-barcode/290277652060.webp
+  - static/catalogue/products/by-barcode/290283120090.webp
+  - static/catalogue/products/by-barcode/290286793752.webp
+  - static/catalogue/products/by-barcode/290291353074.webp
+  - static/catalogue/products/by-barcode/290297704420.webp
+  - static/catalogue/products/by-barcode/290306563917.webp
+  - static/catalogue/products/by-barcode/290306847263.webp
+  - static/catalogue/products/by-barcode/290319328664.webp
+  - static/catalogue/products/by-barcode/290325077461.webp
+  - static/catalogue/products/by-barcode/290345072629.webp
+  - static/catalogue/products/by-barcode/290348480799.webp
+  - static/catalogue/products/by-barcode/290348817139.webp
+  - static/catalogue/products/by-barcode/290354141766.webp
+  - static/catalogue/products/by-barcode/290354969539.webp
+  - static/catalogue/products/by-barcode/290369921815.webp
+  - static/catalogue/products/by-barcode/290388887905.webp
+  - static/catalogue/products/by-barcode/290396736403.webp
+  - static/catalogue/products/by-barcode/290401471515.webp
+  - static/catalogue/products/by-barcode/290408824901.webp
+  - static/catalogue/products/by-barcode/290425225434.webp
+  - static/catalogue/products/by-barcode/290433492540.webp
+  - static/catalogue/products/by-barcode/290434988735.webp
+  - static/catalogue/products/by-barcode/290464063197.webp
+  - static/catalogue/products/by-barcode/290474110856.webp
+  - static/catalogue/products/by-barcode/290474172585.webp
+  - static/catalogue/products/by-barcode/290474716335.webp
+  - static/catalogue/products/by-barcode/290495162268.webp
+  - static/catalogue/products/by-barcode/290497749645.webp
+  - static/catalogue/products/by-barcode/290500287192.webp
+  - static/catalogue/products/by-barcode/290505607461.webp
+  - static/catalogue/products/by-barcode/290526554379.webp
+  - static/catalogue/products/by-barcode/290539954621.webp
+  - static/catalogue/products/by-barcode/290553015060.webp
+  - static/catalogue/products/by-barcode/290562188456.webp
+  - static/catalogue/products/by-barcode/290565003325.webp
+  - static/catalogue/products/by-barcode/290568187074.webp
+  - static/catalogue/products/by-barcode/290571750642.webp
+  - static/catalogue/products/by-barcode/290573338105.webp
+  - static/catalogue/products/by-barcode/290574608617.webp
+  - static/catalogue/products/by-barcode/290582158580.webp
+  - static/catalogue/products/by-barcode/290588329743.webp
+  - static/catalogue/products/by-barcode/290589652384.webp
+  - static/catalogue/products/by-barcode/290592737976.webp
+  - static/catalogue/products/by-barcode/290596155131.webp
+  - static/catalogue/products/by-barcode/290602876293.webp
+  - static/catalogue/products/by-barcode/290615310754.webp
+  - static/catalogue/products/by-barcode/290617543492.webp
+  - static/catalogue/products/by-barcode/290621333125.webp
+  - static/catalogue/products/by-barcode/290621861050.webp
+  - static/catalogue/products/by-barcode/290623458342.webp
+  - static/catalogue/products/by-barcode/290624186356.webp
+  - static/catalogue/products/by-barcode/290626263494.webp
+  - static/catalogue/products/by-barcode/290629375926.webp
+  - static/catalogue/products/by-barcode/290640937066.webp
+  - static/catalogue/products/by-barcode/290649390522.webp
+  - static/catalogue/products/by-barcode/290660261960.webp
+  - static/catalogue/products/by-barcode/290665666136.webp
+  - static/catalogue/products/by-barcode/290666726599.webp
+  - static/catalogue/products/by-barcode/290669797889.webp
+  - static/catalogue/products/by-barcode/290671960408.webp
+  - static/catalogue/products/by-barcode/290674451533.webp
+  - static/catalogue/products/by-barcode/290677212609.webp
+  - static/catalogue/products/by-barcode/290678293303.webp
+  - static/catalogue/products/by-barcode/290681885629.webp
+  - static/catalogue/products/by-barcode/290684844814.webp
+  - static/catalogue/products/by-barcode/290704775486.webp
+  - static/catalogue/products/by-barcode/290720895820.webp
+  - static/catalogue/products/by-barcode/290725664541.webp
+  - static/catalogue/products/by-barcode/290754924186.webp
+  - static/catalogue/products/by-barcode/290756830292.webp
+  - static/catalogue/products/by-barcode/290758552005.webp
+  - static/catalogue/products/by-barcode/290771713827.webp
+  - static/catalogue/products/by-barcode/290772218592.webp
+  - static/catalogue/products/by-barcode/290774677930.webp
+  - static/catalogue/products/by-barcode/290777469101.webp
+  - static/catalogue/products/by-barcode/290780231213.webp
+  - static/catalogue/products/by-barcode/290789347896.webp
+  - static/catalogue/products/by-barcode/290811412301.webp
+  - static/catalogue/products/by-barcode/290839460910.webp
+  - static/catalogue/products/by-barcode/290855799366.webp
+  - static/catalogue/products/by-barcode/290862422976.webp
+  - static/catalogue/products/by-barcode/290875680723.webp
+  - static/catalogue/products/by-barcode/290878640677.webp
+  - static/catalogue/products/by-barcode/290880528304.webp
+  - static/catalogue/products/by-barcode/290897868766.webp
+  - static/catalogue/products/by-barcode/290904575993.webp
+  - static/catalogue/products/by-barcode/290910161039.webp
+  - static/catalogue/products/by-barcode/290914398921.webp
+  - static/catalogue/products/by-barcode/290921161075.webp
+  - static/catalogue/products/by-barcode/290932844802.webp
+  - static/catalogue/products/by-barcode/290932971248.webp
+  - static/catalogue/products/by-barcode/290934847692.webp
+  - static/catalogue/products/by-barcode/290936424758.webp
+  - static/catalogue/products/by-barcode/290942067577.webp
+  - static/catalogue/products/by-barcode/290942810369.webp
+  - static/catalogue/products/by-barcode/290942923755.webp
+  - static/catalogue/products/by-barcode/290943004965.webp
+  - static/catalogue/products/by-barcode/290944721207.webp
+  - static/catalogue/products/by-barcode/290948052720.webp
+  - static/catalogue/products/by-barcode/290951311757.webp
+  - static/catalogue/products/by-barcode/290955328334.webp
+  - static/catalogue/products/by-barcode/290962618273.webp
+  - static/catalogue/products/by-barcode/290977478952.webp
+  - static/catalogue/products/by-barcode/290979456732.webp
+  - static/catalogue/products/by-barcode/290982927887.webp
+  - static/catalogue/products/by-barcode/290990563939.webp
+
+Do not delete static/catalogue/github-vault/, static/catalogue/recovered-db-cache/,
+or static/catalogue/price-update-images/ as part of this patch. They are retained
+as source/recovery caches; the customer storefront reads only confirmed barcode
+images from the central directory.

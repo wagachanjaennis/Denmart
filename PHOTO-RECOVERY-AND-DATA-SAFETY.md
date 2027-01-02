@@ -5,7 +5,7 @@ This is an **overlay** for the existing Denmart GitHub repository. Extract the Z
 ## What this adds
 
 - Restores 46 photographs recovered from the earlier Denmart SQLite photo-cache backup. Every recovered file is paired with a manifest entry and checked against the current product by **both barcode and exact normalized product name** before it is added to `product_images`.
-- Carries forward 53 previously uploaded WhatsApp/WebP catalogue images under `static/catalogue/new-arrivals/`. They are preserved for the existing admin arrivals workflow; mixed-shelf/multi-product photos are not automatically assigned to an unrelated SKU.
+- Carries forward 53 previously uploaded WhatsApp/WebP catalogue images into `static/catalogue/products/by-barcode/`. Five have a confirmed barcode mapping; the other 48 are retained with `PENDING-BARCODE-` filenames until the exact barcode is verified. The retired arrivals workflow is no longer used.
 - Adds the missing admin photo-recovery page at `/control/catalogue/photo-recovery`, with start, pause, resume and progress reporting. The admin page processes one public-source lookup per request.
 - Adds conservative on-access discovery: when a visitor loads a product image that Denmart does not have locally, the image route may look for a high-confidence product match, download the image, convert it to WEBP, and save it in the shared `product_images` table. Subsequent visits use the saved database copy.
 - Uses barcode lookups where a genuine GTIN is present and strict product-name/brand/pack checks for Denmart's internal `290...` barcodes. Ambiguous matches remain without a new image rather than showing the wrong product.

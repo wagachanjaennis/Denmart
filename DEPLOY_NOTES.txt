@@ -1,0 +1,87 @@
+DENMART UPDATE-ONLY PATCH
+========================
+
+WHAT THIS PATCH CHANGES
+-----------------------
+- Replaces the public product catalogue boundary with the 3,511 unique barcode
+  values in the supplied PRICE UPDATE list.
+- Adds a one-time, dry-run-first migration to reconcile product barcode/photo
+  references and enable/disable only the online channel for the allow-list.
+- Centralises product photos in static/catalogue/products/by-barcode/.
+- Removes the New Arrivals customer/admin shelf and old admin navigation entry.
+- Removes the non-working multi-image download feature; individual downloads remain.
+- Gives the main, left and right advert screens separate product-ad creative sets,
+  with a full-bleed player rather than orange letterbox/pillarbox bars.
+- Extends the dark homepage surface through the product catalogue section.
+- Makes the Admin > Settings display name the shared visible brand name, with
+  prior names retained as aliases so future renames also update old saved copy.
+
+IMAGE RECONCILIATION
+--------------------
+The central image directory in the completed project contains 670 files:
+- 374 files have confirmed barcode filenames, and every one is in the supplied
+  3,511-code allow-list.
+- 296 files are stored centrally with the PENDING-BARCODE- prefix. They are kept
+  safely in the one image location but are not attached to a product or shown to
+  customers until the exact barcode is verified.
+- Of the 53 former-arrival photos, five had a unique saved product-alias and price
+  list match and were assigned their confirmed barcode. The other 48 are pending.
+- Fifteen legacy 290... placeholder images were remapped using a unique product
+  name to a barcode in the supplied list. Other legacy/ambiguous images remain
+  pending. Two destination collisions and one ambiguous name were not overwritten.
+
+This is deliberately conservative. A picture is not assigned a guessed barcode.
+Review data/arrival_barcode_reconciliation.csv and
+ data/seed_image_barcode_reconciliation.csv for the file-by-file decision trail.
+
+DEPLOY STEPS
+------------
+1. Back up the production database and current GitHub project.
+2. Extract this ZIP into the root of the existing Denmart repository, preserving
+   the paths in the ZIP. It is an overlay, not a replacement project.
+3. Apply the deletions listed in DELETE_AFTER_DEPLOY.txt. The ZIP format does not
+   delete old GitHub files automatically.
+4. Commit and deploy the file changes.
+5. In the deployed app environment, from the repository root, run this first:
+
+     python scripts/apply_storefront_barcode_scope.py
+
+   This is a dry run. Inspect its printed JSON carefully, especially
+   barcode_conflicts, unresolved_product_rows, and the image counts.
+6. Only after reviewing the report and confirming a current database backup, run:
+
+     python scripts/apply_storefront_barcode_scope.py --apply
+
+   The --apply run updates product barcode/photo references where the match is
+   unique and safe, removes only former-arrival marker aliases, disables the old
+   arrivals category if present, and synchronises StoreProduct.available_online.
+7. Restart the web service and check the homepage, category pages, product details,
+   Admin product editor, three advert screens, and the display name under
+   Admin > Settings.
+
+DATABASE CHANGE BOUNDARY
+------------------------
+The one-time migration updates Product.barcode / Product.image_url / the primary
+ProductImage reference, removes only the implementation-specific arrival aliases,
+disables the retired category, and updates StoreProduct.available_online.
+It does NOT change selling prices, cost prices, physical stock, purchases, sales,
+transactions, payments, POS availability or StoreProduct.is_available.
+The regular app bootstrap still runs the project's existing import/bootstrap logic;
+this statement describes this new migration's scope, not every pre-existing task
+performed by the app at startup.
+
+DISPLAY NAME NOTE
+-----------------
+Change the Website/app display name in Admin > Settings. The web app rewrites the
+old visible names (including previous custom names) to the current display name.
+The actual domain name, email addresses, external payment-provider registration,
+and internal technical identifiers are not renamed by this setting.
+
+IMPORTANT LIMITATION
+--------------------
+This patch has passed Python compilation, JavaScript syntax checks and JSON
+validation in the build environment. The local environment used to prepare it did
+not have Flask installed, so I could not execute the database migration against a
+live Flask/SQLAlchemy application here. Run the dry-run in the deployed app's
+normal environment before --apply. No GitHub push or production deployment was
+performed as part of preparing this ZIP.

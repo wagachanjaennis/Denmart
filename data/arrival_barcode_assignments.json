@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "confirmed_assignments": {
+    "IMG-20261107-WA0001.webp": {
+      "barcode": "900-1262",
+      "name": "Classic Jug",
+      "match": "Exact saved product alias and unique exact description in PRICE UPDATE.txt."
+    },
+    "IMG-20261107-WA0020.webp": {
+      "barcode": "900-1350",
+      "name": "Bathing Brush",
+      "match": "Exact saved product alias and unique exact description in PRICE UPDATE.txt."
+    },
+    "IMG-20261107-WA0021.webp": {
+      "barcode": "6161103375755",
+      "name": "Berry Bliss",
+      "match": "Exact saved product alias and unique exact description in PRICE UPDATE.txt."
+    },
+    "IMG-20261107-WA0049.webp": {
+      "barcode": "5664",
+      "name": "Super Glue",
+      "match": "Exact saved product alias and unique exact description in PRICE UPDATE.txt; photo visually confirms glue packaging."
+    },
+    "IMG-20261107-WA0051.webp": {
+      "barcode": "900-1041",
+      "name": "Jibambe Long",
+      "match": "Exact saved product alias and unique exact description in PRICE UPDATE.txt."
+    }
+  },
+  "pending_count": 48,
+  "note": "Only exact matches are assigned. Pending files remain stored centrally but are not addressable by any product barcode until identified."
+}

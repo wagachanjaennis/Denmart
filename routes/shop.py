@@ -109,6 +109,8 @@ def catalogue_query(store=None, q="", category="", max_rows=2000):
     query = (StoreProduct.query.join(Product)
              .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
                      Product.status == "ACTIVE"))
+    from services.storefront_barcode_scope import apply_storefront_barcode_scope
+    query = apply_storefront_barcode_scope(query)
     if store:
         query = query.filter(StoreProduct.store_id == store.id)
     if category:
@@ -126,8 +128,7 @@ def catalogue_query(store=None, q="", category="", max_rows=2000):
         priority_ranks = _catalogue_priority_ranks()
         if has_manual_order:
             # Photo availability always wins globally; saved manual order is kept
-            # only within the photographed and no-photo groups. New Arrivals are
-            # included because their bundled images are attached to normal products.
+            # only within the photographed and no-photo groups.
             return sorted(rows, key=lambda row: (
                 0 if has_public_product_image(row.product) else 1,
                 row.storefront_sort_order is None,
@@ -246,7 +247,7 @@ def _barcode_photo_codes_for_static_folder(static_folder):
     try:
         for path in folder.iterdir():
             if (path.is_file() and path.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"}
-                    and path.stem.isdigit() and path.stat().st_size > 128):
+                    and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", path.stem) and path.stat().st_size > 128):
                 codes.add(path.stem)
     except (FileNotFoundError, NotADirectoryError, PermissionError, OSError):
         return tuple()
@@ -319,7 +320,7 @@ def _has_custom_storefront_order(store):
 
 
 def _storefront_catalogue_order(query, store=None, q="", category=""):
-    """Put every photo-backed product first, including New Arrivals and barcode-folder photos."""
+    """Put every photo-backed barcode-listed product first."""
     if q:
         return query.order_by(Product.name, Product.id)
 
@@ -367,6 +368,8 @@ def catalogue_page(store=None, q="", category="", page=1, page_size=60):
     query = (StoreProduct.query.join(Product)
              .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True),
                      Product.status == "ACTIVE"))
+    from services.storefront_barcode_scope import apply_storefront_barcode_scope
+    query = apply_storefront_barcode_scope(query)
     if store:
         query = query.filter(StoreProduct.store_id == store.id)
     if category:
@@ -438,12 +441,6 @@ def home():
     # First paint is intentionally bounded for mobile/free hosting; infinite scrolling
     # continues through the current database-backed catalogue without a giant query.
     products, total_products = catalogue_page(store, page=1, page_size=50) if store else ([], 0)
-    try:
-        from services.new_arrivals import build_arrival_cards
-        new_arrival_cards = build_arrival_cards(current_app.root_path, store.business_id, store.id) if store else []
-    except Exception:
-        current_app.logger.exception("Denmart new-arrival shelf could not be prepared")
-        new_arrival_cards = []
     return render_template(
         "shop/home.html",
         stores=active_stores(),
@@ -451,7 +448,6 @@ def home():
         products=products,
         categories=categories,
         total_products=total_products,
-        new_arrival_cards=new_arrival_cards,
     )
 
 @bp.get("/shop")
@@ -502,9 +498,10 @@ def sitemap_xml():
     stores = active_stores()
     urls = [base + "/", base + "/shop", base + "/locations"]
     urls.extend(f"{base}/locations/{store.code}" for store in stores)
-    products = (StoreProduct.query.join(Product)
-                .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True), Product.status == "ACTIVE")
-                .order_by(Product.updated_at.desc()).limit(1000).all())
+    from services.storefront_barcode_scope import apply_storefront_barcode_scope
+    products_query = (StoreProduct.query.join(Product)
+                      .filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True), Product.status == "ACTIVE"))
+    products = apply_storefront_barcode_scope(products_query).order_by(Product.updated_at.desc()).limit(1000).all()
     urls.extend(f"{base}/product/{item.product.slug}" for item in products)
     xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for value in urls:
@@ -520,14 +517,10 @@ def product(slug):
     if not store:
         return ("", 404)
     base_query = (StoreProduct.query.join(Product)
-                  .filter(Product.slug == slug, StoreProduct.store_id == store.id, Product.status == "ACTIVE"))
-    item = base_query.filter(StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True)).first()
-    if not item:
-        # A newly registered arrival can be viewed while its price/stock is being
-        # entered, but only when its source-photo marker belongs to this catalogue.
-        from services.new_arrivals import ARRIVAL_ALIAS_TYPE
-        item = (base_query.join(ProductAlias, ProductAlias.product_id == Product.id)
-                .filter(ProductAlias.alias_type == ARRIVAL_ALIAS_TYPE).first())
+                  .filter(Product.slug == slug, StoreProduct.store_id == store.id, Product.status == "ACTIVE",
+                          StoreProduct.is_available.is_(True), StoreProduct.available_online.is_(True)))
+    from services.storefront_barcode_scope import apply_storefront_barcode_scope
+    item = apply_storefront_barcode_scope(base_query).first()
     if not item:
         return ("", 404)
     _attach_saved_product_images([item])
@@ -602,6 +595,9 @@ def _public_image_url(raw: str) -> bool:
 def _product_for_image(product_id):
     product = db.session.get(Product, product_id)
     if not product or product.status != "ACTIVE":
+        return None
+    from services.storefront_barcode_scope import visible_storefront_barcodes
+    if str(product.barcode or "").strip() not in set(visible_storefront_barcodes()):
         return None
     try:
         image_rows = (ProductImage.query.filter_by(product_id=product.id)
@@ -775,10 +771,13 @@ def product_photo(product_id):
 
 @bp.get("/product-photo-credits")
 def product_photo_credits():
-    """Public attribution page for externally sourced product photographs."""
+    """Public attribution page for photographed products visible in the barcode list."""
+    from services.storefront_barcode_scope import visible_storefront_barcodes
+    codes = visible_storefront_barcodes()
     rows = (db.session.query(ProductImage, Product)
             .join(Product, Product.id == ProductImage.product_id)
-            .filter(ProductImage.source_type.in_(["denmart-offline-cache", "openfoodfacts"]))
+            .filter(Product.barcode.in_(codes) if codes else False,
+                    ProductImage.source_type.in_(["denmart-offline-cache", "openfoodfacts"]))
             .order_by(Product.name.asc(), ProductImage.created_at.asc()).all())
     return render_template("shop/photo_credits.html", photo_rows=rows)
 

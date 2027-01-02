@@ -23,7 +23,7 @@ from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryT
 from services.audit import audit
 from services.backup_restore import export_database_json_file, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
 from services.search import forgiving_rank
-from services.product_images import is_data_image_url, IMAGE_REMOVED_SENTINEL
+from services.product_images import is_data_image_url, data_url_to_bytes, IMAGE_REMOVED_SENTINEL
 
 bp = Blueprint("admin", __name__)
 ADMIN_BASE = "/control"
@@ -106,20 +106,73 @@ def _remote_product_image_data_url(image_url):
 
 
 def _set_product_image(product, data_url, source_type="ADMIN_UPLOAD"):
-    if not data_url:
+    """Store an uploaded/approved photo in the one barcode-addressed image folder.
+
+    Products without a confirmed barcode are retained as PENDING files in that same
+    folder. The storefront image resolver never publishes those pending assets.
+    """
+    raw = str(data_url or "").strip()
+    if not raw:
         return
-    # Uploaded photos are already normalized into a data URL; remote URLs are
-    # fetched once so administrator-supplied images remain available with the
-    # product record.
-    cached = data_url if is_data_image_url(data_url) else _remote_product_image_data_url(data_url)
-    product.image_url = cached
+
+    if is_data_image_url(raw):
+        decoded = data_url_to_bytes(raw)
+        source_bytes = decoded[0] if decoded else None
+    elif raw.startswith(("http://", "https://")):
+        cached = _remote_product_image_data_url(raw)
+        decoded = data_url_to_bytes(cached)
+        source_bytes = decoded[0] if decoded else None
+    elif raw.startswith("/static/"):
+        project_root = Path(__file__).resolve().parents[1]
+        static_root = (project_root / "static").resolve()
+        candidate = (project_root / raw.split("?", 1)[0].lstrip("/")).resolve()
+        try:
+            candidate.relative_to(static_root)
+        except ValueError as exc:
+            raise ValueError("Choose an image inside the app's static image folder.") from exc
+        if not candidate.is_file() or candidate.stat().st_size <= 0:
+            raise ValueError("That local image file is no longer available.")
+        source_bytes = candidate.read_bytes()
+    else:
+        raise ValueError("Use an uploaded image, a valid image URL, or a local app image.")
+
+    if not source_bytes:
+        raise ValueError("The selected image could not be read. Upload the exact product photo instead.")
+    try:
+        source = Image.open(BytesIO(source_bytes))
+        source = ImageOps.exif_transpose(source).convert("RGBA")
+        source.thumbnail((760, 760), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGB", (800, 800), "white")
+        canvas.paste(source, ((800-source.width)//2, (800-source.height)//2), source)
+        out = BytesIO()
+        canvas.save(out, format="WEBP", quality=82, method=6, optimize=True)
+        webp_bytes = out.getvalue()
+    except Exception as exc:
+        raise ValueError("The selected file is not a readable product image.") from exc
+
+    barcode = str(getattr(product, "barcode", "") or "").strip()
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
+        filename = f"{barcode}.webp"
+        saved_source = source_type or "BARCODE_CATALOGUE"
+    else:
+        safe_product_id = re.sub(r"[^A-Za-z0-9_-]", "-", str(getattr(product, "id", "") or secrets.token_hex(8)))[:70]
+        filename = f"PENDING-BARCODE-ADMIN-{safe_product_id}.webp"
+        saved_source = "PENDING_BARCODE"
+
+    project_root = Path(__file__).resolve().parents[1]
+    image_directory = project_root / "static" / "catalogue" / "products" / "by-barcode"
+    image_directory.mkdir(parents=True, exist_ok=True)
+    destination = image_directory / filename
+    destination.write_bytes(webp_bytes)
+    image_url = f"/static/catalogue/products/by-barcode/{filename}"
+    product.image_url = image_url
     ProductImage.query.filter_by(product_id=product.id).delete(synchronize_session=False)
     db.session.add(ProductImage(
-        product_id=product.id, image_url=cached, thumbnail_url=cached,
-        alt_text=product.name, source_type=source_type,
-        license_info="Cached into the Denmart database by an administrator.", sort_order=0, is_primary=True,
+        product_id=product.id, image_url=image_url, thumbnail_url=image_url,
+        alt_text=product.name, source_type=saved_source,
+        license_info="Saved to the central barcode image catalogue by an administrator.",
+        sort_order=0, is_primary=True,
     ))
-
 
 
 
@@ -453,9 +506,10 @@ def storefront_order():
                         image_data = _uploaded_product_image(upload, product.name)
                         if image_data: _set_product_image(product, image_data, source_type="ADMIN_UPLOAD")
                     elif photo_url:
-                        if not photo_url.startswith("/static/catalogue/new-arrivals/") or ".." in photo_url.split("?")[0].split("/"):
-                            raise ValueError(f"{product.name}: select a photo from Denmart's verified photo library or upload one from your device.")
-                        image_path = Path(current_app.static_folder or "static") / photo_url.removeprefix("/static/")
+                        expected_photo = f"/static/catalogue/products/by-barcode/{str(product.barcode or '').strip()}.webp"
+                        if not product.barcode or photo_url.split("?", 1)[0] != expected_photo:
+                            raise ValueError(f"{product.name}: choose its matching barcode photo or upload a verified image from your device.")
+                        image_path = Path(current_app.static_folder or "static") / expected_photo.removeprefix("/static/")
                         if not image_path.is_file():
                             raise ValueError(f"The selected photo for {product.name} is no longer available.")
                         _set_product_image(product, photo_url, source_type="ADMIN_GALLERY")
@@ -492,289 +546,16 @@ def storefront_order():
     rows = _attach_saved_product_images(rows)
     from services.catalogue_feeder import apply_online_feeder_overlay
     rows = apply_online_feeder_overlay(rows, store.business_id)
-    # Keep the catalogue's five priority bands intact in the visual editor too.
-    # Interleaving product families here would scramble the photo-first sequence.
-    from services.new_arrivals import list_arrival_photos
-    arrival_photos = list_arrival_photos(current_app.root_path)
-    return render_template("admin/storefront_order.html", stores=stores, store=store, rows=rows, arrival_photos=arrival_photos)
+    # Preserve the same order used by the live barcode-scoped storefront.
+    return render_template("admin/storefront_order.html", stores=stores, store=store, rows=rows)
 
 
-@bp.post(f"{ADMIN_BASE}/new-arrivals/register-all")
-@admin_required("products.create")
-def register_all_new_arrivals():
-    """Connect all bundled arrival photos to normal departments without touching trading data."""
-    from services.new_arrivals import (
-        ARRIVAL_ALIAS_TYPE, ARRIVAL_STATIC_PREFIX, arrival_alias,
-        arrival_category_name, ARRIVAL_DEFAULT_BRANDS, default_arrival_name,
-        list_arrival_photos, _arrival_search_terms, _attach_arrival_photo,
-    )
-
-    store_id = request.form.get("store_id", "").strip()
-    store = Store.query.filter_by(id=store_id, business_id=current_user.business_id, is_active=True).first()
-    if not store:
-        flash("Choose an active mart before registering the arrival products.", "error")
-        return redirect(url_for("admin.new_arrivals"))
-
-    created = linked = store_links_created = 0
-    photos = list_arrival_photos(current_app.root_path)
-    try:
-        for number, filename in enumerate(photos, start=1):
-            marker = arrival_alias(filename)
-            asset_link = (ProductAlias.query.join(Product, Product.id == ProductAlias.product_id)
-                          .join(StoreProduct, StoreProduct.product_id == Product.id)
-                          .join(Store, Store.id == StoreProduct.store_id)
-                          .filter(Store.business_id == current_user.business_id,
-                                  ProductAlias.alias == marker,
-                                  ProductAlias.alias_type == ARRIVAL_ALIAS_TYPE).first())
-            product = db.session.get(Product, asset_link.product_id) if asset_link else None
-            if not product:
-                product = (Product.query.join(StoreProduct, StoreProduct.product_id == Product.id)
-                           .join(Store, Store.id == StoreProduct.store_id)
-                           .filter(Store.business_id == current_user.business_id,
-                                   Product.image_url == ARRIVAL_STATIC_PREFIX + filename).first())
-
-            category_name = arrival_category_name(filename)
-            category = Category.query.filter_by(
-                business_id=current_user.business_id, name=category_name, is_active=True
-            ).first()
-            if not product:
-                name = default_arrival_name(filename, number)
-                brand = ARRIVAL_DEFAULT_BRANDS.get(filename) or None
-                base = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or f"new-arrival-{number}"
-                slug = f"{base}-arrival-{number}"
-                suffix = 2
-                while Product.query.filter_by(slug=slug).first():
-                    slug = f"{base}-arrival-{number}-{suffix}"
-                    suffix += 1
-                product = Product(
-                    name=name, slug=slug, brand=brand,
-                    category_id=category.id if category else None,
-                    image_url=ARRIVAL_STATIC_PREFIX + filename,
-                    unit="unit", pack_size="unit", status="ACTIVE",
-                    search_keywords=" ".join(x for x in (
-                        name.casefold(), (brand or "").casefold(), category_name.casefold(),
-                        f"new product {number}", "new arrival"
-                    ) if x),
-                )
-                db.session.add(product)
-                db.session.flush()
-                created += 1
-            else:
-                linked += 1
-                # Keep an existing, deliberate department assignment.
-                if not product.category_id and category:
-                    product.category_id = category.id
-                if not product.image_url:
-                    product.image_url = ARRIVAL_STATIC_PREFIX + filename
-                if re.fullmatch(r"New (?:Product|Arrival) \d+", str(product.name or ""), flags=re.IGNORECASE):
-                    product.name = default_arrival_name(filename, number)
-                if not product.brand and ARRIVAL_DEFAULT_BRANDS.get(filename):
-                    product.brand = ARRIVAL_DEFAULT_BRANDS[filename]
-
-            _arrival_search_terms(product, number, category_name)
-            _attach_arrival_photo(product, filename)
-            store_product = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
-            if store_product is None:
-                # Deliberately zero-priced and zero-stock. It is discoverable but cannot
-                # be purchased until the owner enters a confirmed price and counted stock.
-                db.session.add(StoreProduct(
-                    store_id=store.id, product_id=product.id,
-                    cost_price=Decimal("0"), selling_price=Decimal("0"),
-                    minimum_price=Decimal("0"), maximum_price=None,
-                    stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"),
-                    reorder_level=Decimal("0"), is_available=True,
-                    available_online=True, available_pos=True,
-                ))
-                store_links_created += 1
-
-            if not ProductAlias.query.filter_by(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE).first():
-                db.session.add(ProductAlias(product_id=product.id, alias=marker, alias_type=ARRIVAL_ALIAS_TYPE))
-            aliases = (product.name, "New Arrival", f"New Arrival {number}", f"New Product {number}", category_name)
-            for alias in aliases:
-                if alias and not ProductAlias.query.filter_by(product_id=product.id, alias=alias, alias_type="SEARCH").first():
-                    db.session.add(ProductAlias(product_id=product.id, alias=alias, alias_type="SEARCH"))
-
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        current_app.logger.exception("Could not register all new-arrival products")
-        flash("The arrival registration could not be completed. No partial changes were saved; check the application log.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-
-    audit("NEW_ARRIVALS_REGISTERED", "Store", store.id, new_values={
-        "photos": len(photos), "created_products": created, "already_linked": linked,
-        "new_store_links_at_zero_price_and_stock": store_links_created,
-        "existing_prices_stock_availability_and_ledgers_changed": False,
-    })
-    flash(
-        f"Linked {len(photos)} arrival photos to the normal catalogue: {created} new products and "
-        f"{linked} existing products. Categories and search aliases were added. Existing prices, costs, "
-        f"stock, availability, Price History and Inventory Transactions were not changed. "
-        f"New mart links start at zero price and zero stock, so their buttons remain unavailable "
-        f"until real figures are entered in the normal product editor.", "success"
-    )
-    return redirect(url_for("admin.products", q="New Arrival", store_id=store.id))
-
-
-@bp.get(f"{ADMIN_BASE}/new-arrivals")
-@admin_required("products.view")
-def new_arrivals():
-    """Review each bundled arrival photo and connect it to a searchable product."""
-    from services.new_arrivals import build_arrival_cards
-
-    q = request.args.get("q", "").strip()[:160].casefold()
-    store_id = request.args.get("store_id", "").strip()
-    stores = Store.query.filter_by(business_id=current_user.business_id, is_active=True).order_by(Store.name).all()
-    if not any(store.id == store_id for store in stores):
-        store_id = stores[0].id if stores else ""
-    all_cards = build_arrival_cards(current_app.root_path, current_user.business_id, store_id)
-    linked_count = sum(1 for card in all_cards if card["product"])
-    pending_count = sum(1 for card in all_cards if not card["product"])
-    cards = all_cards
-    if q:
-        cards = [card for card in all_cards if q in card["filename"].casefold()
-                 or q in f"new product {card['number']}"
-                 or q in str(card.get("default_name") or "").casefold()
-                 or q in str(card.get("default_brand") or "").casefold()
-                 or (card["product"] and any(q in str(value or "").casefold() for value in
-                     (card["product"].name, card["product"].brand, card["product"].barcode, card["product"].sku)))]
-    return render_template(
-        "admin/new_arrivals.html", items=cards, stores=stores, categories=Category.query.filter_by(
-            business_id=current_user.business_id, is_active=True).order_by(Category.sort_order, Category.name).all(),
-        q=request.args.get("q", "").strip()[:160], store_id=store_id,
-        total_count=len(all_cards), linked_count=linked_count, pending_count=pending_count,
-    )
-
-
-@bp.post(f"{ADMIN_BASE}/new-arrivals/<filename>/create")
-@admin_required("products.create")
-def create_product_from_arrival(filename):
-    """Attach a bundled photo and product identity only; never change trading balances."""
-    from services.new_arrivals import (
-        ARRIVAL_ALIAS_TYPE, ARRIVAL_STATIC_PREFIX, arrival_alias, arrival_category_name,
-        ARRIVAL_DEFAULT_BRANDS, list_arrival_photos, _arrival_search_terms, _attach_arrival_photo,
-    )
-
-    if filename not in list_arrival_photos(current_app.root_path):
-        return "Not found", 404
-    name = request.form.get("name", "").strip()[:240]
-    brand = request.form.get("brand", "").strip()[:160] or None
-    barcode = re.sub(r"\s+", "", request.form.get("barcode", "")).strip()[:80] or None
-    sku = request.form.get("sku", "").strip()[:80] or None
-    category_id = request.form.get("category_id", "").strip() or None
-    store_id = request.form.get("store_id", "").strip()
-    if not name:
-        flash("Enter a product name before saving this arrival.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store_id))
-
-    store = Store.query.filter_by(id=store_id, business_id=current_user.business_id, is_active=True).first()
-    if not store:
-        flash("Choose an active mart before saving the product.", "error")
-        return redirect(url_for("admin.new_arrivals"))
-    default_category = arrival_category_name(filename)
-    if category_id:
-        category = Category.query.filter_by(
-            id=category_id, business_id=current_user.business_id, is_active=True
-        ).first()
-    else:
-        category = Category.query.filter_by(
-            business_id=current_user.business_id, name=default_category, is_active=True
-        ).first()
-        category_id = category.id if category else None
-    if category_id and not category:
-        flash("Choose a valid category.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-
-    asset_alias = arrival_alias(filename)
-    asset_link = ProductAlias.query.filter_by(alias=asset_alias, alias_type=ARRIVAL_ALIAS_TYPE).first()
-    product = db.session.get(Product, asset_link.product_id) if asset_link else None
-    barcode_product = Product.query.filter_by(barcode=barcode).first() if barcode else None
-    if product and barcode_product and product.id != barcode_product.id:
-        flash("That barcode already belongs to a different product. Check the code before continuing.", "error")
-        return redirect(url_for("admin.new_arrivals", store_id=store.id))
-    if not product:
-        product = barcode_product
-    if product and barcode_product and re.fullmatch(r"New Product \d+", name, flags=re.IGNORECASE):
-        name = product.name
-
-    if sku:
-        sku_product = Product.query.filter_by(sku=sku).first()
-        if sku_product and (product is None or sku_product.id != product.id):
-            flash("That SKU is already assigned to another product.", "error")
-            return redirect(url_for("admin.new_arrivals", store_id=store.id))
-
-    if product:
-        foreign_link = (StoreProduct.query.join(Store, Store.id == StoreProduct.store_id)
-                        .filter(StoreProduct.product_id == product.id, Store.business_id != current_user.business_id).first())
-        if foreign_link:
-            flash("That barcode is attached to another business catalogue and cannot be changed here.", "error")
-            return redirect(url_for("admin.new_arrivals", store_id=store.id))
-        product.name = name
-        product.brand = brand or product.brand
-        if category_id:
-            product.category_id = category_id
-        if barcode:
-            conflict = Product.query.filter(Product.barcode == barcode, Product.id != product.id).first()
-            if conflict:
-                flash("That barcode already belongs to another product.", "error")
-                return redirect(url_for("admin.new_arrivals", store_id=store.id))
-            product.barcode = barcode
-        if sku:
-            product.sku = sku
-    else:
-        from seed import slugify
-        base_slug = slugify(name) or "product"
-        slug, number = base_slug, 2
-        while Product.query.filter_by(slug=slug).first():
-            slug = f"{base_slug}-{number}"
-            number += 1
-        product = Product(
-            name=name, slug=slug, brand=brand, category_id=category_id, barcode=barcode, sku=sku,
-            unit="unit", pack_size="unit", image_url=ARRIVAL_STATIC_PREFIX + filename,
-            status="ACTIVE", search_keywords=" ".join(x for x in [name.lower(), (brand or "").lower(), default_category.lower(), "new arrival"] if x),
-        )
-        db.session.add(product)
-        db.session.flush()
-
-    _arrival_search_terms(product, 1, default_category)
-    _attach_arrival_photo(product, filename)
-    store_product = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
-    if store_product is None:
-        # New media-only listing: no guessed selling price, cost, stock or reorder level.
-        db.session.add(StoreProduct(
-            store_id=store.id, product_id=product.id,
-            cost_price=Decimal("0"), selling_price=Decimal("0"),
-            minimum_price=Decimal("0"), maximum_price=None,
-            stock_quantity=Decimal("0"), reserved_quantity=Decimal("0"),
-            reorder_level=Decimal("0"), is_available=True,
-            available_online=True, available_pos=True,
-        ))
-
-    if not ProductAlias.query.filter_by(product_id=product.id, alias=name, alias_type="SEARCH").first():
-        db.session.add(ProductAlias(product_id=product.id, alias=name, alias_type="SEARCH"))
-    if not ProductAlias.query.filter_by(product_id=product.id, alias=default_category, alias_type="SEARCH").first():
-        db.session.add(ProductAlias(product_id=product.id, alias=default_category, alias_type="SEARCH"))
-    if not ProductAlias.query.filter_by(product_id=product.id, alias="New Arrival", alias_type="SEARCH").first():
-        db.session.add(ProductAlias(product_id=product.id, alias="New Arrival", alias_type="SEARCH"))
-    if not ProductAlias.query.filter_by(product_id=product.id, alias=asset_alias, alias_type=ARRIVAL_ALIAS_TYPE).first():
-        db.session.add(ProductAlias(product_id=product.id, alias=asset_alias, alias_type=ARRIVAL_ALIAS_TYPE))
-
-    from services.catalogue_feeder import mark_local_override
-    mark_local_override(current_user.business_id, product.id)
-    db.session.commit()
-    audit("NEW_ARRIVAL_PRODUCT_LINKED", "Product", product.id, new_values={
-        "name": product.name, "barcode": product.barcode, "category": default_category,
-        "arrival_photo": filename, "store_id": store.id,
-        "existing_price_stock_and_availability_changed": False,
-        "price_history_or_inventory_transactions_created": False,
-    })
-    flash(
-        f"{product.name} was connected to {default_category}, search and the New Arrivals shelf. "
-        "Existing price, cost, stock, availability, price history and inventory transactions were not changed. "
-        "A new mart link starts at zero price and zero stock and remains unavailable until verified figures are saved in the normal product editor.",
-        "success"
-    )
-    return redirect(url_for("admin.new_arrivals", store_id=store.id))
+@bp.route(f"{ADMIN_BASE}/new-arrivals", defaults={"legacy_path": ""})
+@bp.route(f"{ADMIN_BASE}/new-arrivals/<path:legacy_path>")
+@admin_required()
+def retired_arrival_management(legacy_path=""):
+    """Keep old saved bookmarks working without exposing a retired management page."""
+    return redirect(url_for("admin.products"))
 
 
 @lru_cache(maxsize=1)
@@ -2562,9 +2343,9 @@ def settings():
         "Cakes & Bakery | Sell cakes and baked goods | mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart | B",
         "Sell with us | Become a Denmart partner | mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart | +",
     ])
-    announcement_display = (brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if announcement_setting and announcement_setting.value else f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE")
+    announcement_display = (brand_display_copy(announcement_setting.value, brand_display_name(brand_setting.value if brand_setting else "", business.name)) if announcement_setting and announcement_setting.value else f"{brand_display_name(brand_setting.value if brand_setting else '', business.name)}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE")
     if announcement_display.strip().upper() == "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE":
-        announcement_display = f"{brand_display_name(brand_setting.value if brand_setting else '')}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE"
+        announcement_display = f"{brand_display_name(brand_setting.value if brand_setting else '', business.name)}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE"
     if request.method=="POST":
         name=(request.form.get("business_name") or "").strip()[:200]
         brand_name=(request.form.get("brand_name") or "").strip()[:100]
@@ -2628,9 +2409,33 @@ def settings():
         if sidebar_ad_link and not (sidebar_ad_link.startswith("/") or sidebar_ad_link.startswith("https://")):
             sidebar_ad_link = ""
         footer=(request.form.get("footer_text") or "").strip()[:500]
+        prior_display_name = brand_display_name(brand_setting.value if brand_setting else "", business.name or "Store")
         if name: business.name=name
         brand_setting=brand_setting or SystemSetting(business_id=business_id,key="brand_name")
-        brand_setting.value=brand_name or "Denmart Supermarket"
+        next_display_name = brand_name or (business.name or "Store")
+        # Store each retired display name as an alias. This lets a later rename
+        # replace the previous custom name in old adverts, messages and settings too.
+        alias_setting = SystemSetting.query.filter_by(business_id=business_id,key="brand_name_aliases").first()
+        try:
+            brand_aliases = json.loads(alias_setting.value or "[]") if alias_setting else []
+            if not isinstance(brand_aliases, list): brand_aliases = []
+        except (TypeError, ValueError):
+            brand_aliases = []
+        legacy_aliases = ["Denmart", "Denmart Supermarket", "Toror Mart"]
+        brand_aliases.extend(legacy_aliases)
+        if prior_display_name and prior_display_name.casefold() != next_display_name.casefold():
+            brand_aliases.append(prior_display_name)
+        deduplicated_aliases = []
+        seen_aliases = set()
+        for alias in brand_aliases:
+            value = str(alias or "").strip()[:100]
+            folded = value.casefold()
+            if value and folded != next_display_name.casefold() and folded not in seen_aliases:
+                seen_aliases.add(folded); deduplicated_aliases.append(value)
+        alias_setting = alias_setting or SystemSetting(business_id=business_id,key="brand_name_aliases")
+        alias_setting.value = json.dumps(deduplicated_aliases[-50:], ensure_ascii=False)
+        db.session.add(alias_setting)
+        brand_setting.value=next_display_name
         announcement_setting=announcement_setting or SystemSetting(business_id=business_id,key="storefront_announcement")
         announcement_setting.value=announcement
         sidebar_ad_title_setting=sidebar_ad_title_setting or SystemSetting(business_id=business_id,key="storefront_sidebar_ad_title")
@@ -2670,11 +2475,11 @@ def settings():
         if request.form.get("remove_logo")=="1": business.logo_url=None
         db.session.commit(); audit("SETTINGS_UPDATED","Business",business_id,new_values={"business_name":business.name})
         flash("Settings saved.","success")
-    return render_template("admin/settings.html",business=business,footer_text=brand_display_copy(footer_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if footer_setting else "",
-                           brand_name=brand_display_name(brand_setting.value if brand_setting else ""),
+    return render_template("admin/settings.html",business=business,footer_text=brand_display_copy(footer_setting.value, brand_display_name(brand_setting.value if brand_setting else "", business.name or "Store")) if footer_setting else "",
+                           brand_name=brand_display_name(brand_setting.value if brand_setting else "", business.name or "Store"),
                            storefront_announcement=announcement_display,
-                           sidebar_ad_title=brand_display_copy(sidebar_ad_title_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_title_setting else "",
-                           sidebar_ad_body=brand_display_copy(sidebar_ad_body_setting.value, brand_display_name(brand_setting.value if brand_setting else "")) if sidebar_ad_body_setting else "",
+                           sidebar_ad_title=brand_display_copy(sidebar_ad_title_setting.value, brand_display_name(brand_setting.value if brand_setting else "", business.name or "Store")) if sidebar_ad_title_setting else "",
+                           sidebar_ad_body=brand_display_copy(sidebar_ad_body_setting.value, brand_display_name(brand_setting.value if brand_setting else "", business.name or "Store")) if sidebar_ad_body_setting else "",
                            sidebar_ad_link=sidebar_ad_link_setting.value if sidebar_ad_link_setting else "",
                            control2_can_approve_payments=(control2_approval_setting.value if control2_approval_setting else "0") == "1",
                            advertising_contact_phone=advertising_phone_setting.value if advertising_phone_setting else "",

@@ -1,5 +1,6 @@
 import os
 import json
+import re
 from datetime import datetime, timezone
 from flask import Flask, Blueprint, jsonify, redirect, url_for, request, render_template, current_app, session
 from flask_login import current_user
@@ -52,13 +53,28 @@ def create_app():
     app.register_blueprint(advertising_bp)
     app.register_blueprint(find_images_bp)
 
+    def configured_public_brand():
+        business = Business.query.order_by(Business.created_at).first()
+        if not business:
+            return "Store"
+        setting = SystemSetting.query.filter_by(business_id=business.id, key="brand_name").first()
+        return brand_display_name(setting.value if setting else "", business.name or "Store")
+
     @app.get("/llms.txt")
     def llms_txt():
-        return ("# Denmart\n\nDenmart is an online retail catalogue and ordering service.\n\nPublic pages: /, /shop, /locations, /sitemap.xml, /robots.txt.\n\nPrivate administration, customer and payment pages are not public documentation.\n", 200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600"})
+        brand = configured_public_brand()
+        body = (f"# {brand}\n\n{brand} is an online retail catalogue and ordering service.\n\n"
+                "Public pages: /, /shop, /locations, /sitemap.xml, /robots.txt.\n\n"
+                "Private administration, customer and payment pages are not public documentation.\n")
+        return (body, 200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300"})
 
     @app.get("/ai.txt")
     def ai_txt():
-        return ("Denmart is an online retail catalogue and ordering service.\nPublic pages: /, /shop, /locations, /sitemap.xml, /robots.txt.\nDo not crawl private administration, customer or payment pages.\n", 200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600"})
+        brand = configured_public_brand()
+        body = (f"{brand} is an online retail catalogue and ordering service.\n"
+                "Public pages: /, /shop, /locations, /sitemap.xml, /robots.txt.\n"
+                "Do not crawl private administration, customer or payment pages.\n")
+        return (body, 200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300"})
 
     @app.get("/robots.txt")
     def robots_txt():
@@ -181,7 +197,7 @@ def create_app():
                     "author": str(proof_values.get(f"storefront_review_author_{index}") or "").strip(),
                     "area": str(proof_values.get(f"storefront_review_area_{index}") or "").strip(),
                 })
-        display_name = brand_display_name(brand_setting.value if brand_setting else "")
+        display_name = brand_display_name(brand_setting.value if brand_setting else "", business.name if business else "Store")
         footer = brand_display_copy(footer_setting.value, display_name) if footer_setting else f"All rights reserved · {display_name} Merchants"
         pending_pos_approvals = pending_pay_approvals = 0
         if request.path.startswith("/control") and current_user.is_authenticated and getattr(current_user, "business_id", None):
@@ -190,11 +206,11 @@ def create_app():
                 PayOrder.payment_status.in_(["PENDING", "MANUAL_REVIEW"])).count()
         from services.product_images import public_product_image, has_public_product_image
         default_gateways = [
-            {"name":"Denmart Property","description":"Homes, rentals & land","url":"https://trorinovationstech.co.ke/","symbol":"P"},
-            {"name":"Denmart Schools","description":"Schools & institutions","url":"https://kenyanschools.co.ke/","symbol":"S"},
-            {"name":"Denmart Travels","description":"Travel, tickets & events","url":"https://travel.trorinovationstech.co.ke/","symbol":"T"},
-            {"name":"Cakes & Bakery","description":"Sell cakes and baked goods","url":"mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20Denmart","symbol":"B"},
-            {"name":"Sell with us","description":"Become a Denmart partner","url":"mailto:tororinnovations@gmail.com?subject=Sell%20on%20Denmart","symbol":"+"},
+            {"name":"Property Finder","description":"Homes, rentals & land","url":"https://trorinovationstech.co.ke/","symbol":"P"},
+            {"name":"Schools Finder","description":"Schools & institutions","url":"https://kenyanschools.co.ke/","symbol":"S"},
+            {"name":"Travel Finder","description":"Travel, tickets & events","url":"https://travel.trorinovationstech.co.ke/","symbol":"T"},
+            {"name":"Cakes & Bakery","description":"Sell cakes and baked goods","url":"mailto:tororinnovations@gmail.com?subject=Sell%20cakes%20with%20us","symbol":"B"},
+            {"name":"Sell with us","description":"Become a Denmart partner","url":"mailto:tororinnovations@gmail.com?subject=Become%20a%20partner","symbol":"+"},
         ]
         if gateway_setting is None:
             gateway_links = default_gateways
@@ -209,7 +225,7 @@ def create_app():
                              if announcement_setting else "")
         old_announcement = "DENMART SUPERMARKET  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE AT DENMART.CO.KE"
         if not announcement_text or announcement_text.strip().upper() == old_announcement.upper():
-            announcement_text = f"{display_name}  •  YOUR NEIGHBOURHOOD SUPERMARKET  •  SHOP ONLINE AT DENMART.CO.KE"
+            announcement_text = f"{display_name}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE"
         return {
             "business_name": display_name,
             "business_logo": business.logo_url if business else "",
@@ -231,6 +247,55 @@ def create_app():
             "storefront_reviews": storefront_reviews,
             "meta_description": f"{display_name} — your neighbourhood supermarket in Toll and Ebenezer Centre, Kimbo, Juja. Shop everyday essentials, fresh food, household care and personal care online in Kenya.",
         }
+
+    @app.after_request
+    def apply_single_display_brand(response):
+        """Keep rendered visible labels in step with the one configured app name."""
+        if response.mimetype not in {"text/html", "text/javascript", "application/javascript", "text/css", "application/json", "application/manifest+json", "application/xml", "text/xml", "text/plain"}:
+            return response
+        try:
+            # Flask serves static JS/CSS with direct passthrough enabled. Turn it
+            # off so user-facing text in those assets follows the same Settings name.
+            response.direct_passthrough = False
+            business = (current_user.business if current_user.is_authenticated and getattr(current_user, "business", None)
+                        else Business.query.order_by(Business.created_at).first())
+            if not business:
+                return response
+            brand_row = SystemSetting.query.filter_by(business_id=business.id, key="brand_name").first()
+            display_name = brand_display_name(brand_row.value if brand_row else "", business.name or "Store")
+            alias_row = SystemSetting.query.filter_by(business_id=business.id, key="brand_name_aliases").first()
+            aliases = ["Denmart Supermarket", "Denmart", "Toror Mart"]
+            if alias_row and alias_row.value:
+                try:
+                    saved_aliases = json.loads(alias_row.value)
+                    if isinstance(saved_aliases, list): aliases.extend(str(value) for value in saved_aliases)
+                except (TypeError, ValueError):
+                    app.logger.warning("Configured brand alias history is not valid JSON")
+            unique_aliases = []
+            seen_aliases = set()
+            for value in sorted(aliases, key=len, reverse=True):
+                value = str(value or "").strip()[:100]
+                folded = value.casefold()
+                # Do not rewrite an alias contained inside the current configured
+                # name itself (for example, a new name that deliberately includes
+                # the old brand word).
+                if value and folded not in display_name.casefold() and folded not in seen_aliases:
+                    seen_aliases.add(folded); unique_aliases.append(re.escape(value))
+            body = response.get_data(as_text=True)
+            if unique_aliases:
+                pattern = re.compile(r"(?<![A-Za-z0-9_.-])(?:" + "|".join(unique_aliases) + r")(?![A-Za-z0-9_.-])", re.IGNORECASE)
+                rewritten = pattern.sub(lambda _match: display_name, body)
+            else:
+                rewritten = body
+            if rewritten != body:
+                response.set_data(rewritten)
+                response.headers.pop("ETag", None)
+                response.headers.pop("Last-Modified", None)
+                if not response.headers.get("Cache-Control"):
+                    response.headers["Cache-Control"] = "public, max-age=300"
+        except Exception:
+            app.logger.exception("Could not apply configured display name to rendered page")
+        return response
 
     @app.get("/healthz")
     def healthz():

@@ -1,16 +1,14 @@
 """Consistent public branding defaults for storefronts and manager surfaces."""
 
 
-def brand_display_name(value, default="Denmart Supermarket"):
-    """Use Denmart Supermarket as the public default while respecting configured custom names."""
-    name = str(value or "").strip()
-    if not name or name.casefold() == "toror mart":
-        return default
-    return name
+def brand_display_name(value, default="Store"):
+    """Return the single configured display name, with a neutral fallback."""
+    return str(value or "").strip() or default
 
 
 def brand_display_copy(value, brand_name):
-    """Make saved public copy follow the current configured display name."""
+    """Replace legacy visible brand labels without rewriting URLs or identifiers."""
     import re
     text = str(value or "")
-    return re.sub(r"\b(?:Toror\s+Mart|Denmart)\b", str(brand_name or "Denmart Supermarket"), text, flags=re.IGNORECASE)
+    pattern = r"(?<![A-Za-z0-9_.-])(?:Toror\s+Mart|Denmart(?:\s+Supermarket)?)(?![A-Za-z0-9_.-])"
+    return re.sub(pattern, str(brand_name or "Store"), text, flags=re.IGNORECASE)

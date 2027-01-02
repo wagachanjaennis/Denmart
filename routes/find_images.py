@@ -1,19 +1,16 @@
 """Find Me Images: admin-only image discovery and safe local downloads.
 
 This workspace never changes catalogue, stock, pricing or orders. Search results are
-candidates; the owner can inspect/choose them and download up to 100 into one ZIP.
+candidates; the owner can inspect and download one selected image at a time.
 """
 from __future__ import annotations
 
-import csv
 import html
 import ipaddress
 import io
 import json
 import re
 import socket
-import tempfile
-import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote_plus, urljoin, urlparse
 
@@ -317,110 +314,3 @@ def find_me_images_download():
     except Exception:
         current_app.logger.exception("Find Me Images single download failed")
         return jsonify(ok=False, error="Could not download this image. Choose another result."), 502
-
-
-@bp.post("/control/api/find-me-images/download-batch")
-@admin_required()
-def find_me_images_download_batch():
-    """Download one chosen candidate per product as a single ZIP, up to 100."""
-    payload = request.get_json(silent=True) or {}
-    items = payload.get("items")
-    if not isinstance(items, list) or not items:
-        return jsonify(ok=False, error="Choose at least one product image."), 400
-    if len(items) > _MAX_PRODUCTS:
-        return jsonify(ok=False, error="A bulk download can contain at most 100 images."), 400
-
-    cleaned = []
-    failures = []
-    for item in items:
-        if not isinstance(item, dict):
-            failures.append({"product_name": "Unknown product", "url": "", "reason": "Invalid product-image entry."})
-            continue
-        name = re.sub(r"\s+", " ", str(item.get("product_name") or "Product")).strip()[:180] or "Product"
-        url = str(item.get("url") or "").strip()
-        if len(url) > 2048 or not _public_http_url(url):
-            failures.append({"product_name": name, "url": url, "reason": "Image source address failed the safety check."})
-            continue
-        cleaned.append({"product_name": name, "url": url})
-    if not cleaned:
-        return jsonify(ok=False, error="None of the selected image addresses passed the safety check.", failures=failures), 400
-
-    # Avoid downloading the same remote photo for multiple products in one batch.
-    seen_urls = set()
-    unique = []
-    for item in cleaned:
-        if item["url"] not in seen_urls:
-            seen_urls.add(item["url"])
-            unique.append(item)
-        else:
-            failures.append({"product_name": item["product_name"], "url": item["url"], "reason": "Duplicate source URL; skipped to avoid assigning the same photo twice."})
-
-    # Keep the ZIP on a spooled file so a 100-image batch does not require the
-    # complete set of image bytes and the complete archive in RAM at the same time.
-    archive = tempfile.SpooledTemporaryFile(max_size=12 * 1024 * 1024, mode="w+b")
-    source_rows = []
-    used_names = set()
-    total_image_bytes = 0
-    downloaded_count = 0
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as bundle:
-        with ThreadPoolExecutor(max_workers=min(12, len(unique))) as executor:
-            futures = {executor.submit(_read_public_image, item["url"]): item for item in unique}
-            for future in as_completed(futures):
-                item = futures[future]
-                try:
-                    image_bytes = future.result()
-                    if total_image_bytes + len(image_bytes) > _MAX_BULK_OUTPUT_BYTES:
-                        raise ValueError("The batch reached the 100 MB image-size limit; split the remaining products into another ZIP.")
-                    base = _safe_filename(item["product_name"], ".webp")[:-5]
-                    filename = base
-                    number = 2
-                    while filename.casefold() in used_names:
-                        filename = f"{base}-{number}"
-                        number += 1
-                    used_names.add(filename.casefold())
-                    archive_path = f"images/{filename}.webp"
-                    bundle.writestr(archive_path, image_bytes)
-                    total_image_bytes += len(image_bytes)
-                    downloaded_count += 1
-                    source_rows.append({
-                        "product_name": item["product_name"], "file": archive_path,
-                        "source_url": item["url"], "source_host": urlparse(item["url"]).hostname or "",
-                        "result": "downloaded",
-                    })
-                except Exception as exc:
-                    failures.append({"product_name": item["product_name"], "url": item["url"], "reason": str(exc)[:200]})
-
-        if downloaded_count:
-            for failure in failures:
-                source_rows.append({
-                    "product_name": failure["product_name"], "file": "",
-                    "source_url": failure["url"],
-                    "source_host": (urlparse(failure["url"]).hostname or "") if failure["url"] else "",
-                    "result": "failed: " + failure["reason"],
-                })
-            csv_buffer = io.StringIO(newline="")
-            writer = csv.DictWriter(csv_buffer, fieldnames=["product_name", "file", "source_url", "source_host", "result"])
-            writer.writeheader()
-            writer.writerows(source_rows)
-            bundle.writestr("sources.csv", csv_buffer.getvalue().encode("utf-8-sig"))
-            readme = (
-                "DENMART PRODUCT IMAGE SEARCH DOWNLOAD\n\n"
-                f"Requested image candidates: {len(items)}\n"
-                f"Downloaded and validated: {downloaded_count}\n"
-                f"Could not download or duplicate: {len(failures)}\n\n"
-                "Images are normalized WEBP files in the images/ folder. The sources.csv file maps each file to its source URL.\n"
-                "The first search result is a relevance-ranked candidate, not a guarantee of exact brand, pack size or variant.\n"
-                "Please inspect the downloaded files and check the source's reuse/licensing terms before publishing them.\n"
-                "This download does not upload images to Denmart, modify product records, or change prices, stock, orders or payments.\n"
-            )
-            bundle.writestr("README.txt", readme.encode("utf-8"))
-
-    if not downloaded_count:
-        archive.close()
-        return jsonify(ok=False, error="No selected image could be downloaded. Try another candidate or retry later.", failures=failures), 502
-
-    archive.seek(0)
-    return send_file(
-        archive, mimetype="application/zip", as_attachment=True,
-        download_name="denmart-product-images.zip", max_age=0,
-    )

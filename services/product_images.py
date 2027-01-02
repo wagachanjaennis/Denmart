@@ -5,6 +5,7 @@ products use curated direct image URLs; administrator-uploaded data URLs remain
 supported. Unknown products intentionally show a neutral unavailable-image state.
 """
 
+import re
 import base64
 from functools import lru_cache
 from collections import Counter
@@ -313,7 +314,7 @@ def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
     if value.startswith("/static/catalogue/products/by-barcode/"):
         barcode = str(getattr(product, "barcode", "") or "").strip()
         expected = f"/static/catalogue/products/by-barcode/{barcode}.webp"
-        return bool(barcode.isdigit() and value.split("?", 1)[0] == expected and _local_static_image(expected))
+        return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode) and value.split("?", 1)[0] == expected and _local_static_image(expected))
     product_id = str(getattr(product, "id", "") or "").strip()
     if not product_id:
         return False
@@ -356,85 +357,18 @@ def _manifest_photo_url(product) -> str:
 
 
 def product_image_sources(product) -> list[str]:
-    """Return trustworthy image candidates with durable/local photos first.
+    """Return the single central photo belonging to this exact product barcode.
 
-    A photo already cached in PostgreSQL must beat its original external URL. This
-    prevents every visit from waiting on a supplier CDN and makes images survive
-    Render redeploys. Generated silhouette art is never accepted as a real photo.
-
-    The explicit removal sentinel is an owner instruction, not an image URL. When
-    present, it suppresses all fallbacks so a deleted photograph is not silently
-    restored from an old manifest or an automatic external lookup.
+    Every storefront product image now lives in static/catalogue/products/by-barcode.
+    Pending files and legacy UUID/vault/cache paths are deliberately not public images.
     """
     if str(getattr(product, "image_url", "") or "").strip() == IMAGE_REMOVED_SENTINEL:
         return []
-
-    values: list[str] = []
-
-    def add(raw):
-        value = str(raw or "").strip()
-        if not value:
-            return
-        if is_data_image_url(value):
-            if value not in values:
-                values.append(value)
-            return
-        if value.startswith("/static/"):
-            # Do not treat an image file's existence as proof that it is a real product
-            # photograph. Every path inside the catalogue photo directory must match
-            # this exact SKU's explicit `type=photo` manifest entry.
-            if value.startswith("/static/catalogue/products/") and not _verified_local_catalogue_photo(product, value):
-                return
-            if _local_static_image(value) and value not in values:
-                values.append(value)
-            return
-        if value.startswith(("https://", "http://")):
-            ambiguous = set(getattr(product, "_denmart_ambiguous_image_urls", None) or [])
-            if value in ambiguous:
-                return
-            if value not in values:
-                values.append(value)
-
-    def add_if_local_or_data(raw):
-        value = str(raw or "").strip()
-        if value.startswith("/static/") or is_data_image_url(value):
-            add(value)
-
-    # 1) Persistent database cache: it survives a new deployment and avoids hotlinks.
-    for saved in (getattr(product, "_denmart_durable_image_urls", None) or []):
-        add(saved)
-
-    # 2) Same-origin files bundled by the latest build. Prefer their versioned
-    # manifest URL so a corrected photo can replace an old immutable browser cache.
     barcode = str(getattr(product, "barcode", "") or "").strip()
-    versioned_static = _static_manifest_photo_url(product)
-    add(versioned_static)
-    if barcode and barcode.isdigit():
-        fallback_barcode_url = f"/static/catalogue/products/by-barcode/{barcode}.webp"
-        if not any(value.split("?", 1)[0] == fallback_barcode_url for value in values):
-            add(fallback_barcode_url)
-    add(_manifest_photo_url(product))
-
-    # 3) Existing product/gallery uploads and local product.image_url mappings.
-    add_if_local_or_data(getattr(product, "image_url", ""))
-    add_if_local_or_data(getattr(product, "_denmart_saved_image_url", ""))
-    for saved in (getattr(product, "_denmart_gallery_image_urls", None) or []):
-        add_if_local_or_data(saved)
-
-    # 4) Only after durable assets, try live sources. If they succeed, the image route
-    # saves a compressed copy in ProductImage so future visits no longer need the CDN.
-    if bool(getattr(product, "_denmart_online_feeder_active", False)):
-        add(getattr(product, "_denmart_online_image_url", ""))
-    add(getattr(product, "_denmart_saved_image_url", ""))
-    for saved in (getattr(product, "_denmart_gallery_image_urls", None) or []):
-        add(saved)
-    add(getattr(product, "image_url", ""))
-    add(_manifest_source_url(product))
-
-    # Exact-name mappings are last-resort candidates. Ambiguous URLs shared by many
-    # product sizes/flavours were excluded above to stop wrong pack photos appearing.
-    add(real_product_image_url(getattr(product, "name", "")))
-    return values
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
+        return []
+    candidate = f"/static/catalogue/products/by-barcode/{barcode}.webp"
+    return [candidate] if _local_static_image(candidate) else []
 
 
 def product_image_source(product, index: int = 0) -> str:

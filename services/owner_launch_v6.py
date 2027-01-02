@@ -107,14 +107,14 @@ def apply_prices():
 
 def publish_ads():
     pool = _photo_pool()
-    if not pool: raise RuntimeError('Existing new-arrivals photos not found; adverts unchanged')
+    if not pool: raise RuntimeError('Dedicated advertising creatives are missing; adverts unchanged')
     # Five distinct commercial concepts, no orange, diagrams, filler paragraphs or external brands.
     concepts = [
-      ('Pantry spotlight', '#102B46', 'Stock the pantry', 'SHOP GROCERIES', ('rice','snack','chocolate','jasiri'), 0),
-      ('Home edit', '#163E36', 'A home for everything', 'EXPLORE HOME', ('basket','storage','organiser','container'), 1),
-      ('Play day', '#342451', 'Make room for play', 'EXPLORE TOYS', ('toy','football','balloon','doll'), 2),
-      ('Daily care', '#214557', 'Care for every day', 'SHOP PERSONAL CARE', ('hair','sanitary','bath','personal'), 3),
-      ('Kitchen finds', '#242D50', 'The kitchen edit', 'EXPLORE KITCHEN', ('jugs','cups','kitchen','bottle'), 4),
+      ('Pantry spotlight', '#102B46', 'Stock the pantry', 'SHOP GROCERIES', ('rice','oil','chocolate'), 0),
+      ('Coffee moment', '#163E36', 'Make mornings matter', 'DISCOVER COFFEE', ('coffee','nescafe'), 1),
+      ('Refreshment break', '#342451', 'Refresh your moment', 'EXPLORE DRINKS', ('coca-cola','fanta'), 2),
+      ('Sweet moments', '#214557', 'A little something sweet', 'DISCOVER TREATS', ('cake','chocolate'), 3),
+      ('Everyday favourites', '#242D50', 'Good things for every day', 'SHOP ONLINE', ('oil','rice','coffee','coca-cola'), 4),
     ]
     for b in businesses():
         if marked(b, ADMARK): continue
@@ -132,14 +132,14 @@ def publish_ads():
                 tx = 95 if left else 1060
                 tw = 760 if left else 760
                 elements = [_image(hero,x,y,w,h,'immersive3d',.05),
-                    _text(tx,125,tw,60,'DENMART',36,effect='fade',weight=800),
+                    _text(tx,125,tw,60,'SHOP ONLINE',36,effect='fade',weight=800),
                     _text(tx,330,tw,360,headline,100,effect='rise',delay=.15),
                     _text(tx,865,tw,70,cta,34,effect='slide-left',delay=.65),
-                    _text(tx,945,tw,60,'DENMART.CO.KE',27,effect='fade',delay=.9)]
+                    _text(tx,945,tw,60,'EVERYDAY ESSENTIALS',27,effect='fade',delay=.9)]
                 slides.append(_slide(bg,elements,headline,'',cta))
             if len(slides) < 5: raise RuntimeError('Not enough matching existing photos for five ad concepts')
-            campaign = _campaign(zone,'Denmart · Five spot rotation · '+zone,'#102B46',slides)
-            campaign['id'] = 'denmart-five-v6-'+zone
+            campaign = _campaign(zone,'Five spot rotation · '+zone,'#102B46',slides)
+            campaign['id'] = 'barcode-product-ads-v6-'+zone
             def put(key,value):
                 s = SystemSetting.query.filter_by(business_id=b.id,key=key).first()
                 if s: s.value=value

@@ -1044,6 +1044,13 @@ def bootstrap_database():
     apply_github_image_manifest()
     from services.recovered_photo_merge import restore_recovered_product_photos
     restore_recovered_product_photos()
+    # Keep public web availability strictly tied to the supplied barcode catalogue.
+    # This is applied last because the legacy one-time owner price importer enables
+    # online flags while reconciling branch records. POS flags and stock are untouched.
+    from services.storefront_barcode_scope import synchronize_storefront_online_availability
+    sync_counts = synchronize_storefront_online_availability()
+    db.session.commit()
+    print("Storefront barcode scope applied:", sync_counts)
 
 
 def database_summary():

@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "central_directory": "static/catalogue/products/by-barcode",
+  "barcode_named_images": 374,
+  "barcode_named_images_in_allowlist": 374,
+  "pending_barcode_confirmation_images": 296,
+  "total_central_images": 670,
+  "confirmed_seed_image_remaps": 15,
+  "pending_seed_images": 152,
+  "pending_assets_copied_by_source": {
+    "VAULT": 21,
+    "PRICE-UPDATE": 66,
+    "UPLOADED": 9,
+    "SEED-PLACEHOLDER-NAMES": 152,
+    "ARRIVAL": 48
+  },
+  "mapped_image_files_missing": [],
+  "note": "Every non-pending central filename is a barcode present in data/storefront_visible_barcodes.json. Files prefixed PENDING-BARCODE are stored centrally but intentionally not assigned to products until confirmed."
+}

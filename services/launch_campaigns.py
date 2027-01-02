@@ -1,8 +1,4 @@
-"""Publish three visually distinct Denmart TV campaigns using existing repo images.
-
-Only image URLs are stored in campaign settings. No product photos are copied,
-re-uploaded, or embedded in the campaign JSON.
-"""
+"""Publish distinct advertising campaigns from the dedicated advertising creative set."""
 from __future__ import annotations
 
 import json
@@ -13,67 +9,21 @@ from extensions import db
 from models import Business, SystemSetting, now
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE_DIR = ROOT / "static" / "catalogue" / "new-arrivals"
-IMAGE_URL_PREFIX = "/static/catalogue/new-arrivals/"
-MARKER = "denmart_three_distinct_tv_campaigns_20261221_v3"
+IMAGE_DIR = ROOT / "static" / "advertising" / "product-ads"
+IMAGE_URL_PREFIX = "/static/advertising/product-ads/"
+MARKER = "barcode_catalogue_ad_creatives_v1"
 
-# These labels are already part of the repository's New Arrivals image manifest.
-# They are used only to choose the correct existing photo for an advert, never to
-# assign or invent a selling price for a catalogue product.
+# Dedicated commercial creatives live outside the public barcode catalogue.
+# These are dedicated retail creatives for the independent advert-player screens.
 PHOTO_NAMES = {
-    "IMG-20261013-WA0003.webp": "Assorted Plastic Kitchen Storage Bowls",
-    "IMG-20261107-WA0000.webp": "Plastic Food Storage Container Set",
-    "IMG-20261107-WA0001.webp": "Clear Glass Serving Jugs",
-    "IMG-20261107-WA0002.webp": "Assorted Footballs",
-    "IMG-20261107-WA0003.webp": "Jasiri Packaged Grocery Item",
-    "IMG-20261107-WA0004.webp": "Mini Doll Toys",
-    "IMG-20261107-WA0005.webp": "Woven Plastic Storage Baskets",
-    "IMG-20261107-WA0006.webp": "Reusable Water Bottles and Flasks",
-    "IMG-20261107-WA0007.webp": "Glass Food Storage Jars with Lids",
-    "IMG-20261107-WA0008.webp": "Large Plastic Storage Tub",
-    "IMG-20261107-WA0009.webp": "Woven Household Storage Baskets",
-    "IMG-20261107-WA0010.webp": "Woven Household Storage Baskets Assorted",
-    "IMG-20261107-WA0011.webp": "Assorted Colourful Hair Accessories",
-    "IMG-20261107-WA0012.webp": "Packaged Household Accessories",
-    "IMG-20261107-WA0013.webp": "Pink Bath Scrubbing Gloves",
-    "IMG-20261107-WA0014.webp": "Packaged Personal Care Accessories",
-    "IMG-20261107-WA0015.webp": "Packaged Kitchen and Household Utensils",
-    "IMG-20261107-WA0016.webp": "Green Plastic Storage Basket",
-    "IMG-20261107-WA0017.webp": "Plastic Buckets with Lids",
-    "IMG-20261107-WA0018.webp": "Woven Plastic Laundry Baskets",
-    "IMG-20261107-WA0019.webp": "Assorted Fashion Belts",
-    "IMG-20261107-WA0020.webp": "Household Cleaning Brushes",
-    "IMG-20261107-WA0021.webp": "Berry Bliss Packaged Snacks",
-    "IMG-20261107-WA0022.webp": "Clear Disposable Plastic Cups",
-    "IMG-20261107-WA0023.webp": "Reusable Plastic Water Bottles",
-    "IMG-20261107-WA0024.webp": "Food Storage Lunch Box Set",
-    "IMG-20261107-WA0025.webp": "Super Glue Adhesive",
-    "IMG-20261107-WA0026.webp": "White Plastic Storage Basket",
-    "IMG-20261107-WA0027.webp": "Plastic Food Containers with Coloured Lids",
-    "IMG-20261107-WA0028.webp": "Woven Plastic Storage Baskets Assorted Colours",
-    "IMG-20261107-WA0029.webp": "Plastic Desk and Kitchen Organisers",
-    "IMG-20261107-WA0030.webp": "Assorted Small Toys",
-    "IMG-20261107-WA0031.webp": "Assorted Sweets and Lollipops",
-    "IMG-20261107-WA0032.webp": "Assorted Household Plastic Items",
-    "IMG-20261107-WA0033.webp": "White Plastic Step Stool",
-    "IMG-20261107-WA0034.webp": "White Plastic Step Stool",
-    "IMG-20261107-WA0035.webp": "Assorted Colourful Toy Sticks",
-    "IMG-20261107-WA0036.webp": "Plastic Table Mat",
-    "IMG-20261107-WA0037.webp": "Mint Chocolate Snack Bars",
-    "IMG-20261107-WA0038.webp": "Assorted Lollipops and Sweets",
-    "IMG-20261107-WA0039.webp": "Cadbury Dairy Milk Chocolate",
-    "IMG-20261107-WA0040.webp": "Packaged Hair Extensions",
-    "IMG-20261107-WA0041.webp": "Cadbury Dairy Milk White Chocolate",
-    "IMG-20261107-WA0042.webp": "Assorted Chocolate Snack Bars",
-    "IMG-20261107-WA0043.webp": "Star Brand Biryani Rice",
-    "IMG-20261107-WA0044.webp": "Assorted Balloons",
-    "IMG-20261107-WA0045.webp": "Red Packaged Snack Bars",
-    "IMG-20261107-WA0046.webp": "Packaged Hair Extensions",
-    "IMG-20261107-WA0047.webp": "Household Cleaning Brushes",
-    "IMG-20261107-WA0048.webp": "Always Sanitary Pads",
-    "IMG-20261107-WA0049.webp": "LED Light Bulbs",
-    "IMG-20261107-WA0050.webp": "Green Woven Plastic Laundry Basket",
-    "IMG-20261107-WA0051.webp": "Packaged Hair Extensions",
+    "cadbury-dairy-milk-180g.webp": "Cadbury Dairy Milk Chocolate",
+    "cake-hero.webp": "Freshly Baked Cake",
+    "coca-cola-2l.webp": "Coca-Cola 2L",
+    "daawat-basmati-rice-1kg.webp": "Daawat Basmati Rice 1kg",
+    "fanta-orange-300ml.webp": "Fanta Orange 300ml",
+    "golden-fry-cooking-oil-5l.webp": "Golden Fry Cooking Oil 5L",
+    "nescafe-gold-100g.webp": "Nescafe Gold Coffee 100g",
+
 }
 
 

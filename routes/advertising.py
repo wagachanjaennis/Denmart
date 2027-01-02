@@ -24,8 +24,9 @@ from flask import Blueprint, current_app, jsonify, redirect, render_template, re
 
 from extensions import db
 from flask_login import current_user
-from models import SystemSetting, Product, ProductImage, StoreProduct, now
+from models import SystemSetting, Product, ProductImage, StoreProduct, Business, now
 from services.product_images import product_image_sources, product_image_source, data_url_to_bytes, is_data_image_url, _local_static_image, real_product_image_url
+from services.branding import brand_display_name
 from routes.dev_admin import _dev_ok, _business, _audit
 
 bp = Blueprint("advertising", __name__)
@@ -35,13 +36,14 @@ SCHEDULED_KEY = "advert_scheduled_campaigns"
 THEMES = {"emerald", "midnight", "sunrise", "christmas", "school", "ocean", "plum"}
 
 
-def default_campaign():
+def default_campaign(brand_name="Store"):
+    brand = brand_display_name(brand_name, "Store")
     return {
-        "id": "denmart-welcome-2026",
-        "name": "Welcome to Denmart Online",
-        "theme": "sunrise",
-        "ticker": "WELCOME TO DENMART  •  EVERYDAY ESSENTIALS  •  ONLINE ORDERING OPENS   •  DENMART.CO.KE",
-        "website": "denmart.co.ke",
+        "id": "welcome-default",
+        "name": f"Welcome to {brand}",
+        "theme": "midnight",
+        "ticker": f"{brand.upper()}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE",
+        "website": "",
         "show_qr": True,
         "duration": 6,
         "schedule_enabled": False,
@@ -59,12 +61,72 @@ def default_campaign():
         "media_name": "",
         "media_mime": "",
         "slides": [
-            {"headline": "WELCOME TO DENMART ONLINE", "body": "Everyday essentials. A simpler way to shop.", "cta": "VISIT DENMART.CO.KE", "image_url": "", "image_urls": [], "show_qr": True, "duration": 6},
-            {"headline": "THE THINGS YOUR HOME NEEDS", "body": "Discover groceries, laundry care, bathing essentials and everyday favourites in one convenient place.", "cta": "YOUR EVERYDAY STORE, ONLINE", "image_url": "", "image_urls": [], "show_qr": False, "duration": 6},
-            {"headline": "WE'RE GETTING READY FOR YOU", "body": "Online ordering opens .", "cta": "SAVE THE DATE  •  DENMART.CO.KE", "image_url": "", "image_urls": [], "show_qr": True, "duration": 7},
+            {"headline": f"WELCOME TO {brand.upper()}", "body": "Everyday essentials, beautifully simple. Discover your daily favourites in one convenient place.", "cta": "SHOP ONLINE", "image_url": "/static/advertising/product-ads/golden-fry-cooking-oil-5l.webp", "image_urls": [], "show_qr": True, "duration": 7},
+            {"headline": "FAVOURITES FOR EVERY HOME", "body": "Food cupboard essentials, drinks and household favourites selected for everyday living.", "cta": "EXPLORE THE SHELVES", "image_url": "/static/advertising/product-ads/daawat-basmati-rice-1kg.webp", "image_urls": [], "show_qr": False, "duration": 7},
         ],
-        "updated_at": "built-in-welcome-v1",
+        "updated_at": "built-in-barcode-catalogue-v1",
     }
+
+
+def _brand_for_business(business):
+    row = SystemSetting.query.filter_by(business_id=business.id, key="brand_name").first() if business else None
+    return brand_display_name(row.value if row else "", "Store")
+
+
+def _zone_default_campaign(zone, brand_name="Store"):
+    brand = brand_display_name(brand_name, "Store")
+    creatives = {
+        "main": [
+            ("EVERYDAY COOKING, MADE EASY", "Stock up on kitchen essentials for meals the whole family loves.", "SHOP COOKING ESSENTIALS", "golden-fry-cooking-oil-5l.webp"),
+            ("GOOD FOOD STARTS HERE", "Discover pantry staples and everyday favourites in one place.", "BROWSE THE PANTRY", "daawat-basmati-rice-1kg.webp"),
+        ],
+        "left": [
+            ("MAKE MORNINGS MATTER", "A rich, smooth coffee moment to start your day just right.", "DISCOVER COFFEE", "nescafe-gold-100g.webp"),
+            ("A LITTLE SOMETHING SWEET", "Celebrate everyday moments with a freshly baked treat.", "EXPLORE BAKERY FAVOURITES", "cake-hero.webp"),
+        ],
+        "right": [
+            ("REFRESH YOUR MOMENT", "Chilled favourites and bright flavours for every occasion.", "EXPLORE DRINKS", "coca-cola-2l.webp"),
+            ("A BRIGHTER KIND OF BREAK", "Enjoy refreshing flavours and a little treat for yourself.", "SHOP EVERYDAY FAVOURITES", "fanta-orange-300ml.webp"),
+            ("A MOMENT OF CHOCOLATE", "A familiar favourite for sharing, gifting or a well-earned treat.", "DISCOVER CHOCOLATE", "cadbury-dairy-milk-180g.webp"),
+        ],
+    }
+    slides = [{
+        "headline": headline, "body": body, "cta": cta,
+        "image_url": "/static/advertising/product-ads/" + image,
+        "image_urls": [], "show_qr": index == 0, "duration": 7,
+    } for index, (headline, body, cta, image) in enumerate(creatives.get(zone, creatives["main"]))]
+    return {
+        "id": f"default-{zone}-barcode-ads", "name": f"{brand} · {zone.title()} screen",
+        "theme": "midnight" if zone != "left" else "emerald", "ticker": f"{brand.upper()}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE",
+        "website": "", "show_qr": True, "duration": 7, "slides": slides,
+        "schedule_enabled": False, "priority": 0, "darken_screen": False,
+        "updated_at": "zone-specific-default-ads-v1",
+    }
+
+
+def _replace_brand_copy(value, brand):
+    if isinstance(value, str):
+        return re.sub(r"(?<![A-Za-z0-9_.-])(?:Denmart(?:\s+Supermarket)?)(?![A-Za-z0-9_.-])", brand, value)
+    if isinstance(value, list):
+        return [_replace_brand_copy(item, brand) for item in value]
+    if isinstance(value, dict):
+        return {key: _replace_brand_copy(item, brand) for key, item in value.items()}
+    return value
+
+
+def _sanitize_public_campaign(campaign, zone, brand):
+    if not isinstance(campaign, dict):
+        campaign = _zone_default_campaign(zone, brand)
+    encoded = json.dumps(campaign, ensure_ascii=False)
+    if "/catalogue/new-arrivals/" in encoded or "/static/catalogue/new-arrivals/" in encoded:
+        campaign = _zone_default_campaign(zone, brand)
+    campaign = _replace_brand_copy(campaign, brand)
+    # The store's display name is configurable; do not leave the retired label
+    # as a floating website caption in the public player. The actual domain is
+    # still controlled by DNS and is not renamed by this setting.
+    if isinstance(campaign, dict) and str(campaign.get("website") or "").strip().casefold() in {"denmart.co.ke", "www.denmart.co.ke"}:
+        campaign["website"] = ""
+    return campaign
 
 
 def _setting(business_id, key, default=""):
@@ -811,53 +873,38 @@ def set_zone_mode():
 
 
 def _campaign_for_public(zone="main"):
-    business = _business()
-    if not business:
-        return default_campaign()
     zone = _valid_zone(zone)
-    if zone != "main" and _setting(business.id, f"advert_zone_{zone}_mode", "independent") == "main":
-        return _campaign_for_public("main")
-    # Independent side screens read their own durable SystemSetting campaign.
-    # Missing side-screen settings safely fall back to the established main ad.
-    if zone == "main":
-        fallback = _published_campaign(business.id)
-        scheduled_key = SCHEDULED_KEY
-    else:
-        published_row = SystemSetting.query.filter_by(
-            business_id=business.id, key=f"advert_zone_{zone}_published_campaign"
-        ).first()
-        try:
-            candidate = json.loads(published_row.value) if published_row and published_row.value else None
-        except (TypeError, ValueError):
-            candidate = None
-        fallback = (candidate if isinstance(candidate, dict)
-                    and isinstance(candidate.get("slides"), list) and candidate["slides"]
-                    else _published_campaign(business.id))
-        scheduled_key = f"advert_zone_{zone}_scheduled_campaigns"
-    local_now = _local_now()
-    today = local_now.date().isoformat()
+    business = _business()
+    brand = _brand_for_business(business) if business else "Store"
+    if not business:
+        return _zone_default_campaign(zone, brand)
 
-    active = []
     if zone == "main":
-        scheduled_items = _scheduled_campaigns(business.id)
+        fallback = _published_campaign(business.id, "main")
+        scheduled_items = _scheduled_campaigns(business.id, "main")
     else:
+        row = SystemSetting.query.filter_by(business_id=business.id, key=f"advert_zone_{zone}_published_campaign").first()
         try:
-            raw_scheduled = SystemSetting.query.filter_by(
-                business_id=business.id, key=scheduled_key
-            ).first()
-            scheduled_items = json.loads(raw_scheduled.value) if raw_scheduled and raw_scheduled.value else []
+            stored = json.loads(row.value) if row and row.value else None
+        except (TypeError, ValueError):
+            stored = None
+        fallback = stored if isinstance(stored, dict) and isinstance(stored.get("slides"), list) and stored["slides"] else _zone_default_campaign(zone, brand)
+        try:
+            scheduled_row = SystemSetting.query.filter_by(business_id=business.id, key=_scheduled_key(zone)).first()
+            scheduled_items = json.loads(scheduled_row.value) if scheduled_row and scheduled_row.value else []
             if not isinstance(scheduled_items, list):
                 scheduled_items = []
         except (TypeError, ValueError):
             scheduled_items = []
-    for item in scheduled_items:
-        if _within_schedule(item, today, local_now.time(), local_now.weekday()):
-            active.append(item)
+
+    local_now = _local_now()
+    today = local_now.date().isoformat()
+    active = [item for item in scheduled_items if isinstance(item, dict)
+              and _within_schedule(item, today, local_now.time(), local_now.weekday())]
     if active:
-        # Higher priority wins for overlapping time windows; recency breaks ties.
         active.sort(key=lambda item: (int(item.get("priority") or 0), str(item.get("updated_at") or "")), reverse=True)
-        return active[0]
-    return fallback
+        fallback = active[0]
+    return _sanitize_public_campaign(fallback, zone, brand)
 
 
 @bp.get("/advertisement/current.json")
@@ -874,7 +921,9 @@ def public_screen():
     if zone not in {"main", "left", "right"}:
         zone = "main"
     campaign = _campaign_for_public(zone)
-    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign, advert_zone=zone))
+    business = _business()
+    business_name = _brand_for_business(business) if business else "Store"
+    response = current_app.make_response(render_template("advertising/screen.html", campaign=campaign, advert_zone=zone, business_name=business_name))
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
