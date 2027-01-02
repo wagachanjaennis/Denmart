@@ -141,32 +141,43 @@ def categorize_business_products(business_id: str) -> dict:
     if not business:
         return {"products": 0, "assigned": 0, "categories": 0, "by_category": {}}
 
-    canonical_names = {name.casefold() for name in CATALOG}
+    # Match seed.py's slug lookup first. This preserves the established category IDs
+    # used by the storefront menu, even if older duplicate rows share the same label.
     all_rows = Category.query.filter_by(business_id=business_id).all()
     by_name = {}
-    for row in all_rows:
-        key = str(row.name or "").casefold()
-        if key in canonical_names and key not in by_name:
-            by_name[key] = row
-            row.is_active = True
-        else:
-            # Old helper-created aliases (for example "Canned & Packaged Foods")
-            # and duplicate rows must not become duplicate public aisles.
-            row.is_active = False
-
+    chosen_ids = set()
     created = 0
     for position, name in enumerate(CATALOG):
         key = name.casefold()
-        row = by_name.get(key)
+        canonical_slug = _category_slug(name)
+        candidates = [row for row in all_rows
+                      if str(row.name or "").casefold() == key]
+        row = next((candidate for candidate in candidates
+                    if str(candidate.slug or "") == canonical_slug), None)
+        if row is None and candidates:
+            row = candidates[0]
         if row is None:
             row = Category(
-                business_id=business_id, name=name, slug=_category_slug(name),
+                business_id=business_id, name=name, slug=canonical_slug,
                 sort_order=position, is_active=True,
             )
             db.session.add(row)
             db.session.flush()
-            by_name[key] = row
+            all_rows.append(row)
             created += 1
+        else:
+            row.name = name
+            row.slug = canonical_slug
+            row.is_active = True
+            row.sort_order = position
+        by_name[key] = row
+        chosen_ids.add(row.id)
+
+    # Retire only duplicate/legacy aliases; the canonical row selected above is
+    # the same slug record seed.py resolves and the public category URLs use.
+    for row in all_rows:
+        if row.id not in chosen_ids:
+            row.is_active = False
 
     fallback = by_name.get(FALLBACK_CATEGORY.casefold())
     if fallback is None:
@@ -221,12 +232,13 @@ def categorize_business_products(business_id: str) -> dict:
 
 def categorize_product(product: Product, business_id: str):
     target_name = infer_category_name(product)
+    slug = _category_slug(target_name)
     category = Category.query.filter_by(
-        business_id=business_id, name=target_name, is_active=True
+        business_id=business_id, slug=slug, is_active=True
     ).first()
     if category is None:
         category = Category.query.filter_by(
-            business_id=business_id, name=FALLBACK_CATEGORY, is_active=True
+            business_id=business_id, slug=_category_slug(FALLBACK_CATEGORY), is_active=True
         ).first()
     if category:
         product.category_id = category.id
