@@ -6,6 +6,7 @@ supported. Unknown products intentionally show a neutral unavailable-image state
 """
 
 import base64
+import re
 from functools import lru_cache
 from collections import Counter
 

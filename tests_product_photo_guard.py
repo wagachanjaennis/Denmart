@@ -55,7 +55,9 @@ def test_verified_manifest_photo_path_is_allowed(monkeypatch):
         product_id: {"type": "photo", "url": photo_path, "file": "by-barcode/290123456789.webp"}
     })
     monkeypatch.setattr(product_images, "_read_photo_manifest", lambda: {})
-    assert product_images._verified_local_catalogue_photo(_product(product_id), photo_path)
+    product = _product(product_id)
+    product.barcode = "290123456789"
+    assert product_images._verified_local_catalogue_photo(product, photo_path)
 
 
 def test_owner_uploaded_data_photo_remains_supported(monkeypatch):
