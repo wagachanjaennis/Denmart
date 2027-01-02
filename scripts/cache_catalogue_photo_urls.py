@@ -10,7 +10,7 @@ Run from the project root with internet access before rebuilding/deploying:
 For a cautious Open Food Facts lookup of missing products, add
   --discover-openfoodfacts --discovery-limit 600
 
-The resulting DB points at /static/catalogue/products/by-barcode/<barcode>.webp.
+The resulting DB points at /static/catalogue/by-barcode/<barcode>.webp.
 Commit that folder with the source before uploading the resulting DB. Failed or
 invalid downloads leave the original URL untouched. Discovery only accepts strong
 name/brand/pack-size matches and reports how many products it could actually cache.
@@ -153,7 +153,7 @@ def main():
         raise SystemExit("Output must be a different file so the original backup stays safe.")
     output.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, output)
-    cache = ROOT / "static" / "catalogue" / "products" / "by-barcode"
+    cache = ROOT / "static" / "catalogue" / "by-barcode"
     cache.mkdir(parents=True, exist_ok=True)
 
     con = sqlite3.connect(str(output))
@@ -173,7 +173,7 @@ def main():
         attribution_url = source_url
         filename = key_for(row) + ".webp"
         dest = cache / filename
-        local_url = "/static/catalogue/products/by-barcode/" + filename
+        local_url = "/static/catalogue/by-barcode/" + filename
         data = None
         if dest.is_file() and dest.stat().st_size > 0:
             stats["already_local"] += 1

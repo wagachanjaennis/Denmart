@@ -242,7 +242,7 @@ def _core_catalogue_names():
 @lru_cache(maxsize=4)
 def _barcode_photo_codes_for_static_folder(static_folder):
     """Return barcode stems for image files actually bundled in the barcode folder."""
-    folder = Path(static_folder) / "catalogue" / "products" / "by-barcode"
+    folder = Path(static_folder) / "catalogue" / "by-barcode"
     codes = set()
     try:
         for path in folder.iterdir():
@@ -286,7 +286,10 @@ def _manifest_real_photo_product_ids():
             if candidate.startswith("/static/"):
                 candidates.append(static_root / candidate.removeprefix("/static/").split("?", 1)[0])
             if file_name:
-                candidates.append(static_root / "catalogue" / "products" / file_name.lstrip("/\\"))
+                relative_file = file_name.lstrip("/\\")
+                candidates.append(static_root / "catalogue" / relative_file)
+                if not relative_file.startswith("by-barcode/"):
+                    candidates.append(static_root / "catalogue" / "products" / relative_file)
             for image_path in candidates:
                 try:
                     resolved = image_path.resolve()
@@ -330,7 +333,7 @@ def _storefront_catalogue_order(query, store=None, q="", category=""):
         ProductImage.product_id == Product.id
     ).exists()
 
-    # Include barcode-named assets uploaded to static/catalogue/products/by-barcode.
+    # Include barcode-named assets uploaded to static/catalogue/by-barcode.
     # The source helper already serves these files by barcode, but a SQL ordering
     # rule that ignores them can leave those photographed products far down the list.
     barcode_photo_codes = _catalogue_barcode_photo_codes()

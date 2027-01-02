@@ -37,7 +37,7 @@ from models import Product, ProductImage  # noqa: E402
 from bootstrap import bootstrap_database  # noqa: E402
 from services.product_images import real_product_image_url, is_data_image_url  # noqa: E402
 
-CACHE_DIR = ROOT / "static" / "catalogue" / "products" / "by-barcode"
+CACHE_DIR = ROOT / "static" / "catalogue" / "by-barcode"
 ROOT_MANIFEST_PATH = ROOT / "catalogue" / "catalogue-image-manifest.json"
 STATIC_MANIFEST_PATH = ROOT / "static" / "catalogue" / "catalogue-image-manifest.json"
 SOURCES_PATH = ROOT / "data" / "catalogue_image_sources.json"
@@ -124,7 +124,7 @@ def static_manifest_photo(product, static_manifest: dict) -> tuple[str, str, str
         return None
     url = clean(entry.get("url"))
     if not url.startswith("/static/") and entry.get("file"):
-        url = "/static/catalogue/products/" + clean(entry.get("file")).lstrip("/")
+        url = ("/static/catalogue/" + clean(entry.get("file")).lstrip("/") if clean(entry.get("file")).lstrip("/").startswith("by-barcode/") else "/static/catalogue/products/" + clean(entry.get("file")).lstrip("/"))
     path = static_path(url)
     if not path:
         return None
@@ -260,7 +260,7 @@ def write_local_photo(product, image_bytes: bytes) -> str:
     dest = CACHE_DIR / (key_for(product) + ".webp")
     dest.write_bytes(image_bytes)
     revision = hashlib.sha256(image_bytes).hexdigest()[:10]
-    return "/static/catalogue/products/by-barcode/" + dest.name + "?v=" + revision
+    return "/static/catalogue/by-barcode/" + dest.name + "?v=" + revision
 
 
 def persist_photo(product, image_rows, image_bytes, final_url, source_url, source_kind):
@@ -356,7 +356,7 @@ def prepare_only_missing_products(priority_ids: list[str], products, image_rows,
             continue
         url = clean(entry.get("url"))
         if not url.startswith("/static/") and entry.get("file"):
-            url = "/static/catalogue/products/" + clean(entry.get("file")).lstrip("/")
+            url = ("/static/catalogue/" + clean(entry.get("file")).lstrip("/") if clean(entry.get("file")).lstrip("/").startswith("by-barcode/") else "/static/catalogue/products/" + clean(entry.get("file")).lstrip("/"))
         path = static_path(url)
         if not path:
             stats["no_verified_file"] += 1
@@ -458,7 +458,7 @@ def main():
         ordered = sorted(products, key=lambda p: (priority_rank.get(str(p.id), 100000), clean(p.name).casefold(), str(p.id)))
         stats = {"total": len(products), "photo": 0, "cached_from_database": 0, "downloaded": 0,
                  "bundled": 0, "unavailable": 0, "ambiguous_sources_skipped": 0, "downloads_attempted": 0}
-        manifest = {"version": "2026-10-25-real-photo-cache-v2", "image_prefix": "/static/catalogue/products/", "products": {}}
+        manifest = {"version": "2026-10-25-real-photo-cache-v2", "image_prefix": "/static/catalogue/", "products": {}}
         jobs = []
         source_urls_reserved = set()
 
@@ -488,7 +488,7 @@ def main():
                     image_bytes = norm_photo(path.read_bytes()) if path else None
                     source_kind = "LOCAL_CACHED_PHOTO"
                 if image_bytes:
-                    final_url = source["value"] if source["kind"] == "local_file" and source["value"].startswith("/static/catalogue/products/") else write_local_photo(product, image_bytes)
+                    final_url = source["value"] if source["kind"] == "local_file" and source["value"].startswith("/static/catalogue/") else write_local_photo(product, image_bytes)
                     jobs.append({"product": product, "image_bytes": image_bytes, "final_url": final_url,
                                  "source_url": source.get("source_url", ""), "source_kind": source_kind, "pid": pid})
                     continue
@@ -509,7 +509,7 @@ def main():
 
             # Drop only known stale UUID placeholders, not uploads or valid remote URLs.
             current = clean(product.image_url)
-            if current.startswith("/static/catalogue/products/") and not static_path(current):
+            if current.startswith("/static/catalogue/") and not static_path(current):
                 leaf = current.split("?", 1)[0].rsplit("/", 1)[-1]
                 if re.fullmatch(r"[0-9a-fA-F-]{36}\.webp", leaf):
                     product.image_url = ""
@@ -548,7 +548,7 @@ def main():
             source_url = clean(job.get("source_url"))
             source_kind = clean(job.get("source_kind") or "LOCAL_CACHED_PHOTO")
             persist_photo(product, image_rows, image_bytes, final_url, source_url, source_kind)
-            relative = final_url.split("?", 1)[0].removeprefix("/static/catalogue/products/") if final_url.startswith("/static/catalogue/products/") else ""
+            relative = final_url.split("?", 1)[0].removeprefix("/static/catalogue/") if final_url.startswith("/static/catalogue/") else ""
             manifest["products"][pid] = {"name": product.name, "brand": product.brand or "", "barcode": product.barcode or "",
                                           "url": final_url, "type": "photo", "source_url": source_url, "source_kind": source_kind,
                                           "file": relative}

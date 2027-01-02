@@ -32,9 +32,9 @@ def test_pending_flat_catalogue_asset_is_not_exposed_as_product_photo(monkeypatc
     assert fake_path not in product_images.product_image_sources(_product(product_id, fake_path))
 
 
-def test_pending_nested_barcode_asset_is_not_exposed_as_product_photo(monkeypatch):
+def test_pending_barcode_asset_is_not_exposed_as_product_photo(monkeypatch):
     product_id = "1e6be269-6e6a-414d-acf6-bd7ca904b289"
-    fake_path = "/static/catalogue/products/by-barcode/290434988735.webp"
+    fake_path = "/static/catalogue/by-barcode/290434988735.webp"
     monkeypatch.setattr(product_images, "_local_static_image", lambda _value: True)
     monkeypatch.setattr(product_images, "_read_static_photo_manifest", lambda: {
         product_id: {"type": "pending_real_photo", "url": fake_path, "file": ""}
@@ -49,7 +49,7 @@ def test_pending_nested_barcode_asset_is_not_exposed_as_product_photo(monkeypatc
 
 def test_verified_manifest_photo_path_is_allowed(monkeypatch):
     product_id = "verified-product-123"
-    photo_path = "/static/catalogue/products/by-barcode/290123456789.webp"
+    photo_path = "/static/catalogue/by-barcode/290123456789.webp"
     monkeypatch.setattr(product_images, "_local_static_image", lambda _value: True)
     monkeypatch.setattr(product_images, "_read_static_photo_manifest", lambda: {
         product_id: {"type": "photo", "url": photo_path, "file": "by-barcode/290123456789.webp"}

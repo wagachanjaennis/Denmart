@@ -232,7 +232,9 @@ def _static_manifest_photo_url(product) -> str:
         return ""
     candidate = str(item.get("url") or "").strip()
     if not candidate.startswith("/static/") and item.get("file"):
-        candidate = "/static/catalogue/products/" + str(item.get("file") or "").lstrip("/")
+        relative_file = str(item.get("file") or "").lstrip("/")
+        candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                     else "/static/catalogue/products/" + relative_file)
     return candidate if _local_static_image(candidate) else ""
 
 
@@ -307,7 +309,9 @@ def _manifest_photo_url(product) -> str:
         return ""
     candidate = str(item.get("url") or "").strip()
     if not candidate.startswith("/static/") and item.get("file"):
-        candidate = "/static/catalogue/products/" + str(item.get("file") or "").lstrip("/")
+        relative_file = str(item.get("file") or "").lstrip("/")
+        candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                     else "/static/catalogue/products/" + relative_file)
     if candidate and _local_static_image(candidate):
         return candidate
     candidate = f"/static/catalogue/products/{product_id}.webp"
@@ -377,8 +381,8 @@ def product_image_sources(product) -> list[str]:
         add(saved)
     barcode = str(getattr(product, "barcode", "") or "").strip()
     add(_static_manifest_photo_url(product))
-    if barcode and barcode.isdigit():
-        fallback_barcode_url = f"/static/catalogue/products/by-barcode/{barcode}.webp"
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
+        fallback_barcode_url = f"/static/catalogue/by-barcode/{barcode}.webp"
         add(fallback_barcode_url)
     add(_manifest_photo_url(product))
 

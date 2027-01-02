@@ -239,7 +239,9 @@ def _static_manifest_photo_url(product) -> str:
         return ""
     candidate = str(item.get("url") or "").strip()
     if not candidate.startswith("/static/") and item.get("file"):
-        candidate = "/static/catalogue/products/" + str(item.get("file") or "").lstrip("/")
+        relative_file = str(item.get("file") or "").lstrip("/")
+        candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                     else "/static/catalogue/products/" + relative_file)
     return candidate if _local_static_image(candidate) else ""
 
 
@@ -306,15 +308,12 @@ def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
     from urllib.parse import urlsplit
 
     value = str(raw_url or "").strip()
+    if value.startswith("/static/catalogue/by-barcode/"):
+        barcode = str(getattr(product, "barcode", "") or "").strip()
+        expected = f"/static/catalogue/by-barcode/{barcode}.webp"
+        return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode) and value.split("?", 1)[0] == expected and _local_static_image(expected))
     if not value.startswith("/static/catalogue/products/"):
         return True
-    # Barcode-addressed photos are safe to expose only when the requested path
-    # exactly matches this Product's own numeric barcode and the file exists.
-    # This lets image-only GitHub commits add photos without editing product rows.
-    if value.startswith("/static/catalogue/products/by-barcode/"):
-        barcode = str(getattr(product, "barcode", "") or "").strip()
-        expected = f"/static/catalogue/products/by-barcode/{barcode}.webp"
-        return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode) and value.split("?", 1)[0] == expected and _local_static_image(expected))
     product_id = str(getattr(product, "id", "") or "").strip()
     if not product_id:
         return False
@@ -325,7 +324,9 @@ def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
             continue
         candidate = str(item.get("url") or "").strip()
         if not candidate.startswith("/static/") and item.get("file"):
-            candidate = "/static/catalogue/products/" + str(item.get("file") or "").lstrip("/")
+            relative_file = str(item.get("file") or "").lstrip("/")
+        candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                     else "/static/catalogue/products/" + relative_file)
         if candidate.startswith("/static/catalogue/products/"):
             candidates.append(urlsplit(candidate).path)
     return urlsplit(value).path in set(candidates)
@@ -349,7 +350,9 @@ def _manifest_photo_url(product) -> str:
         return ""
     candidate = str(item.get("url") or "").strip()
     if not candidate.startswith("/static/") and item.get("file"):
-        candidate = "/static/catalogue/products/" + str(item.get("file") or "").lstrip("/")
+        relative_file = str(item.get("file") or "").lstrip("/")
+        candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                     else "/static/catalogue/products/" + relative_file)
     if candidate and _local_static_image(candidate):
         return candidate
     candidate = f"/static/catalogue/products/{product_id}.webp"
@@ -359,7 +362,7 @@ def _manifest_photo_url(product) -> str:
 def product_image_sources(product) -> list[str]:
     """Return the single central photo belonging to this exact product barcode.
 
-    Every storefront product image now lives in static/catalogue/products/by-barcode.
+    Every storefront product image now lives in static/catalogue/by-barcode.
     Pending files and legacy UUID/vault/cache paths are deliberately not public images.
     """
     if str(getattr(product, "image_url", "") or "").strip() == IMAGE_REMOVED_SENTINEL:
@@ -367,7 +370,7 @@ def product_image_sources(product) -> list[str]:
     barcode = str(getattr(product, "barcode", "") or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
         return []
-    candidate = f"/static/catalogue/products/by-barcode/{barcode}.webp"
+    candidate = f"/static/catalogue/by-barcode/{barcode}.webp"
     return [candidate] if _local_static_image(candidate) else []
 
 
