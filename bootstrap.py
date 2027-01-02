@@ -1037,6 +1037,8 @@ def bootstrap_database():
     # Fail startup visibly rather than silently serve an unpriced catalogue.
     from services.owner_launch_v7 import apply_prices
     apply_prices()
+    from services.catalogue_barcode_reconciliation import reconcile_seed_placeholder_barcodes
+    barcode_summary = reconcile_seed_placeholder_barcodes()
     from services.denmart_text_ads import publish_text_ads
     publish_text_ads()
     # Restore existing repository photo associations after catalogue bootstrap.
@@ -1054,6 +1056,7 @@ def bootstrap_database():
     image_summary = enforce_barcode_image_policy()
     db.session.commit()
     print("Storefront barcode scope applied:", sync_counts)
+    print("Real barcode placeholder reconciliation applied:", barcode_summary)
     print("Catalogue categories applied:", category_summary)
     print("Barcode-only image policy applied:", image_summary)
 
