@@ -46,7 +46,7 @@ def admin_required(permission=None):
 def _ensure_product_category(product, business_id):
     """Assign a valid department only when the operator has not selected one."""
     if not product.category_id or not Category.query.filter_by(
-        id=product.category_id, business_id=business_id
+        id=product.category_id, business_id=business_id, is_active=True
     ).first():
         from services.catalogue_categories import categorize_product
         categorize_product(product, business_id)
@@ -863,8 +863,8 @@ def create_product():
     if price == 0 and cost > 0:
         flash("Enter a positive selling price before saving a cost price. Leave both blank for an unpriced draft.", "error")
         return redirect(url_for("admin.products"))
-    if category_id and not Category.query.filter_by(id=category_id, business_id=current_user.business_id).first():
-        flash("Select a valid category.", "error"); return redirect(url_for("admin.products"))
+    if category_id and not Category.query.filter_by(id=category_id, business_id=current_user.business_id, is_active=True).first():
+        flash("Select a valid active category.", "error"); return redirect(url_for("admin.products"))
     if store_id and not Store.query.filter_by(id=store_id, business_id=current_user.business_id).first():
         flash("Select a valid mart.", "error"); return redirect(url_for("admin.products"))
 
