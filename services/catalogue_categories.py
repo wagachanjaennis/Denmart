@@ -1,160 +1,134 @@
-"""Department classification mapped to Denmart's existing storefront category names and IDs."""
+"""Deterministic classification to Denmart's existing storefront department IDs."""
 from __future__ import annotations
 
+import json
 import re
+from functools import lru_cache
+from pathlib import Path
 
 from catalog_data import CATALOG
 from extensions import db
 from models import Business, Category, Product, Store, StoreProduct, SystemSetting
 
-# This must be a name in CATALOG after its canonical storefront-name remapping.
 FALLBACK_CATEGORY = "Food Cupboard"
 
-# Each target below deliberately uses the exact, existing storefront label.
-# Exact curated-catalogue product-name matches take precedence over these rules.
+# Exact curated catalogue matches are checked before these name rules.
+# More specific families precede broad terms to reduce false matches.
 RULES = [
-    ("Pet Care", (
-        "pet food", "dog food", "cat food", "kitten", "puppy", "dog chow",
-        "cat litter", "pet shampoo", "dog lead", "pet bowl", "pet treats",
-    )),
-    ("Baby & Kids", (
-        "baby", "diaper", "nappy", "pampers", "huggies", "cerelac",
-        "nan optipro", "cow & gate", "baby wipes", "infant",
-    )),
-    ("Stationery & General Merchandise", (
-        "exercise book", "notebook", "ball pen", "pencil", "marker",
-        "printing paper", "stationery", "school book", "envelope", "ruler",
-        "stapler", "crayon", "glue stick",
-    )),
-    ("Electronics & Small Appliances", (
-        "led bulb", "light bulb", "extension cable", "charging cable",
-        "electric kettle", "charger", "power bank", "battery", "adapter",
-        "electrical", "torch", "iron box",
-    )),
-    ("Health & Wellness", (
-        "panadol", "paracetamol", "pain relief", "plaster", "thermometer",
-        "first aid", "antiseptic", "vitamin", "cotton buds", "sanitizer",
-        "hand sanitiser", "medical", "health",
-    )),
-    ("Frozen Foods & Ice Cream", (
-        "frozen", "ice cream", "ice-cream", "chicken nuggets", "frozen chips",
-        "frozen peas", "frozen fish", "frozen fries",
-    )),
-    ("Meat, Poultry & Fish", (
-        "chicken", "beef", "goat meat", "pork", "sausage", "smokie",
-        "bacon", "burger patty", "tilapia", "omena", "fish fillet", "mince",
-        "meat", "poultry", "fish",
-    )),
-    ("Fresh Produce", (
-        "potato", "onion", "tomato", "banana", "apple", "orange", "avocado",
-        "mango", "pawpaw", "papaya", "lemon", "lime", "carrot", "cabbage",
-        "spinach", "sukuma", "coriander", "green pepper", "garlic", "ginger",
-        "broccoli", "cauliflower", "beetroot", "green beans", "cucumber",
-        "watermelon", "pineapple", "vegetable", "fruit",
-    )),
-    ("Dairy, Eggs & Chilled", (
-        "fresh milk", "long life milk", "uht milk", "milk powder", "yoghurt",
-        "yogurt", "mala", "cheese", "margarine", "butter", "fresh cream",
-        "egg", "eggs", "custard", "fermented milk",
-    )),
-    ("Bakery & Bread", (
-        "bread", "loaf", "bun", "buns", "muffin", "mandazi", "croissant",
-        "pastry", "doughnut", "donut", "cake", "scone", "bake",
-    )),
-    ("Drinks & Water", (
-        "soft drink", "soda", "coca-cola", "coca cola", "fanta", "sprite",
-        "stoney", "juice", "drinking water", "mineral water", "spring water",
-        "bottled water", "energy drink", "lucozade", "aquafina", "keringet",
-        "dasani", "beverage", "cordial", "syrup drink",
-    )),
-    ("Beauty & Personal Care", (
-        "toothpaste", "toothbrush", "mouthwash", "shampoo", "body lotion",
-        "deodorant", "roll-on", "soap", "sanitary", "always ultra", "kotex",
-        "razor", "body wash", "petroleum jelly", "nivea", "vaseline",
-        "hair food", "hair cream", "conditioner", "perfume", "makeup",
-    )),
-    ("Laundry & Home Care", (
-        "detergent", "washing powder", "fabric softener", "bleach",
-        "toilet cleaner", "harpic", "dishwashing", "dish soap", "hand wash",
-        "scourer", "steel wool", "toilet paper", "tissue", "serviette",
-        "kitchen towel", "laundry pegs", "floor cleaner", "disinfectant",
-        "air freshener", "washing liquid",
-    )),
-    ("Household & Kitchen", (
-        "aluminium foil", "cling film", "garbage bag", "broom", "mop",
-        "basin", "bucket", "storage container", "lunch box", "jiko",
-        "matchbox", "dish sponge", "cooking pot", "frying pan",
-        "kitchen knife", "storage basket", "flask", "water bottle",
-        "plate", "cup", "mug", "spoon", "fork", "serving dish",
-        "food container", "dustbin", "hanger",
-    )),
-    ("Cooking Oils, Sauces & Spices", (
-        "cooking oil", "vegetable oil", "sunflower oil", "olive oil",
-        "ketchup", "tomato sauce", "sauce", "royco", "mchuzi", "spice",
-        "seasoning", "salt", "vinegar", "mayonnaise", "mustard", "chilli",
-        "soy sauce", "stock cube",
-    )),
-    ("Sugar, Tea & Coffee", (
-        "sugar", "tea bag", "tea bags", "kericho gold", "ketepa", "coffee",
-        "nescafe", "dormans", "instant coffee", "ground coffee", "tea leaves",
-    )),
-    ("Rice, Flour, Pasta & Grains", (
-        "maize meal", "maize flour", "ugali flour", "baking flour",
-        "all purpose flour", "rice", "pasta", "spaghetti", "macaroni",
-        "penne", "green grams", "ndengu", "kamande", "beans", "lentils",
-        "peas", "wheat flour", "cassava flour", "millet flour", "sorghum",
-        "grain", "cereal grain",
-    )),
-    ("Breakfast & Cereals", (
-        "weetabix", "corn flakes", "cereal", "muesli", "granola", "breakfast",
-        "milo", "nesquik", "honey", "peanut butter", "porridge", "oats",
-        "pancake mix", "maple syrup",
-    )),
-    ("Snacks, Biscuits & Confectionery", (
-        "biscuit", "oreo", "chocolate", "cadbury", "kitkat", "crisps",
-        "crisp", "lollipop", "sweet", "candy", "peanuts", "cashew",
-        "pringles", "snack", "popcorn", "chewing gum", "wafer",
-    )),
-    ("Food Cupboard", (
-        "canned", "tin", "baked beans", "tomato paste", "sweet corn", "tuna",
-        "jam", "instant noodles", "noodles", "packaged food", "coconut milk",
-        "canned fruit", "canned fish",
-    )),
+    ("Pet Care", ("pet food", "dog food", "cat food", "kitten", "puppy", "cat litter", "pet shampoo", "dog lead", "pet bowl", "pet treats")),
+    ("Baby & Kids", ("baby", "diaper", "nappy", "pampers", "huggies", "cerelac", "nan optipro", "cow & gate", "baby wipes", "infant", "molfix", "softcare premium", "cussons baby")),
+    ("Stationery & General Merchandise", ("exercise book", "notebook", "ball pen", "pencil", "marker", "printing paper", "stationery", "school book", "envelope", "ruler", "stapler", "crayon", "glue stick", "a4 64", "a4 paper", "pencil bag", "masking tape", "balloon", "toy ", "doll ", "football", "teddy", "earring", "earings", "ladies chain", "rubber band", "student band", "socks ladies", "water colour")),
+    ("Electronics & Small Appliances", ("led bulb", "light bulb", "extension cable", "charging cable", "electric kettle", "charger", "power bank", "battery", "adapter", "electrical", "torch", "iron box", "bulb", "usb cable", "earphone", "headphone", "avc led", "philips")),
+    ("Health & Wellness", ("panadol", "paracetamol", "pain relief", "plaster", "thermometer", "first aid", "antiseptic", "vitamin", "eno ", "antacid", "oral rehydration", "electrolyte", "supplement", "multivitamin", "medical", "health")),
+    ("Frozen Foods & Ice Cream", ("frozen", "ice cream", "ice-cream", "chicken nuggets", "frozen chips", "frozen peas", "frozen fish", "frozen fries")),
+    ("Drinks & Water", ("soft drink", "soda", "coca-cola", "coca cola", "fanta", "sprite", "stoney", "juice", "drinking water", "mineral water", "spring water", "bottled water", "energy drink", "lucozade", "aquafina", "keringet", "dasani", "beverage", "cordial", "cocopine", "drink ", "drinking powder", "ribena", "minute maid", "suntop", "power play", "monster energy", "mirinda", "ras ha", "afrip op", "club", "lemonade", "fruitville", "frutyka", "afria", "afripop", "frosti", "jooz", "afia", "marche", "delmonte", "quencher")),
+    ("Dairy, Eggs & Chilled", ("fresh milk", "long life milk", "uht milk", "milk powder", "yoghurt", "yogurt", "mala", "lala", "cheese", "margarine", "fresh cream", "egg", "eggs", "custard", "fermented milk", "fresha", "bogani probiotic", "tuzo milk", "mount kenya milk", "dairy fresh", "maziwa", "milk ")),
+    ("Bakery & Bread", ("bread", "loaf", "bun", "buns", "muffin", "mandazi", "croissant", "pastry", "doughnut", "donut", "cake", "scone", "bake", "toast", "bakery")),
+    ("Beauty & Personal Care", ("toothpaste", "toothbrush", "mouthwash", "colgate", "pepsodent", "lotion", "eye pencil", "ors olive oil", "shampoo", "body lotion", "deodorant", "roll-on", "soap", "sanitary", "always ultra", "kotex", "razor", "body wash", "petroleum jelly", "nivea", "vaseline", "hair food", "hair cream", "conditioner", "perfume", "makeup", "nice lovely", "nice & lovely", "geisha", "imperial leather", "dettol", "glycerine", "moulding", "comb", "lipgloss", "foundation", "ear buds", "cotton buds", "shower cap", "sedoso", "arimis", "versman", "rexona", "gillette", "veet", "samana", "softcare flow", "cocoa butter", "beauty", "cosmetic")),
+    ("Laundry & Home Care", ("detergent", "washing powder", "fabric softener", "bleach", "toilet cleaner", "harpic", "dishwashing", "dish soap", "hand wash", "scourer", "steel wool", "toilet paper", "tissue", "serviette", "kitchen towel", "laundry pegs", "floor cleaner", "disinfectant", "air freshener", "washing liquid", "airwick", "sunlight", "ariel", "omo", "downy", "kleesoft", "doffi", "menengai", "nuru dish", "morning fresh", "mortein", "doom", "mosquito", "insect killer", "kiwi shoe polish", "shoe polish", "jumbo roll", "velvex", "velvex antibacterial wipes")),
+    ("Household & Kitchen", ("aluminium foil", "cling film", "garbage bag", "broom", "mop", "basin", "bucket", "storage container", "lunch box", "jiko", "matchbox", "matchsticks", "dish sponge", "cooking pot", "frying pan", "kitchen knife", "storage basket", "flask", "water bottle", "plate", "cup", "mug", "spoon", "fork", "serving dish", "food container", "dustbin", "hanger", "candle", "lighter", "hooks", "hanging line", "incense", "superglue", "sindano", "jerry can")),
+    ("Cooking Oils, Sauces & Spices", ("cooking oil", "vegetable oil", "sunflower oil", "olive oil", "ketchup", "tomato sauce", "sauce", "royco", "mchuzi", "spice", "seasoning", "salt", "vinegar", "mayonnaise", "mustard", "chilli", "chili", "soy sauce", "stock cube", "bouillon", "food colour", "food color", "cardamom", "cayenne", "clove", "cinnamon", "curry powder", "masala", "coriander powder", "nutmeg", "paprika", "pepper", "tangawizi", "biryani spice", "essence", "food coul", "colour", "color", "essence")),
+    ("Sugar, Tea & Coffee", ("sugar", "tea bag", "tea bags", "kericho gold", "ketepa", "coffee", "nescafe", "dormans", "instant coffee", "ground coffee", "tea leaves", "kahawa", "chai", "tea ", " tea", "melvins", "kaisugu", "alicafe", "maccoffee")),
+    ("Rice, Flour, Pasta & Grains", ("maize meal", "maize flour", "ugali flour", "baking flour", "all purpose flour", "rice", "pasta", "spaghetti", "macaroni", "penne", "green grams", "ndengu", "kamande", "beans", "lentils", "peas", "wheat flour", "cassava flour", "millet flour", "sorghum", "grain", "cereal grain", "noodle", "indomie", "ngano", "wimbi", "atta")),
+    ("Breakfast & Cereals", ("weetabix", "corn flakes", "cereal", "muesli", "granola", "breakfast", "milo", "nesquik", "honey", "peanut butter", "porridge", "oats", "pancake mix", "maple syrup", "jam", "blueband spread", "blue band spread", "zesta red plum")),
+    ("Snacks, Biscuits & Confectionery", ("biscuit", "biskuit", "oreo", "chocolate", "choc", "cadbury", "kitkat", "crisps", "crisp", "krackles", "lollipop", "sweet", "candy", "peanuts", "cashew", "pringles", "snack", "popcorn", "chewing gum", "wafer", "nuvita", "chevda", "nuts", "crips", "kripsii", "urban bites", "bitez", "farfar", "far far", "corn ringoz", "bubble gum", "toffee", "eclair", "choco", "glucose", "wow wow")),
+    ("Meat, Poultry & Fish", ("chicken", "beef", "goat meat", "pork", "sausage", "smokie", "bacon", "burger patty", "tilapia", "omena", "fish fillet", "mince", "poultry", "nyama")),
+    ("Fresh Produce", ("potatoes 1kg", "potatoes 2kg", "onions 1kg", "red onions 1kg", "tomatoes 1kg", "bananas 1kg", "apples 1kg", "oranges 1kg", "avocado 1kg", "mangoes 1kg", "pawpaw 1kg", "lemons 500g", "carrots 1kg", "cabbage 1pc", "spinach 1 bunch", "sukuma wiki", "coriander 1 bunch", "green pepper 500g", "garlic 250g", "ginger 250g")),
+    ("Food Cupboard", ("canned", "tin", "baked beans", "tomato paste", "sweet corn", "tuna", "instant noodles", "packaged food", "coconut milk", "canned fruit", "canned fish")),
 ]
-
 
 def _norm(value):
     return re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
 
-
-# Product names in the curated catalogue already have an explicit department.
 _EXACT_CATALOGUE_CATEGORY = {
     _norm(name): category_name
     for category_name, items in CATALOG.items()
     for name, _brand, _unit in items
 }
 
+SOURCE_CATEGORY_MAP = {
+    "DRINKS": "Drinks & Water", "DRINKS & BEVERAGES": "Drinks & Water", "BEVERAGES": "Drinks & Water",
+    "DAIRY PRODUCTS": "Dairy, Eggs & Chilled",
+    "CHOLATTE": "Snacks, Biscuits & Confectionery", "SNACKS & PUFFS": "Snacks, Biscuits & Confectionery",
+    "SWEETS": "Snacks, Biscuits & Confectionery", "BISCUIT": "Snacks, Biscuits & Confectionery",
+    "CLEANING": "Laundry & Home Care",
+    "HEALTH & BEAUTY": "Beauty & Personal Care", "HYGIENE": "Beauty & Personal Care", "COSMETICS": "Beauty & Personal Care",
+    "BABY": "Baby & Kids", "BABY PRODUCTS": "Baby & Kids",
+    "HOUSE HOLD": "Household & Kitchen", "UTENSILS": "Household & Kitchen",
+    "SPICES": "Cooking Oils, Sauces & Spices", "SPECIES": "Cooking Oils, Sauces & Spices", "COOKING OIL": "Cooking Oils, Sauces & Spices",
+    "FLOUR": "Rice, Flour, Pasta & Grains", "BREAD": "Bakery & Bread",
+    "FOOD CUPBOARD": "Food Cupboard", "REPACKED": "Food Cupboard",
+    "SPREADS": "Breakfast & Cereals", "ELECTRONICS": "Electronics & Small Appliances",
+}
+
+@lru_cache(maxsize=1)
+def _price_source_category_index():
+    """Read the owner's source list once; only reliable department labels are used."""
+    path = Path(__file__).resolve().parents[1] / "data" / "denmart-price-update.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    by_barcode = {}
+    for row in rows if isinstance(rows, list) else []:
+        code = str(row.get("barcode") or "").strip()
+        category = str(row.get("category") or "").strip().upper()
+        if code and category:
+            by_barcode.setdefault(code, set()).add(category)
+    return {code: next(iter(values)) for code, values in by_barcode.items() if len(values) == 1}
 
 def infer_category_name(product: Product) -> str:
     exact = _EXACT_CATALOGUE_CATEGORY.get(_norm(product.name))
     if exact:
         return exact
 
+    name = str(product.name or "").casefold()
     text = " ".join(str(value or "") for value in (
         product.name, product.brand, product.description, product.search_keywords
     )).casefold()
 
-    # More specific checks (e.g. frozen food and water bottles) appear before
-    # broad family terms to avoid false assignments.
+    # Resolve product-type exceptions before overlapping brand/flavour words.
     if "water bottle" in text:
         return "Household & Kitchen"
-    if "frozen" in text or "ice cream" in text or "ice-cream" in text:
+    if any(term in text for term in ("frozen", "ice cream", "ice-cream")):
         return "Frozen Foods & Ice Cream"
-
+    if any(term in text for term in ("biscuit", "biskuit", "cookie", "crips", "kripsii", "urban bites", "bitez")):
+        return "Snacks, Biscuits & Confectionery"
+    if any(term in text for term in ("indomie", "noodle", "noodles", "noodies", "nodies")):
+        return "Rice, Flour, Pasta & Grains"
+    if "sossi" in text:
+        return "Food Cupboard"
+    if any(term in text for term in ("chocolate drink", "drinking chocolate", "chocolate milk", "drinking powder")):
+        return "Drinks & Water"
+    if any(term in text for term in ("bouillon", "buillon", "stock cube", "royco beef", "royco chicken", "knorr beef", "chicken flavour", "chicken flavor")):
+        return "Cooking Oils, Sauces & Spices"
+    if "butter toast" in text:
+        return "Bakery & Bread"
+    if "peanut butter" in text:
+        return "Breakfast & Cereals"
+    if any(term in text for term in ("toothpaste", "toothbrush", "mouthwash", "colgate", "pepsodent", "cotton buds", "cotton bud", "eye pencil", "lipgloss", "foundation")):
+        return "Beauty & Personal Care"
+    if "peptang" in text and not any(term in text for term in ("sauce", "chilli", "chili")):
+        return "Breakfast & Cereals"
+    if any(term in text for term in ("mirinda", "frutyka", "frosti", "jooz", "afia apple", "afria pop")):
+        return "Drinks & Water"
     for category_name, terms in RULES:
         if any(term in text for term in terms):
             return category_name
-    return FALLBACK_CATEGORY
+
+    # Keep plain produce names in Fresh Produce only after checking processed items.
+    fresh = ("potato", "onion", "tomato", "banana", "apple", "orange", "avocado", "mango", "pawpaw", "papaya", "lemon", "lime", "carrot", "cabbage", "spinach", "sukuma", "coriander", "green pepper", "garlic", "broccoli", "cauliflower", "beetroot", "green beans", "cucumber", "watermelon", "pineapple")
+    processed = ("ml", "ltr", "litre", "liter", "juice", "drink", "soda", "biscuit", "cookie", "tea", "jam", "cream", "lotion", "crisps", "chips", "cereal", "nuts", "flavour", "flavor", "sauce", "essence", "soap", "chocolate", "freshener", "candy", "sweets")
+    fresh_start = re.match(
+        r"^(?:fresh\s+produce\s+|fresh\s+)?(?:potatoes?|red onions?|onions?|tomatoes?|bananas?|apples?|oranges?|avocados?|mangoes?|mango|pawpaw|papaya|lemons?|limes?|carrots?|cabbage|spinach|sukuma(?:\s+wiki)?|coriander|green pepper|garlic|broccoli|cauliflower|beetroot|green beans|cucumber|watermelon|pineapple)\b",
+        name,
+    )
+    if fresh_start and not any(term in text for term in processed):
+        return "Fresh Produce"
+
+    hint = _price_source_category_index().get(str(getattr(product, "barcode", "") or "").strip(), "")
+    # "STATIONERY" and "TOYS" are deliberately not trusted source labels.
+    return SOURCE_CATEGORY_MAP.get(hint, FALLBACK_CATEGORY)
 
 
 def _category_slug(value):
