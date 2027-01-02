@@ -13,7 +13,7 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 MANIFEST=ROOT/'static/catalogue/catalogue-image-manifest.json'
 PRIORITY=ROOT/'data/catalogue_image_priority.json'
-CACHE=ROOT/'static/catalogue/products'
+CACHE=ROOT/'static/catalogue/by-barcode'
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--priority-limit',type=int,default=500); args=ap.parse_args()
@@ -25,7 +25,7 @@ def main():
             errs.append(f"missing manifest entry: {item['name']}"); continue
         if e.get('type')!='photo':
             continue
-        path=ROOT/'static'/'catalogue'/'products'/e['file']
+        path=ROOT/'static'/'catalogue'/e['file']
         if not path.is_file():
             errs.append(f"manifest photo missing file: {item['name']} -> {path}"); continue
         try:

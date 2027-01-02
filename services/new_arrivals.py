@@ -10,7 +10,7 @@ from models import (
 
 ARRIVAL_ALIAS_TYPE = "NEW_ARRIVAL_ASSET"
 ARRIVAL_ALIAS_PREFIX = "__DENMART_NEW_ARRIVAL__:"
-ARRIVAL_STATIC_PREFIX = "/static/catalogue/new-arrivals/"
+ARRIVAL_STATIC_PREFIX = "/static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-"
 
 # Human-readable starter identities based on the supplied arrival photographs.
 # Where packaging text or an exact variant is not legible, the name stays generic
@@ -214,12 +214,12 @@ def arrival_alias(filename: str) -> str:
 
 
 def list_arrival_photos(root_path) -> list[str]:
-    folder = Path(root_path) / "static" / "catalogue" / "new-arrivals"
+    folder = Path(root_path) / "static" / "catalogue" / "by-barcode"
     if not folder.is_dir():
         return []
     return sorted(
-        path.name for path in folder.iterdir()
-        if path.is_file() and path.suffix.lower() == ".webp" and path.name.startswith("IMG-")
+        path.name.removeprefix("PENDING-BARCODE-NEW-ARRIVAL-") for path in folder.iterdir()
+        if path.is_file() and path.suffix.lower() == ".webp" and path.name.startswith("PENDING-BARCODE-NEW-ARRIVAL-")
     )
 
 

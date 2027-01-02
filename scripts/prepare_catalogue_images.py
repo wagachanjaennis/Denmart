@@ -63,7 +63,7 @@ def key_for(product) -> str:
     if barcode:
         return barcode
     identity = clean(f"{getattr(product, 'name', '')}|{getattr(product, 'brand', '')}").casefold()
-    return "name-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+    return "PENDING-BARCODE-NAME-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
 
 
 def load_json(path: Path, default):

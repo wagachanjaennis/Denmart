@@ -17,7 +17,7 @@ from models import Product, ProductImage
 def restore_recovered_product_photos() -> dict:
     root = Path(__file__).resolve().parents[1]
     manifest_path = root / "data" / "recovered_product_photo_manifest.json"
-    photo_dir = root / "static" / "catalogue" / "recovered-db-cache"
+    photo_dir = root / "static" / "catalogue" / "by-barcode"
     if not manifest_path.is_file():
         return {"found": 0, "restored": 0, "skipped": 0, "message": "No recovered photo manifest."}
     try:

@@ -94,10 +94,11 @@ def main():
     if not (project_root / "static").is_dir():
         raise SystemExit(f"Project static folder not found: {project_root / 'static'}")
     out.mkdir(parents=True, exist_ok=True)
-    vault = out / "static" / "catalogue" / "github-vault"
-    if vault.exists():
-        shutil.rmtree(vault)
-    vault.mkdir(parents=True, exist_ok=True)
+    obsolete_vault = out / "static" / "catalogue" / "github-vault"
+    if obsolete_vault.exists():
+        shutil.rmtree(obsolete_vault)
+    barcode_images = out / "static" / "catalogue" / "by-barcode"
+    barcode_images.mkdir(parents=True, exist_ok=True)
     seed_dir = out / "seed"
     seed_dir.mkdir(parents=True, exist_ok=True)
 
@@ -122,6 +123,8 @@ def main():
     mapped = 0
     external_fallbacks = []
     product_rows = []
+    seen_image_hashes = {}
+    duplicate_images_skipped = []
 
     for pid, product in products.items():
         rows = sorted(pi_by_product.get(pid, []), key=lambda x: (
@@ -150,11 +153,23 @@ def main():
         if chosen:
             original_ref, chosen_row, (blob, ext, kind) = chosen
             sha = hashlib.sha256(blob).hexdigest()
-            filename = sha + ext
-            dest = vault / filename
-            if not dest.exists():
-                dest.write_bytes(blob)
-            asset_path = "/static/catalogue/github-vault/" + filename
+            prior_owner = seen_image_hashes.get(sha)
+            if prior_owner and prior_owner != pid:
+                duplicate_images_skipped.append({"product_id": pid, "duplicate_of": prior_owner,
+                                                 "product_name": product.get("name"), "sha256": sha})
+                # Retain the source DB rows in the seed rather than creating a
+                # second byte-identical file under another barcode.
+                product_image_rows.extend(rows)
+                product_rows.append(p_copy)
+                continue
+            seen_image_hashes[sha] = pid
+            barcode = str(product.get("barcode") or "").strip()
+            safe_barcode = barcode if re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode) else ""
+            safe_pid = re.sub(r"[^A-Za-z0-9_-]", "-", pid)[:60]
+            filename = (safe_barcode or f"PENDING-BARCODE-EXPORT-{safe_pid}") + ext
+            dest = barcode_images / filename
+            dest.write_bytes(blob)
+            asset_path = "/static/catalogue/by-barcode/" + filename
             p_copy["image_url"] = asset_path
             source_type = str((chosen_row or {}).get("source_type") or ("PRODUCT_FIELD" if kind == "data_uri" else "PROJECT_STATIC"))
             created_at = str((chosen_row or {}).get("created_at") or product.get("updated_at") or "")
@@ -163,7 +178,7 @@ def main():
                 "product_slug": product.get("slug"),
                 "brand": product.get("brand"),
                 "image_url": asset_path,
-                "asset_file": "static/catalogue/github-vault/" + filename,
+                "asset_file": "static/catalogue/by-barcode/" + filename,
                 "sha256": sha,
                 "bytes": len(blob),
                 "source_type": source_type,
@@ -202,7 +217,8 @@ def main():
         "format": "denmart-github-media-v1",
         "generated_at": generated_at,
         "image_count": mapped,
-        "unique_asset_count": len({v["sha256"] for v in manifest_items.values()}),
+        "unique_asset_count": len(seen_image_hashes),
+        "duplicate_images_skipped": duplicate_images_skipped,
         "external_fallback_count": len(external_fallbacks),
         "images": manifest_items,
         "external_fallbacks": external_fallbacks,
@@ -231,12 +247,12 @@ def main():
     (seed_dir / "catalogue_seed.json").write_text(json.dumps(seed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     conn.close()
 
-    total_bytes = sum(p.stat().st_size for p in vault.glob("*"))
+    total_bytes = sum(p.stat().st_size for p in barcode_images.glob("*"))
     print(json.dumps({
         "exported_products": len(products),
         "canonical_product_images": mapped,
-        "unique_image_assets": len(list(vault.glob("*"))),
-        "vault_bytes": total_bytes,
+        "unique_image_assets": len(list(barcode_images.glob("*"))),
+        "barcode_image_bytes": total_bytes,
         "external_fallbacks_not_bundled": len(external_fallbacks),
         "seed_tables": seed["table_counts"],
         "output_root": str(out),

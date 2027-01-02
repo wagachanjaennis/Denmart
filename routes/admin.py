@@ -160,11 +160,11 @@ def _set_product_image(product, data_url, source_type="ADMIN_UPLOAD"):
         saved_source = "PENDING_BARCODE"
 
     project_root = Path(__file__).resolve().parents[1]
-    image_directory = project_root / "static" / "catalogue" / "products" / "by-barcode"
+    image_directory = project_root / "static" / "catalogue" / "by-barcode"
     image_directory.mkdir(parents=True, exist_ok=True)
     destination = image_directory / filename
     destination.write_bytes(webp_bytes)
-    image_url = f"/static/catalogue/products/by-barcode/{filename}"
+    image_url = f"/static/catalogue/by-barcode/{filename}"
     product.image_url = image_url
     ProductImage.query.filter_by(product_id=product.id).delete(synchronize_session=False)
     db.session.add(ProductImage(
@@ -506,7 +506,7 @@ def storefront_order():
                         image_data = _uploaded_product_image(upload, product.name)
                         if image_data: _set_product_image(product, image_data, source_type="ADMIN_UPLOAD")
                     elif photo_url:
-                        expected_photo = f"/static/catalogue/products/by-barcode/{str(product.barcode or '').strip()}.webp"
+                        expected_photo = f"/static/catalogue/by-barcode/{str(product.barcode or '').strip()}.webp"
                         if not product.barcode or photo_url.split("?", 1)[0] != expected_photo:
                             raise ValueError(f"{product.name}: choose its matching barcode photo or upload a verified image from your device.")
                         image_path = Path(current_app.static_folder or "static") / expected_photo.removeprefix("/static/")

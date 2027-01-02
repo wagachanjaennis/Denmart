@@ -39,7 +39,7 @@ PRIORITY = ROOT / "data" / "catalogue_image_priority.json"
 PRODUCT_INDEX = ROOT / "data" / "catalogue_product_index.json"
 SOURCES = ROOT / "data" / "catalogue_image_sources.json"
 MANIFEST = ROOT / "static" / "catalogue" / "catalogue-image-manifest.json"
-CACHE = ROOT / "static" / "catalogue" / "products"
+CACHE = ROOT / "static" / "catalogue" / "by-barcode"
 REPORT = ROOT / "data" / "github_catalogue_image_report.json"
 BATCH_SIZE = 100
 TIMEOUT = float(os.getenv("PRODUCT_IMAGE_BUILD_TIMEOUT", "8"))
@@ -322,7 +322,7 @@ def main() -> int:
     for i in range(1,15):
         (CACHE/f"{i:03d}").mkdir(parents=True,exist_ok=True)
 
-    manifest=load_json(MANIFEST,{"version":"2026-09-22-real-v1","image_prefix":"/static/catalogue/products/","batch_size":100,"priority_count":len(priority),"products":{}})
+    manifest=load_json(MANIFEST,{"version":"2026-09-22-real-v1","image_prefix":"/static/catalogue/","batch_size":100,"priority_count":len(priority),"products":{}})
     manifest.setdefault("products",{})
     # Purge stale references to illustration files or photos that are no longer shipped.
     # The manifest may retain old IDs, but they are never treated as real unless the file exists.
@@ -331,7 +331,9 @@ def main() -> int:
             continue
         stale_url = str(stale_entry.get("url") or "").strip()
         if not stale_url.startswith("/static/") and stale_entry.get("file"):
-            stale_url = "/static/catalogue/products/" + str(stale_entry.get("file") or "").lstrip("/")
+            relative_file = str(stale_entry.get("file") or "").lstrip("/")
+            stale_url = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                         else "/static/catalogue/products/" + relative_file)
         rel = stale_url.split("?", 1)[0].removeprefix("/static/") if stale_url.startswith("/static/") else ""
         stale_path = (ROOT / "static" / rel).resolve() if rel else None
         try:
@@ -344,9 +346,9 @@ def main() -> int:
     def one(idx,p):
         batch=f"{(idx//BATCH_SIZE)+1:03d}"
         barcode=str(p.get("barcode") or "").strip()
-        if not barcode:
-            return idx,p,batch,None,None,[],"missing barcode"
-        dest=CACHE/batch/f"{barcode}.webp"
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
+            return idx,p,batch,None,None,[],"missing or invalid barcode"
+        dest=CACHE/f"{barcode}.webp"
         candidates=source_candidates(p,sources,curated_owner)
         last_errors=[]
         for url,sc,meta in candidates:
@@ -414,8 +416,8 @@ def main() -> int:
         entry={
             "name":p.get("name",""),"brand":p.get("brand","") or "","barcode":str(p.get("barcode") or ""),
             "priority_rank":int(p.get("rank",idx)),"batch":batch,
-            "url":f"/static/catalogue/products/{batch}/{dest.name if dest else (str(p.get('barcode') or 'unknown')+'.webp')}?v={hashlib.sha256(photo).hexdigest()[:10]}" if src and photo else f"/static/catalogue/products/{batch}/{dest.name if dest else (str(p.get('barcode') or 'unknown')+'.webp')}",
-            "file":f"{batch}/{dest.name if dest else (str(p.get('barcode') or 'unknown')+'.webp')}",
+            "url":f"/static/catalogue/by-barcode/{dest.name}?v={hashlib.sha256(photo).hexdigest()[:10]}" if src and photo else f"/static/catalogue/by-barcode/{dest.name if dest else 'PENDING-BARCODE-' + str(p.get('product_id') or key) + '.webp'}",
+            "file":f"by-barcode/{dest.name if dest else 'PENDING-BARCODE-' + str(p.get('product_id') or key) + '.webp'}",
         }
         if src and photo:
             url,sc,meta=src
@@ -432,7 +434,8 @@ def main() -> int:
         report["products"][key]=entry
 
     # Never carry forward an old generated status for the priority set.
-    manifest["version"]="2026-12-16-real-all-products-v4"
+    manifest["version"]="2027-01-02-canonical-barcode-folder-v1"
+    manifest["image_prefix"]="/static/catalogue/"
     manifest["batch_size"]=BATCH_SIZE
     manifest["priority_count"]=len(priority)
     MANIFEST.parent.mkdir(parents=True,exist_ok=True)

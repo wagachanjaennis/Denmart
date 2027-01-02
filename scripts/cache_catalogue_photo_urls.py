@@ -39,7 +39,7 @@ def key_for(row):
     if barcode:
         return barcode
     stable = " ".join(f"{row['name'] or ''} {row['brand'] or ''}".split()).casefold()
-    return "name-" + hashlib.sha256(stable.encode("utf-8")).hexdigest()[:20]
+    return "PENDING-BARCODE-NAME-" + hashlib.sha256(stable.encode("utf-8")).hexdigest()[:20]
 
 
 def normalized(value):

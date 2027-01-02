@@ -310,8 +310,11 @@ def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
     value = str(raw_url or "").strip()
     if value.startswith("/static/catalogue/by-barcode/"):
         barcode = str(getattr(product, "barcode", "") or "").strip()
-        expected = f"/static/catalogue/by-barcode/{barcode}.webp"
-        return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode) and value.split("?", 1)[0] == expected and _local_static_image(expected))
+        allowed = {f"/static/catalogue/by-barcode/{barcode}{ext}"
+                   for ext in (".webp", ".png", ".jpg", ".jpeg", ".avif")}
+        candidate = value.split("?", 1)[0]
+        return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode)
+                    and candidate in allowed and _local_static_image(candidate))
     if not value.startswith("/static/catalogue/products/"):
         return True
     product_id = str(getattr(product, "id", "") or "").strip()
@@ -325,8 +328,8 @@ def _verified_local_catalogue_photo(product, raw_url: str) -> bool:
         candidate = str(item.get("url") or "").strip()
         if not candidate.startswith("/static/") and item.get("file"):
             relative_file = str(item.get("file") or "").lstrip("/")
-        candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
-                     else "/static/catalogue/products/" + relative_file)
+            candidate = ("/static/catalogue/" + relative_file if relative_file.startswith("by-barcode/")
+                         else "/static/catalogue/products/" + relative_file)
         if candidate.startswith("/static/catalogue/products/"):
             candidates.append(urlsplit(candidate).path)
     return urlsplit(value).path in set(candidates)
@@ -370,8 +373,11 @@ def product_image_sources(product) -> list[str]:
     barcode = str(getattr(product, "barcode", "") or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
         return []
-    candidate = f"/static/catalogue/by-barcode/{barcode}.webp"
-    return [candidate] if _local_static_image(candidate) else []
+    for extension in (".webp", ".png", ".jpg", ".jpeg", ".avif"):
+        candidate = f"/static/catalogue/by-barcode/{barcode}{extension}"
+        if _local_static_image(candidate):
+            return [candidate]
+    return []
 
 
 def product_image_source(product, index: int = 0) -> str:

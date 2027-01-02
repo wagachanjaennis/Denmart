@@ -1,0 +1,2727 @@
+{
+  "version": "2027-01-02-catalogue-image-consolidation-v1",
+  "canonical_directory": "static/catalogue/by-barcode/",
+  "initial_canonical_images": 645,
+  "final_canonical_images": 776,
+  "moved_count": 131,
+  "moved_by_kind": {
+    "recovered_manifest_match": 39,
+    "new_arrival_pending": 10,
+    "legacy_uuid_unmapped": 9,
+    "price_update_pending": 66,
+    "github_vault_unmapped": 7
+  },
+  "deleted_or_deduplicated_source_count": 384,
+  "duplicate_or_placeholder_count": 253,
+  "legacy_alias_count": 278,
+  "moved": [
+    {
+      "source": "static/catalogue/recovered-db-cache/290113426517.webp",
+      "target": "static/catalogue/by-barcode/290113426517.webp",
+      "blob_sha": "26b58b656f32dea17e39c03a3713c5e0a2068b0a",
+      "bytes": 17478,
+      "kind": "recovered_manifest_match",
+      "barcode": "290113426517",
+      "product_name": "Unga Exe All Purpose Flour 2kg"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290113633587.webp",
+      "target": "static/catalogue/by-barcode/290113633587.webp",
+      "blob_sha": "f94f89a5ab3891983ca9980ce8a480560363189b",
+      "bytes": 6680,
+      "kind": "recovered_manifest_match",
+      "barcode": "290113633587",
+      "product_name": "Fanta Orange 300ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290114042240.webp",
+      "target": "static/catalogue/by-barcode/290114042240.webp",
+      "blob_sha": "63591b764807ac2ff3679e52cec829a2ed2d5cd0",
+      "bytes": 16726,
+      "kind": "recovered_manifest_match",
+      "barcode": "290114042240",
+      "product_name": "Chupa Chups Lollipops 10s"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290176897535.webp",
+      "target": "static/catalogue/by-barcode/290176897535.webp",
+      "blob_sha": "fede704d867417f79e98809b8fac4876e736826a",
+      "bytes": 11522,
+      "kind": "recovered_manifest_match",
+      "barcode": "290176897535",
+      "product_name": "Nestle KitKat 4 Finger"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290192506825.webp",
+      "target": "static/catalogue/by-barcode/290192506825.webp",
+      "blob_sha": "9d488fbdb93b5229302a267a9cdd1e3e55c4c815",
+      "bytes": 9942,
+      "kind": "recovered_manifest_match",
+      "barcode": "290192506825",
+      "product_name": "Nescafe Gold 100g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290195174490.webp",
+      "target": "static/catalogue/by-barcode/290195174490.webp",
+      "blob_sha": "4d9399967a7ca6f02363012c55f0ba84e1d05bf8",
+      "bytes": 7912,
+      "kind": "recovered_manifest_match",
+      "barcode": "290195174490",
+      "product_name": "Listerine Mouthwash 250ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290195945435.webp",
+      "target": "static/catalogue/by-barcode/290195945435.webp",
+      "blob_sha": "510e6118137525cfeca0855872e4a54af5b5e43e",
+      "bytes": 4924,
+      "kind": "recovered_manifest_match",
+      "barcode": "290195945435",
+      "product_name": "Axe Deodorant Spray 150ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290202697197.webp",
+      "target": "static/catalogue/by-barcode/290202697197.webp",
+      "blob_sha": "bd5eebf6d2cb27c9f9578daf550c99ea5d2639d6",
+      "bytes": 6794,
+      "kind": "recovered_manifest_match",
+      "barcode": "290202697197",
+      "product_name": "Rexona Women 50ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290221350055.webp",
+      "target": "static/catalogue/by-barcode/290221350055.webp",
+      "blob_sha": "46c1fdb5d61fff722e42b50500ad4c81b55fea3d",
+      "bytes": 15832,
+      "kind": "recovered_manifest_match",
+      "barcode": "290221350055",
+      "product_name": "Corn Flakes 250g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290231534777.webp",
+      "target": "static/catalogue/by-barcode/290231534777.webp",
+      "blob_sha": "9d953438d488ecb280be94639d55bf08b8313b32",
+      "bytes": 16724,
+      "kind": "recovered_manifest_match",
+      "barcode": "290231534777",
+      "product_name": "Coca-Cola 300ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290266796387.webp",
+      "target": "static/catalogue/by-barcode/290266796387.webp",
+      "blob_sha": "6be39e46ee3a5256662527bb9b3d183917b96c95",
+      "bytes": 24938,
+      "kind": "recovered_manifest_match",
+      "barcode": "290266796387",
+      "product_name": "Golden Fry Cooking Oil 5L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290286793752.webp",
+      "target": "static/catalogue/by-barcode/290286793752.webp",
+      "blob_sha": "44f509eb7b670633af1ee5bf6157c9f81392525d",
+      "bytes": 18844,
+      "kind": "recovered_manifest_match",
+      "barcode": "290286793752",
+      "product_name": "Daawat Basmati Rice 1kg"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290308914517.webp",
+      "target": "static/catalogue/by-barcode/290308914517.webp",
+      "blob_sha": "2a27bd284aac91ef927e931d06c878caa68a6241",
+      "bytes": 7772,
+      "kind": "recovered_manifest_match",
+      "barcode": "290308914517",
+      "product_name": "Monster Energy Drink 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290339610443.webp",
+      "target": "static/catalogue/by-barcode/290339610443.webp",
+      "blob_sha": "d839b1230bccf4d1abbbe750eb68060fce662916",
+      "bytes": 12534,
+      "kind": "recovered_manifest_match",
+      "barcode": "290339610443",
+      "product_name": "Nivea Body Lotion 400ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290344328940.webp",
+      "target": "static/catalogue/by-barcode/290344328940.webp",
+      "blob_sha": "1157f810eb86df41a9d6cee25ac351e57e3867a1",
+      "bytes": 6278,
+      "kind": "recovered_manifest_match",
+      "barcode": "290344328940",
+      "product_name": "Daima Fresh Milk 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290345072629.webp",
+      "target": "static/catalogue/by-barcode/290345072629.webp",
+      "blob_sha": "c90f3e4f8109c3302b8642d895bab6d1cdaa1a03",
+      "bytes": 32922,
+      "kind": "recovered_manifest_match",
+      "barcode": "290345072629",
+      "product_name": "Rina Cooking Oil 2L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290348480799.webp",
+      "target": "static/catalogue/by-barcode/290348480799.webp",
+      "blob_sha": "d8e884537281ed982226aa5490cebb6aced2b27c",
+      "bytes": 30946,
+      "kind": "recovered_manifest_match",
+      "barcode": "290348480799",
+      "product_name": "Brookside Natural Yoghurt 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290370558069.webp",
+      "target": "static/catalogue/by-barcode/290370558069.webp",
+      "blob_sha": "26f87332bd0192a5d07fd48942709dcb7bffddd7",
+      "bytes": 8580,
+      "kind": "recovered_manifest_match",
+      "barcode": "290370558069",
+      "product_name": "Rexona Men 50ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290411564463.webp",
+      "target": "static/catalogue/by-barcode/290411564463.webp",
+      "blob_sha": "36e2b3270a1a223c92e0113b834c5b7ed2231cc5",
+      "bytes": 4136,
+      "kind": "recovered_manifest_match",
+      "barcode": "290411564463",
+      "product_name": "Tresemme Shampoo 400ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290447164353.webp",
+      "target": "static/catalogue/by-barcode/290447164353.webp",
+      "blob_sha": "731f69b94a8bc328b7aedba1fb5f1ee7e16015d8",
+      "bytes": 21374,
+      "kind": "recovered_manifest_match",
+      "barcode": "290447164353",
+      "product_name": "Golden Fry Cooking Oil 3L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290451662491.webp",
+      "target": "static/catalogue/by-barcode/290451662491.webp",
+      "blob_sha": "31a6522d189ca11bb6472bb111c3d686454b9547",
+      "bytes": 13338,
+      "kind": "recovered_manifest_match",
+      "barcode": "290451662491",
+      "product_name": "Cooking Bananas 1kg"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290458997071.webp",
+      "target": "static/catalogue/by-barcode/290458997071.webp",
+      "blob_sha": "d44a8c3015976ca2cb2d0e36f9637d051a4181f5",
+      "bytes": 12018,
+      "kind": "recovered_manifest_match",
+      "barcode": "290458997071",
+      "product_name": "Delamere Strawberry Yoghurt 250ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290464221655.webp",
+      "target": "static/catalogue/by-barcode/290464221655.webp",
+      "blob_sha": "8659790261a4c893f0a1b96cf8ecd78a50ab12d3",
+      "bytes": 6002,
+      "kind": "recovered_manifest_match",
+      "barcode": "290464221655",
+      "product_name": "Axe Deodorant Spray 100ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290494140514.webp",
+      "target": "static/catalogue/by-barcode/290494140514.webp",
+      "blob_sha": "a0cb5b0637d4ae1364781c688019892f9f4f3962",
+      "bytes": 14674,
+      "kind": "recovered_manifest_match",
+      "barcode": "290494140514",
+      "product_name": "Nestle Milo 400g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290500287192.webp",
+      "target": "static/catalogue/by-barcode/290500287192.webp",
+      "blob_sha": "e30ebe2d3169793f4127325f2bbf320d4e51704b",
+      "bytes": 17078,
+      "kind": "recovered_manifest_match",
+      "barcode": "290500287192",
+      "product_name": "Kericho Gold Tea Bags 100s"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290582158580.webp",
+      "target": "static/catalogue/by-barcode/290582158580.webp",
+      "blob_sha": "b72ac392c9fad36230fdeeef7caa1d0881a6d3f4",
+      "bytes": 7614,
+      "kind": "recovered_manifest_match",
+      "barcode": "290582158580",
+      "product_name": "Bananas 1kg"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290624186356.webp",
+      "target": "static/catalogue/by-barcode/290624186356.webp",
+      "blob_sha": "a08162b762979c9492a9bb29c2c22c5afdfa17e7",
+      "bytes": 14138,
+      "kind": "recovered_manifest_match",
+      "barcode": "290624186356",
+      "product_name": "Instant Noodles Beef 5 Pack"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290626263494.webp",
+      "target": "static/catalogue/by-barcode/290626263494.webp",
+      "blob_sha": "29d5ddd6432fc9db54eb103f51a6a7d6ab06b950",
+      "bytes": 14978,
+      "kind": "recovered_manifest_match",
+      "barcode": "290626263494",
+      "product_name": "Sprite 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290629375926.webp",
+      "target": "static/catalogue/by-barcode/290629375926.webp",
+      "blob_sha": "8b52e8e7383989d7181e0505d3299625b04f45df",
+      "bytes": 13774,
+      "kind": "recovered_manifest_match",
+      "barcode": "290629375926",
+      "product_name": "Golden Fry Cooking Oil 1L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290640937066.webp",
+      "target": "static/catalogue/by-barcode/290640937066.webp",
+      "blob_sha": "b367609cf1de65626528ce053bee6e7ba5c3c1e3",
+      "bytes": 13616,
+      "kind": "recovered_manifest_match",
+      "barcode": "290640937066",
+      "product_name": "Fanta Orange 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290660261960.webp",
+      "target": "static/catalogue/by-barcode/290660261960.webp",
+      "blob_sha": "65da6bddb29141095b23b13c91e0bb8f84caebc4",
+      "bytes": 6304,
+      "kind": "recovered_manifest_match",
+      "barcode": "290660261960",
+      "product_name": "Fresh Eggs Tray 30 Pack"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290684257381.webp",
+      "target": "static/catalogue/by-barcode/290684257381.webp",
+      "blob_sha": "94c69c70e1b21d0e1c708e051e3a048286497919",
+      "bytes": 2440,
+      "kind": "recovered_manifest_match",
+      "barcode": "290684257381",
+      "product_name": "Ilara Fresh Milk 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290714675470.webp",
+      "target": "static/catalogue/by-barcode/290714675470.webp",
+      "blob_sha": "3a5b1b96dcd97b163aaf3d3c124f69ab4af403a8",
+      "bytes": 10774,
+      "kind": "recovered_manifest_match",
+      "barcode": "290714675470",
+      "product_name": "Head & Shoulders 180ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290749829796.webp",
+      "target": "static/catalogue/by-barcode/290749829796.webp",
+      "blob_sha": "f0aa3c7532cef8617dc092f038831696d3bb498a",
+      "bytes": 9204,
+      "kind": "recovered_manifest_match",
+      "barcode": "290749829796",
+      "product_name": "Cadbury Dairy Milk 180g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290859359348.webp",
+      "target": "static/catalogue/by-barcode/290859359348.webp",
+      "blob_sha": "6227e706c15e50e809852dd4281a5614e2cbc3bd",
+      "bytes": 44536,
+      "kind": "recovered_manifest_match",
+      "barcode": "290859359348",
+      "product_name": "Colgate Maximum Cavity Protection 100ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290940887686.webp",
+      "target": "static/catalogue/by-barcode/290940887686.webp",
+      "blob_sha": "fd8f8e02175d0cb092cb3e5ad4c379ae2ba983c7",
+      "bytes": 15094,
+      "kind": "recovered_manifest_match",
+      "barcode": "290940887686",
+      "product_name": "Penne Pasta 500g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290948052720.webp",
+      "target": "static/catalogue/by-barcode/290948052720.webp",
+      "blob_sha": "71c46f77daf2a2f09b79b23128f651d18b691941",
+      "bytes": 19848,
+      "kind": "recovered_manifest_match",
+      "barcode": "290948052720",
+      "product_name": "Omo Detergent 1kg"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290955328334.webp",
+      "target": "static/catalogue/by-barcode/290955328334.webp",
+      "blob_sha": "67a9da0c13773913377cf9fc746be53b2a6aa300",
+      "bytes": 16482,
+      "kind": "recovered_manifest_match",
+      "barcode": "290955328334",
+      "product_name": "Fanta Orange 1.25L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290974249327.webp",
+      "target": "static/catalogue/by-barcode/290974249327.webp",
+      "blob_sha": "3d081c84835d5a5a594046b41ea6580ea97b1802",
+      "bytes": 5872,
+      "kind": "recovered_manifest_match",
+      "barcode": "290974249327",
+      "product_name": "Axe Dark Temptation 150ml"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0039.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0039.webp",
+      "blob_sha": "eb9dd3b8d27ff4a76e5b4221e240e82d955309f3",
+      "bytes": 172650,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0040.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0040.webp",
+      "blob_sha": "81dab5540a84b8e12d8499c0148904df52665b18",
+      "bytes": 156714,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0042.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0042.webp",
+      "blob_sha": "62a79a5bd318f61b04c3ae4ad91af6c8db133b92",
+      "bytes": 167684,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0043.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0043.webp",
+      "blob_sha": "092990a883f8c26128213535fc170d9997dabe99",
+      "bytes": 194232,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0044.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0044.webp",
+      "blob_sha": "1bf42825fb1aa29ba6644268a4c3ffc1ce4dda3c",
+      "bytes": 131380,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0045.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0045.webp",
+      "blob_sha": "b8403daa9a56533f6a719f3dbf05c67881270f13",
+      "bytes": 230542,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0046.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0046.webp",
+      "blob_sha": "768cbce7785eeca89b3dab8af9117edb1e79fccb",
+      "bytes": 192746,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0047.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0047.webp",
+      "blob_sha": "e0f2053f434b77f0267fc09208935f36670b40c8",
+      "bytes": 237078,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0048.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0048.webp",
+      "blob_sha": "47bb8703dcfce21b679f780699be71e0b4cc2132",
+      "bytes": 359550,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0050.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0050.webp",
+      "blob_sha": "bb10a666946e9127862cd0836ae9ddb8de28d9e0",
+      "bytes": 261888,
+      "kind": "new_arrival_pending"
+    },
+    {
+      "source": "catalogue/products/0c88f407-d022-40a1-9328-ae6da20ad8cd.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-0c88f407-d022-40a1-9328-ae6da20ad8cd.webp",
+      "blob_sha": "d20e524e36c2ee91ce78fce74e6618ac9a2dbf07",
+      "bytes": 9692,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/0e958bdb-ba37-46eb-8e5b-994a72c86ded.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-0e958bdb-ba37-46eb-8e5b-994a72c86ded.webp",
+      "blob_sha": "089fb023f1b68312e31100e2739de7405b4a616d",
+      "bytes": 9804,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/1a54816f-9b63-4925-ad16-6a964ee8e94b.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-1a54816f-9b63-4925-ad16-6a964ee8e94b.webp",
+      "blob_sha": "379f9d26bb90431e28ac0fd8528ff7ecb686a729",
+      "bytes": 9112,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/1e6be269-6e6a-414d-acf6-bd7ca904b289.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-1e6be269-6e6a-414d-acf6-bd7ca904b289.webp",
+      "blob_sha": "ffedf34991dc69df773513634dd0008b107f1484",
+      "bytes": 9580,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/1eedf08d-2a2d-4fd4-b506-e40f367b8472.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-1eedf08d-2a2d-4fd4-b506-e40f367b8472.webp",
+      "blob_sha": "45090ff06ff37b1f560e3b43e6792545383c576d",
+      "bytes": 8794,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/1efad870-52c7-43c4-847d-a409995586d2.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-1efad870-52c7-43c4-847d-a409995586d2.webp",
+      "blob_sha": "40af28f1fdba8c1a0d0b79abd4ddee9af59704f7",
+      "bytes": 9876,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/1fd54cb2-83e5-4a52-b709-b029bed6e34c.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-1fd54cb2-83e5-4a52-b709-b029bed6e34c.webp",
+      "blob_sha": "370d5cf128bb43033e09a61d0532df51aab32041",
+      "bytes": 10096,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/1fff433f-5d17-477e-8fa9-ff8b4082955a.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-1fff433f-5d17-477e-8fa9-ff8b4082955a.webp",
+      "blob_sha": "d2de5ad0ec21b3d39b98b72d02cd720cf1ddcc29",
+      "bytes": 9920,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "catalogue/products/2d280c07-fede-448b-8e84-0bce75d1dd2e.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-LEGACY-2d280c07-fede-448b-8e84-0bce75d1dd2e.webp",
+      "blob_sha": "c8c003ccbdd19e08caa246ddb364fd85e3b0c68a",
+      "bytes": 10778,
+      "kind": "legacy_uuid_unmapped"
+    },
+    {
+      "source": "static/catalogue/price-update-images/016b5m4b.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-016b5m4b-d25a16a7.png",
+      "blob_sha": "d25a16a78c9ce1b496d0af659cc3ccf85a9e90c1",
+      "bytes": 37575,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/0kul4c9j.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-0kul4c9j-c829445d.png",
+      "blob_sha": "c829445d360a6c557f915fcd9b98ec19c25c95aa",
+      "bytes": 70125,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/0n9a32ow.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-0n9a32ow-6421e582.png",
+      "blob_sha": "6421e5821cd9636b68766c3703431a3810cece82",
+      "bytes": 654544,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/0rhdxb2f.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-0rhdxb2f-8f137984.png",
+      "blob_sha": "8f1379845fd26e909ac831fff4f13546657f6802",
+      "bytes": 1975294,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/0wxvapa4.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-0wxvapa4-39b1b954.png",
+      "blob_sha": "39b1b954f5500234d93eeb17496ea25805298bbb",
+      "bytes": 66985,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/1z49wiuo.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-1z49wiuo-a0795bc7.png",
+      "blob_sha": "a0795bc7d4b5a37e510f08d328cd4dbd12007dc8",
+      "bytes": 37203,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/2llec6yr.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-2llec6yr-5a4cbebc.png",
+      "blob_sha": "5a4cbebc20941018fbac067c52854a8f37a931c7",
+      "bytes": 72505,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/2rtsyrzg.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-2rtsyrzg-569dbf89.png",
+      "blob_sha": "569dbf89b8745bb661c4a452701381a553b47a91",
+      "bytes": 80369,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/3b6d7b2e.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-3b6d7b2e-ffb21ec6.png",
+      "blob_sha": "ffb21ec6f6f9f50275425f27c425a03111a5c031",
+      "bytes": 75079,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/47w1sr9q.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-47w1sr9q-0e15b0aa.png",
+      "blob_sha": "0e15b0aa01498c839a1a97f84a2fa4843a09bcdd",
+      "bytes": 84411,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/4eol3z6x.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-4eol3z6x-cf3de9ec.png",
+      "blob_sha": "cf3de9ec56f0d25b34f69f7136c06a4f6e2d1856",
+      "bytes": 72407,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/4gtc1cx9.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-4gtc1cx9-3e24279a.png",
+      "blob_sha": "3e24279a87fb6711d50419b2051b13e9b4da7c84",
+      "bytes": 1364941,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/4rt48gos.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-4rt48gos-71caff3f.png",
+      "blob_sha": "71caff3f00d8ea5d8ae09303e45b5e52b93742cd",
+      "bytes": 16625,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/5knlioie.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-5knlioie-caae04f2.png",
+      "blob_sha": "caae04f2bf2f8cbddd8f92eb535c311cf2211a64",
+      "bytes": 785585,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/5ndjzil3.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-5ndjzil3-e44f8e07.png",
+      "blob_sha": "e44f8e0774072dc74fa72507af4c19d8c32fd485",
+      "bytes": 1007631,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/5qavs84u.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-5qavs84u-5403898a.png",
+      "blob_sha": "5403898af284e35fe64e0931266d161c5a172e22",
+      "bytes": 223617,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/61g2lssl.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-61g2lssl-20a6d598.png",
+      "blob_sha": "20a6d5982d0321e97730e1d448dab57b9522260e",
+      "bytes": 201998,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/624gv9rr.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-624gv9rr-4939a1c3.png",
+      "blob_sha": "4939a1c329f9b2231cf588c1ced00cdbd9bed8cf",
+      "bytes": 32553,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/6j0trry4.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-6j0trry4-69f90e8b.png",
+      "blob_sha": "69f90e8b39a36b9e5d9347a2564dc1017bb722d6",
+      "bytes": 42446,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/7gu6s28e.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-7gu6s28e-76883373.png",
+      "blob_sha": "7688337363b5192c0920ff9bbee14c51a9e244d1",
+      "bytes": 32505,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/7x5fp9hm.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-7x5fp9hm-8e96f622.png",
+      "blob_sha": "8e96f62289b23bd25128b37de46b3b6af51a6e67",
+      "bytes": 242566,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/8lcsetg4.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-8lcsetg4-c49fd485.png",
+      "blob_sha": "c49fd485b1524116c3b945b43019fedb9a37bc50",
+      "bytes": 60985,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/8yyn0ndp.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-8yyn0ndp-25f40371.png",
+      "blob_sha": "25f403710fdfa454d581e8888b27b2f72d5219ab",
+      "bytes": 101084,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/9utssatn.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-9utssatn-a0be5b1d.png",
+      "blob_sha": "a0be5b1d3e3a17a12d9634dca66366ebe27b7fa3",
+      "bytes": 35448,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/aqa92kgx.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-aqa92kgx-6c775aa0.png",
+      "blob_sha": "6c775aa06c48100f728448f06aeae2b49dc6589a",
+      "bytes": 574731,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/awwx5xwm.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-awwx5xwm-1002c317.png",
+      "blob_sha": "1002c317a14ba1e156e1c02637e6e5d15a1324cd",
+      "bytes": 25901,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/bah8g4y8.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-bah8g4y8-4471a0a7.png",
+      "blob_sha": "4471a0a72c0a20f471b3a0ab7217a043850eeaa3",
+      "bytes": 481016,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/bte7imzj.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-bte7imzj-dee27251.png",
+      "blob_sha": "dee27251f4f085ec0b5379438a9da3d764e7aed1",
+      "bytes": 42535,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/cwmt0n08.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-cwmt0n08-712b3a7e.png",
+      "blob_sha": "712b3a7edf3127e3f077e6cde315a53bdfd7072c",
+      "bytes": 1679486,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/denppywr.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-denppywr-9d41cb15.png",
+      "blob_sha": "9d41cb15cc5cb6cc93ee3dbacd94da0533a60151",
+      "bytes": 75042,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/dmo1q78c.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-dmo1q78c-548b8924.png",
+      "blob_sha": "548b8924a806d6c87a38c9463204e03f7b01a944",
+      "bytes": 86102,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/eatb8wpd.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-eatb8wpd-22d9f73e.png",
+      "blob_sha": "22d9f73ea27bb38b43f06ac193c13d21aa6739e1",
+      "bytes": 80514,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/g6xrpbnb.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-g6xrpbnb-7b669113.png",
+      "blob_sha": "7b669113d1ba26a990df265fa548e8666d5361a2",
+      "bytes": 1606056,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/gknx563s.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-gknx563s-6e3b00bf.png",
+      "blob_sha": "6e3b00bfcb52309f6eb78898a50cc7a59757932b",
+      "bytes": 46425,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/iry7pa1w.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-iry7pa1w-d7ca1b43.png",
+      "blob_sha": "d7ca1b43eaf710bd8069fe3b3618286f7da3b93c",
+      "bytes": 95900,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/j461dspu.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-j461dspu-0e7ea899.png",
+      "blob_sha": "0e7ea899efdb56ec58e49ead811c4c92601c346b",
+      "bytes": 27818,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/jabmyune.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-jabmyune-c55b61dc.png",
+      "blob_sha": "c55b61dc3cafd3dac81b078e7dd4a60ad5fc8f7d",
+      "bytes": 1771742,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/jh4iphvn.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-jh4iphvn-50f6a140.png",
+      "blob_sha": "50f6a1400623362e26b52261280c7a5a2333d9cc",
+      "bytes": 32495,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/jlihunns.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-jlihunns-39099364.png",
+      "blob_sha": "39099364df8ecdece18784001a2de8b5f9a2b7b6",
+      "bytes": 69367,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/ke2f4ab9.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-ke2f4ab9-a7119887.png",
+      "blob_sha": "a7119887c43d5b5bd1e73bbdaf3d9d384946823f",
+      "bytes": 45004,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/kfp65hah.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-kfp65hah-a2684bb8.png",
+      "blob_sha": "a2684bb817aae3e123503c19d2a16463786a9325",
+      "bytes": 35334,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/kkalbedd.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-kkalbedd-900758a3.png",
+      "blob_sha": "900758a3a0869db65e1126b6181a3545e27a668d",
+      "bytes": 43811,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/kkjabbt4.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-kkjabbt4-cbbdb447.png",
+      "blob_sha": "cbbdb447a16b3357291e9f32c78381deade61eb6",
+      "bytes": 761730,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/leewvp1l.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-leewvp1l-7194eddd.png",
+      "blob_sha": "7194eddd7a3abff8d44b77f9fc8f25caace06d04",
+      "bytes": 142056,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/mfz5dvay.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-mfz5dvay-38b1f5dc.png",
+      "blob_sha": "38b1f5dce48b1f07263c3bd4747f320b1572ad97",
+      "bytes": 102939,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/nv847dwm.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-nv847dwm-c89e108c.png",
+      "blob_sha": "c89e108c37a240adcd23eae999767c46b3ca8f90",
+      "bytes": 31550,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/o69d4c8v.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-o69d4c8v-40cd92e5.png",
+      "blob_sha": "40cd92e5ae77dd68018c3d23ae3ccd3397ddcb8d",
+      "bytes": 224763,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/on4txrfn.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-on4txrfn-e7934733.png",
+      "blob_sha": "e793473347bfa5e6c7ff991f45be5978f05847b5",
+      "bytes": 46696,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/q9zmfym5.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-q9zmfym5-3e69a7e8.png",
+      "blob_sha": "3e69a7e8de1d455a72e027216725e4195cf25f09",
+      "bytes": 89434,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/qa4k04mw.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-qa4k04mw-3ed00e4f.png",
+      "blob_sha": "3ed00e4f651352781ec38fa82ab33ccee8170c89",
+      "bytes": 98887,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/rafg4i7r.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-rafg4i7r-2ed395a5.png",
+      "blob_sha": "2ed395a5af4281d11982a1367230e1556aef1ec2",
+      "bytes": 40360,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/s6hb2q7l.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-s6hb2q7l-98b2d4d4.png",
+      "blob_sha": "98b2d4d4756c399ac8519a16ae0a620fc1d535ac",
+      "bytes": 62496,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/t0anz09c.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-t0anz09c-22b16eb2.png",
+      "blob_sha": "22b16eb224d1172f153ea40c2d9ff0095dddae63",
+      "bytes": 18738,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/tied9ybr.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-tied9ybr-d25535ec.png",
+      "blob_sha": "d25535ecd3498912fc3629ce07939374fa1ce5c5",
+      "bytes": 262571,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/trnzgitb.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-trnzgitb-9aee542a.png",
+      "blob_sha": "9aee542a5219c1e1e52e54920892ced335d10031",
+      "bytes": 110217,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/u5vq38tr.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-u5vq38tr-352db1a7.png",
+      "blob_sha": "352db1a7bbc50889b07f94a6d6edd1c9f1064613",
+      "bytes": 271889,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/vvz37kv1.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-vvz37kv1-d2f6e0a1.png",
+      "blob_sha": "d2f6e0a136487d98fe8bab0d7dcb337170cc7a21",
+      "bytes": 36743,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/w2l2l4aj.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-w2l2l4aj-ff586a8b.png",
+      "blob_sha": "ff586a8be9d6cc32f8da571ed9f821ef8d7ca4d6",
+      "bytes": 37977,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/wd9a74sv.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-wd9a74sv-1b4bf992.png",
+      "blob_sha": "1b4bf9928b2382883990cb822eef278296372b2e",
+      "bytes": 271258,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/x8p7hb3k.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-x8p7hb3k-32b87312.png",
+      "blob_sha": "32b873125df219873b63b53aa38a83c5aae1ac7a",
+      "bytes": 232275,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/xr2fnt5b.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-xr2fnt5b-1194987b.png",
+      "blob_sha": "1194987b664e9dc270b032f50c7bc05c8bb6e213",
+      "bytes": 96204,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/xrc1g64l.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-xrc1g64l-d48b2ee4.png",
+      "blob_sha": "d48b2ee4ce2b9d840dbe514590262fdc35502178",
+      "bytes": 36513,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/y0czukso.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-y0czukso-7def3d83.png",
+      "blob_sha": "7def3d839d7dfa0b24e68b12123c967bfd9e1339",
+      "bytes": 47822,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/yl6kbtve.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-yl6kbtve-cfd91dc7.png",
+      "blob_sha": "cfd91dc7c388feb0fd74e8a26ee3597dcf87560c",
+      "bytes": 24588,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/z5djyvrf.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-z5djyvrf-b57afc7a.png",
+      "blob_sha": "b57afc7af7f1c3c31d9a3f1a6d8c8910c3f32128",
+      "bytes": 74572,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/price-update-images/ztzj69n4.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-ztzj69n4-8f08925a.png",
+      "blob_sha": "8f08925ac789ffec3cd00f5eda1701f546e6bd41",
+      "bytes": 35035,
+      "kind": "price_update_pending"
+    },
+    {
+      "source": "static/catalogue/github-vault/50cdc2d039dca6cbd526e8e0c39ae05fd1e39a0922f33954777cafecdb2ec23b.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-fa9ee98224f5db64.webp",
+      "blob_sha": "fa9ee98224f5db64bc37a2c2b0cf2eea98c19caa",
+      "bytes": 17878,
+      "kind": "github_vault_unmapped"
+    },
+    {
+      "source": "static/catalogue/github-vault/84c895f59486d59029b93d09e7a204d9304c06ac22ada12c02aa8aa71cfa19f4.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-acf041fe5696771b.webp",
+      "blob_sha": "acf041fe5696771b94d11473d332e86451c6c6bf",
+      "bytes": 10746,
+      "kind": "github_vault_unmapped"
+    },
+    {
+      "source": "static/catalogue/github-vault/87b58d1d99709007e3aad9aad316bdb9adb1dabd189f1ee5c4e5e2f9bd79ea22.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-ece86c534c760e7a.webp",
+      "blob_sha": "ece86c534c760e7a8e5512fa095348dc6359ea30",
+      "bytes": 14664,
+      "kind": "github_vault_unmapped"
+    },
+    {
+      "source": "static/catalogue/github-vault/9253339a92924b444f5cdbdf6159556845db89053aac80ab1832997b81a2f027.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-cf2464d3dcd2bc13.webp",
+      "blob_sha": "cf2464d3dcd2bc139952b411e9fd48f74e58975f",
+      "bytes": 7022,
+      "kind": "github_vault_unmapped"
+    },
+    {
+      "source": "static/catalogue/github-vault/b6f0359500e7eb2276ffa5a12ce4bc0e8c74e3381b5619052a8baad39d3b171d.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-9f246f4acf305ebb.webp",
+      "blob_sha": "9f246f4acf305ebb7fac3bc7d40162bf811cc326",
+      "bytes": 16708,
+      "kind": "github_vault_unmapped"
+    },
+    {
+      "source": "static/catalogue/github-vault/b987dda79edb0467932840e5ecece012769a3b4ff60ad247a5e61740bebd0bfd.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-e87ff081644a62b4.webp",
+      "blob_sha": "e87ff081644a62b429401ea90e50fd03b122c3fd",
+      "bytes": 39510,
+      "kind": "github_vault_unmapped"
+    },
+    {
+      "source": "static/catalogue/github-vault/cbbe2694abf8da5f9047cf32dcc3de2dfb3ecea89de1f59c1788df5e9edee0ee.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-GITHUB-VAULT-0f10320d70b244d3.webp",
+      "blob_sha": "0f10320d70b244d305d4e4ad024b87557656882f",
+      "bytes": 6870,
+      "kind": "github_vault_unmapped"
+    }
+  ],
+  "deduplicated": [
+    {
+      "source": "static/catalogue/recovered-db-cache/290101320364.webp",
+      "target": "static/catalogue/by-barcode/024000150121.webp",
+      "blob_sha": "5bc7b6681319bd577f1392cfc36a8cb8f7631446",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290101320364",
+      "product_name": "Del Monte Tropical Juice 1L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290143384479.webp",
+      "target": "static/catalogue/by-barcode/7891000260401.webp",
+      "blob_sha": "cb9d11ff9e080b24c125137ff802c6658e1cfd9c",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290143384479",
+      "product_name": "Nescafe Classic 50g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290264317053.webp",
+      "target": "static/catalogue/by-barcode/6161109980069.webp",
+      "blob_sha": "504ee015731e7a1996743cca6a5fd17df6f89eab",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290264317053",
+      "product_name": "Fresha Fresh Milk 250ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290358234061.webp",
+      "target": "static/catalogue/by-barcode/6161102320404.webp",
+      "blob_sha": "279f298e1b5193778d26a727ec18208e8fca09a7",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290358234061",
+      "product_name": "Supa Loaf White Bread 400g"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290370341227.webp",
+      "target": "static/catalogue/by-barcode/5449000028976.webp",
+      "blob_sha": "d84a62249ed04846dc4f6aba114cfcdbc36a79ab",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290370341227",
+      "product_name": "Sprite 1.25L"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290573338105.webp",
+      "target": "static/catalogue/by-barcode/6164000033179.webp",
+      "blob_sha": "9648c5fd60fab2eae4131b262381d4a20e308df7",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290573338105",
+      "product_name": "KCC Yoghurt 500ml"
+    },
+    {
+      "source": "static/catalogue/recovered-db-cache/290879422397.webp",
+      "target": "static/catalogue/by-barcode/6920354837616.webp",
+      "blob_sha": "5a454ebd0829096b8401e09b8f832c402e5a4bc6",
+      "reason": "identical_bytes_already_retained",
+      "barcode": "290879422397",
+      "product_name": "Colgate Charcoal Gentle 35g"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261013-WA0003.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261013-WA0003.webp",
+      "blob_sha": "63845b5a6b3838c0dbf529e6692c78bdd7707aa5",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0000.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0000.webp",
+      "blob_sha": "56b8fb6fc5fcdc659544ad00c0fa9296c382d59e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0001.webp",
+      "target": "static/catalogue/by-barcode/900-1262.webp",
+      "blob_sha": "12c4116c7a2750dc9ae258022e28ef0421ab151a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0002.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0002.webp",
+      "blob_sha": "350832658ddb66d4f2831d2caa727bfd52c69fd7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0003.webp",
+      "target": "static/catalogue/by-barcode/745760626922.webp",
+      "blob_sha": "afbd7aa71c6f61dcc230cc6550a6765f11d2ec7d",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0004.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0004.webp",
+      "blob_sha": "52db23a70329e100b52815f75b11eaa7453c4663",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0005.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0005.webp",
+      "blob_sha": "a4091f37b5a0f5482ec6a4485df72bb4453af2c8",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0006.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0006.webp",
+      "blob_sha": "23e05f752a6ffeea30816cfb66db927038000c79",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0007.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0007.webp",
+      "blob_sha": "f8c74e19a14e861e01a72ca3be9dd711d4c0bc42",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0008.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0008.webp",
+      "blob_sha": "0fad053d777725016ff98380170c96156ac6be24",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0009.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0009.webp",
+      "blob_sha": "98a1d619d5c571523a1b6ef58416764e4b6b629e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0010.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0010.webp",
+      "blob_sha": "e4ee7ced921389fd846a646310871bb9f24d20fa",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0011.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0011.webp",
+      "blob_sha": "1c3c50aaa10bc14a70a1fa762e43564b88a64289",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0012.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0012.webp",
+      "blob_sha": "9fd124c3e777945db6dc2b5ab057f5ee0b02325c",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0013.webp",
+      "target": "static/catalogue/by-barcode/900-1304.webp",
+      "blob_sha": "7442d2efcdef955a21eb7dcc4e33d9ebbac3b2e4",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0014.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0014.webp",
+      "blob_sha": "ae1f86e9bbeaea37ceab442463eedd55a576d3ba",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0015.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0015.webp",
+      "blob_sha": "0bba6b5a709641421c6b22d424d2ab3afb47d618",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0016.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0016.webp",
+      "blob_sha": "92ca863ba652e85e09e72477bbb6f9da9aab5c75",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0017.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0017.webp",
+      "blob_sha": "12f5eda5aa180957d240b450e239a69db3606588",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0018.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0018.webp",
+      "blob_sha": "be1e9f5f17551eba1b2f8ea8b81beeb94d2f2f0c",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0019.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0019.webp",
+      "blob_sha": "a37e8ac1a9e50b6a02993631c18fca8fe379cd9e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0020.webp",
+      "target": "static/catalogue/by-barcode/900-1350.webp",
+      "blob_sha": "9291b934bf1672138137ca20121cb060474e31c6",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0021.webp",
+      "target": "static/catalogue/by-barcode/6161103375755.webp",
+      "blob_sha": "11456534b5374f83fea3bf6a72081217bb69f469",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0022.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0022.webp",
+      "blob_sha": "cf627c9eb7d1d75c44f93764d64da751b09c5f6f",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0023.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0023.webp",
+      "blob_sha": "a6dff710840901dedd15cd7f318c9225b8b5c3a5",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0024.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0024.webp",
+      "blob_sha": "a76824a948c837a94e7e49178bf3f933095b1724",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0025.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0025.webp",
+      "blob_sha": "4cdea1f1b567ab8fe7fa9e48350e7dc1ccaf8019",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0026.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0026.webp",
+      "blob_sha": "9b6c6cfa46f9b6d842903500f3010d7246a1612e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0027.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0027.webp",
+      "blob_sha": "5e7cf4e3fff5f44af8beb4ffb91c164ee09efefb",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0028.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0028.webp",
+      "blob_sha": "63f7a81da968a4ae27ab40e946efd5fcf36b5400",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0029.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0029.webp",
+      "blob_sha": "777146cf6c0f83a4133f663f934671e0f3642265",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0030.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0030.webp",
+      "blob_sha": "a4e50b0f4134b687016c93b2a82c2a56da106980",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0031.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0031.webp",
+      "blob_sha": "e68d8912d58d478e65a2d335d85c4c967843789a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0032.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0032.webp",
+      "blob_sha": "c9a11ab24c93762f297896de6fd295af74635477",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0033.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0033.webp",
+      "blob_sha": "cab709861ac8397f78bf8585f32c10ab5b5b165c",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0034.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0034.webp",
+      "blob_sha": "7338f2a0a439b5950470b0c7a58da4ebf8207df7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0035.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0035.webp",
+      "blob_sha": "6db02815ff55dd0e76df2c9e03ac549f820224df",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0036.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0036.webp",
+      "blob_sha": "e05f662722c6cb635c9aa2464787c34d8c3166fd",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0037.webp",
+      "target": "static/catalogue/by-barcode/6161103375779.webp",
+      "blob_sha": "370390e07a29e7ecf720b23a3c1ee2f737911e67",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0038.webp",
+      "target": "static/catalogue/by-barcode/6161103037646.webp",
+      "blob_sha": "c910ffb98d01fe0670f1e1d6a01b69445a17d9d1",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0041.webp",
+      "target": "static/catalogue/by-barcode/6001065601038.webp",
+      "blob_sha": "6a16a9974e65bba7209e46125c984bae5fedc3b0",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0049.webp",
+      "target": "static/catalogue/by-barcode/5664.webp",
+      "blob_sha": "830cc41820e363946bdebf5fa8ad13a14ace70ad",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/new-arrivals/IMG-20261107-WA0051.webp",
+      "target": "static/catalogue/by-barcode/900-1041.webp",
+      "blob_sha": "9663660e858f584e27f620a891ff2b25db3ee02b",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "catalogue/products/001c1c6c-baad-467c-8f41-11a46401c021.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/01fdadbb-21e1-4e63-8592-2f7d3d3e4c4b.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/02d0c20c-1fe6-4afe-8fec-ac3eb5a3c64e.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0a1aa80f-255a-465f-8758-b849f226b381.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0ad4ff2f-e8e0-4d5b-a8dc-bc3b0ff765a2.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0b1f5aec-2588-4627-9263-11d86a33e4be.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0b37fa35-7504-4083-8c5a-480d6166b5df.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0b6d7dc7-2056-4404-9531-d142091651c1.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0bfce9bb-85cb-4961-a3a7-02e621c372b0.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0c9446e0-c0a1-4160-96b6-b5126341d696.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0cec82c3-1638-4135-bca2-f9438e471200.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0d4fca6f-dc06-429b-9045-c1de41ef3ae1.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0d5f10b5-719c-404f-a778-49bc524af3ef.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0d8d3317-06f0-4aa7-979c-773986bd2dc2.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0d9f8562-e39e-4038-83c0-2b05b8b799c9.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0da5ca81-3bf3-43a2-804a-b9d93e1fb078.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0dbe897c-0852-412a-813c-a0b8302dae65.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0dc18606-73a5-4a78-a996-267fbf0a22b7.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0e3d1d2d-4d1e-4053-a98b-a82ddc839ec3.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0e6ec14f-9cb9-4948-9bdf-8dbc984c38e0.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0f084500-f4e0-4fe0-b6d5-7046c7887a65.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0f42931d-1ccc-447d-b9a6-a913f6e38918.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0f516bdd-2f60-46c4-95ac-372ead44d73d.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0f718d50-5244-4ad8-9725-e2b2d9cbc2cf.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0f778a9e-8b6b-430a-86bb-d48d08d644dd.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0fc08237-0127-4dad-be0f-b7d3f3c538c1.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/0ff70842-9528-47fc-ab02-54dfa16f4cbf.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1a0e653b-3ccd-48ff-990a-7d75037ebac6.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1a48f392-7936-4c15-a900-90b8868bd7be.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1a542c99-34eb-41e5-873c-c01a8fbede2b.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1a8b61c9-3d7b-4ad4-a5e9-6de72487cc47.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1aaf4a90-db2d-4e15-8fbb-5c4808a963f8.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1ac468f6-20f5-4b7b-9048-3a7bc838a141.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1ba28cd0-24c5-48b4-8348-bcd5410883a0.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1bf4db7b-734d-4bc3-9462-e99d667b9ee2.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1bf7ca9b-a524-4164-a3e3-a7d26c0e02f2.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1c038f60-99c6-4898-abdb-184733ff2f22.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1c37d472-beb4-4c41-953f-14470da0e724.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1c419eec-5a9c-4ad7-b24e-28e839c8dc9b.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1cbd9b3d-6c67-4e57-b2d0-a7ba79b33fb4.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1cdf0dbf-8597-40bb-9c2e-a873f889427d.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1d09325f-f9af-47e9-8e38-24e960e2a805.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1de2a433-636a-4e2c-a141-8d8840a1ed9c.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1e03ab70-b55a-4cfb-bd7a-b67b63212ba8.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1e618680-f287-4e38-af50-41d9545a49f3.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1e7777bc-6e96-4351-a067-10e881e62893.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1ec9830c-2499-4336-8228-09f15768e3e1.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1ee09e12-229d-4744-b0d4-3c07061a0be9.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1f04be3c-8342-4180-8777-c6996812683a.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1f2f3ebd-dedf-45ab-9592-1569f566f809.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1f4b5735-ffab-4a27-8e8a-84589b1261d0.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1f8fede6-3e94-49de-b7bd-480544dbcc5a.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1f9fc21e-c276-4557-89ae-c2ca143ce844.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1fbbdd82-abd6-49be-9f45-250225a8c2f4.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1fcf3fa2-963f-4ac1-b306-4017c7d3282c.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/1fd7fb8b-d405-4433-82a4-ce49aa177f25.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2a60f106-aa31-4d84-86ca-5719d156ea7d.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2a770cb5-c9ee-4ab0-b9ee-4d9c50d2d6fe.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2a8f0a21-2a6b-4c26-99df-38f09209245c.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2ab41637-d790-4678-a2b9-4ba545e8152f.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2ae47938-dcae-4062-aff5-a7a313fe2561.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2af5272f-10ac-4b9c-a805-5b0c11c02920.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2b00ff52-cb96-4e69-b944-dbdb79c6ff5b.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2b407613-ed9b-4c9d-bfbb-4bfe7b3eeff8.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2b69ec64-e216-4cd2-a7c9-02ebd2a8c5c0.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2b81af33-ce98-4083-bae8-1916ce1103c8.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2b904286-e019-4096-9fb1-09d05c353918.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2ba35c01-1a8e-47c9-a494-0aaeb324ddb0.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2c155eb3-ca9c-48aa-bbad-f190240a9132.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2c1b9d40-cd43-4078-a883-3fc15ce9c8f9.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2cb2de54-fd07-479f-842b-dc9cce543bff.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2d1a038c-6a09-4f55-80e6-e0119b703628.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2d53d890-17c2-4c35-9597-8d90ef7f2590.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2d67a02c-3fe4-456b-a4ee-0c3baef76383.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2d921c1c-a59f-458e-a7c8-8edf9a07a85e.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2db3c6e0-7757-4d1e-912e-419709f7220f.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2ddb2995-ab67-4568-b156-ce3b05e2327e.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "catalogue/products/2de7dbd9-7ab7-44e6-b201-4cefeefcff2d.webp",
+      "target": "catalogue/PLACEHOLDER.webp",
+      "blob_sha": "5b21538bd82df3f5bc856ae60416c902a17b79a2",
+      "reason": "generic_placeholder_copy_not_a_product_photo"
+    },
+    {
+      "source": "static/catalogue/price-update-images/blueband.webp",
+      "target": "static/catalogue/by-barcode/6164004676204.webp",
+      "blob_sha": "5ee9fbdb81c0a519f22e559f200a28a3c767078a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/price-update-images/cwiwa07d.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-8yyn0ndp-25f40371.png",
+      "blob_sha": "25f403710fdfa454d581e8888b27b2f72d5219ab",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/price-update-images/qahh2dfc.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-nv847dwm-c89e108c.png",
+      "blob_sha": "c89e108c37a240adcd23eae999767c46b3ca8f90",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/price-update-images/rd6avz95.png",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-PRICE-UPDATE-0kul4c9j-c829445d.png",
+      "blob_sha": "c829445d360a6c557f915fcd9b98ec19c25c95aa",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/003a47fa308b266193087425148330adb2f630261a304b4c100921045d1efcc6.webp",
+      "target": "static/catalogue/by-barcode/290940887686.webp",
+      "blob_sha": "fd8f8e02175d0cb092cb3e5ad4c379ae2ba983c7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/006f133a28375d5477d45c1f409af9dac869a455095dd4815db751315aacd742.webp",
+      "target": "static/catalogue/by-barcode/6161101668293.webp",
+      "blob_sha": "6e054216a193de9ef89d17dc4f3fe1c6cf74a01d",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/01d8ed2fc32a0e74ba9a7331fb705818f14b437425a9b822188b422bbefbf89d.webp",
+      "target": "static/catalogue/by-barcode/290195945435.webp",
+      "blob_sha": "510e6118137525cfeca0855872e4a54af5b5e43e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/022e3067e3e734b3308ebab39ff8828e4fb5f111425df23f5c175c9e18cd20cc.webp",
+      "target": "static/catalogue/by-barcode/7891000260401.webp",
+      "blob_sha": "cb9d11ff9e080b24c125137ff802c6658e1cfd9c",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/06f43127048b9d93457fa1a09d48c9bd0227919433ee5431aa0cf5562afb52f7.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0046.webp",
+      "blob_sha": "768cbce7785eeca89b3dab8af9117edb1e79fccb",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/09a4034f9dc607254fe7b7de67cab34ab5043f02904e10bdfb9eb8d7fdcac5e3.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0017.webp",
+      "blob_sha": "12f5eda5aa180957d240b450e239a69db3606588",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/0fa38f458e3da3125fe2ca83b5ab674068259748605efff45794d485711ed79d.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0032.webp",
+      "blob_sha": "c9a11ab24c93762f297896de6fd295af74635477",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/0fac4e52c599debd96d671e8a81fea15cf3532241fb273dd56f8bc74bd50399f.webp",
+      "target": "static/catalogue/by-barcode/6164000350139.webp",
+      "blob_sha": "4cb68817853b6b9bb4c4680fde9795c66481ae9d",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/11c500b29a2844dbb48aa43eb82c731ab48b1d92a1f0abe3f73a2c844152ffde.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0036.webp",
+      "blob_sha": "e05f662722c6cb635c9aa2464787c34d8c3166fd",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/135533e610112ecff7fa27f173f3e9438011caa152fe0b985916b4689b7c941c.webp",
+      "target": "static/catalogue/by-barcode/290308914517.webp",
+      "blob_sha": "2a27bd284aac91ef927e931d06c878caa68a6241",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/151a4cdde130ebd46017b3e93fdee03ce7273b4adcb3a45f9deebe0fa50e2717.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0004.webp",
+      "blob_sha": "52db23a70329e100b52815f75b11eaa7453c4663",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/15302337fccb3ece33e4e19b2ed6c6355cf1072af7c6c5bd4585066661213ade.webp",
+      "target": "static/catalogue/by-barcode/6164004676556.webp",
+      "blob_sha": "541c2dc1270bc4bfc0aeae17c72404386a03a7b3",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/1baee510c9697a2ca224d2d2ad5bff6e196106aee1a706a054f1b339c1a02b14.webp",
+      "target": "static/catalogue/by-barcode/6001087364652.webp",
+      "blob_sha": "0dea153f8afa326de34ace3c2db542d6fb41bb25",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/1d7b7922e59af62806768b0af79a1642b5d09c09e8231e734ed2aed72a843620.webp",
+      "target": "static/catalogue/by-barcode/900-1041.webp",
+      "blob_sha": "9663660e858f584e27f620a891ff2b25db3ee02b",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/1ed453832cb4058b939d48f5181440b62520d6f68ade4916a7cbc234550afe3d.webp",
+      "target": "static/catalogue/by-barcode/290640937066.webp",
+      "blob_sha": "b367609cf1de65626528ce053bee6e7ba5c3c1e3",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/1ed924a97e2ddf485aa1104a4c3bc78c31f22940163594d8488e4f7341a99f65.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0022.webp",
+      "blob_sha": "cf627c9eb7d1d75c44f93764d64da751b09c5f6f",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/2060ef69b8a4590efe7cc66f8bb018ad0d5ebd04d396396c2a170fbbe10bd9bc.webp",
+      "target": "static/catalogue/by-barcode/290195174490.webp",
+      "blob_sha": "4d9399967a7ca6f02363012c55f0ba84e1d05bf8",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/20c5e3730d59c11e741cfca36ab3d55dd2a5e55e40ea5dc5b693dfa3f6762861.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0026.webp",
+      "blob_sha": "9b6c6cfa46f9b6d842903500f3010d7246a1612e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/25389664807d673c08027f5c9483b301860d9a2a66aa5f9a85df6a465ed4e9fa.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0034.webp",
+      "blob_sha": "7338f2a0a439b5950470b0c7a58da4ebf8207df7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/253eaebc01f2901a84f7d9014f9e19103d7d7a36eda2ac94dbbce6e8361ae647.webp",
+      "target": "static/catalogue/by-barcode/90162602.webp",
+      "blob_sha": "c4ed2a36793be3724d27a1173d13f3bfa7a34d48",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/27d5e3542f925ba72210facdbb6f6dd91d5312e6a0b1b79bd24860550f372c05.webp",
+      "target": "static/catalogue/by-barcode/290500287192.webp",
+      "blob_sha": "e30ebe2d3169793f4127325f2bbf320d4e51704b",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/282a257b3e0cfc2990a804829c6d755b9d79e7f3ad2a5fcd79ede748ce9c66a8.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0002.webp",
+      "blob_sha": "350832658ddb66d4f2831d2caa727bfd52c69fd7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/2878da02854db8d9c7e597c72715094b3191ca83ff4bfe31bf3aa80f38091f2e.webp",
+      "target": "static/catalogue/by-barcode/6164000033179.webp",
+      "blob_sha": "9648c5fd60fab2eae4131b262381d4a20e308df7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/2a6367559914dcda1ed2cff77141bfd03fab6728fafdb816ed8c1fcdc9266706.webp",
+      "target": "static/catalogue/by-barcode/290113426517.webp",
+      "blob_sha": "26b58b656f32dea17e39c03a3713c5e0a2068b0a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/2b28958ab60b92bacf4f05efb135c1165c5f8d7df8c70d8ead63cfffac01e9ca.webp",
+      "target": "static/catalogue/by-barcode/6920354817847.webp",
+      "blob_sha": "e8b49581a1deeaad4928ddfa7e97dd9fc0599287",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/306638331bb5e33c32504a645a261e7733063ce78397166275b57c642cba098d.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0007.webp",
+      "blob_sha": "f8c74e19a14e861e01a72ca3be9dd711d4c0bc42",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/316465002b8f97cc65ac2ad1230be9deeee9fa2e9a635fceb12b3436052d0c8e.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0019.webp",
+      "blob_sha": "a37e8ac1a9e50b6a02993631c18fca8fe379cd9e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/3282c85591d5f119d1f9d0498e53824e0f6ca902a866fe6f5cf6cc9a209d88ec.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0000.webp",
+      "blob_sha": "56b8fb6fc5fcdc659544ad00c0fa9296c382d59e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/3408d05cccecd82ee49328354e4094cdca62d1ffbf8a60c8dcd64acbb67673a8.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0006.webp",
+      "blob_sha": "23e05f752a6ffeea30816cfb66db927038000c79",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/3459f334a9cb7ceaea9d783da3ddd2be0e60f22e2e5a1ca4bb01bf07f9cb82c3.webp",
+      "target": "static/catalogue/by-barcode/8718951412057.webp",
+      "blob_sha": "7ebf9a2a5ccb228c96eb57b115b4be47b0e7bf49",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/38a1a29eeebf42fe1f0222b5e8b41bbe7ef065bd0d6cdd7bcc16b05a5beb2b9d.webp",
+      "target": "static/catalogue/by-barcode/6161115172601.webp",
+      "blob_sha": "ce573bcebce182b3bfa2d8737aad25f7123b26b5",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/3c2efe63ede3c6ffd0c71bc4248d13310230c0b3452ccb960061354e9256fb3b.webp",
+      "target": "static/catalogue/by-barcode/290464221655.webp",
+      "blob_sha": "8659790261a4c893f0a1b96cf8ecd78a50ab12d3",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/3f9110f67046d76e7f9fd99c1acc2dab76fde06647d159d3fabfe993a1019235.webp",
+      "target": "static/catalogue/by-barcode/5017857070297.webp",
+      "blob_sha": "d8391e6299bff5d8f77707dfc1c7cd2e1c50e428",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/3f93ebe5baf673dbcaf0be077faf688eaf6ad6d2d0331ff43ac2c41bd3c57aca.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0023.webp",
+      "blob_sha": "a6dff710840901dedd15cd7f318c9225b8b5c3a5",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/47400334a07b1eef75b1e1abd3414165a671fc84cceb8ed5ca09bcaf8899992b.webp",
+      "target": "static/catalogue/by-barcode/6161102062564.webp",
+      "blob_sha": "8bd067dd888fd763771292b1622e2ff7283209fd",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/497042a860385459f15382cde6a2c28581a9d6f9527723c1d3f7e1f0a713b6b6.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0018.webp",
+      "blob_sha": "be1e9f5f17551eba1b2f8ea8b81beeb94d2f2f0c",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/4e7b29666b88c4c6d1632e15382d27b4ed86caf2693acf4da4a8385cd010b0a8.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0030.webp",
+      "blob_sha": "a4e50b0f4134b687016c93b2a82c2a56da106980",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/5782fa3dfe3982d7ab88e4d09280cfaf54578220dddc132c9718e25ffec276c5.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0025.webp",
+      "blob_sha": "4cdea1f1b567ab8fe7fa9e48350e7dc1ccaf8019",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/5a153ce87360b9968fe41bb7022f7c79de2baf7ce5d3e4901a84cb0585817362.webp",
+      "target": "static/catalogue/by-barcode/6161100913080.webp",
+      "blob_sha": "158eafc904780bc590ccfeef1b71d886e42b5e5d",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/61c83395c91d976881e2132f80c14df407522ac47d7ef322c04572f19e8e4f30.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0014.webp",
+      "blob_sha": "ae1f86e9bbeaea37ceab442463eedd55a576d3ba",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/65b1e5deb443d5953148c40e02e32353a229a4b3d298099e5107ac0c9fde375f.webp",
+      "target": "static/catalogue/by-barcode/6161102320404.webp",
+      "blob_sha": "279f298e1b5193778d26a727ec18208e8fca09a7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/65dfb26eba79ba7959243da98c5ac0b07e49422e0f19cae0c2223bc5a333a479.webp",
+      "target": "static/catalogue/by-barcode/6161115172588.webp",
+      "blob_sha": "ffd597fe17c67943a553c604b04fc6b1b8efe243",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/6a81b4c74b494849e4918b7a1221b276541ff4c5545b759cce16dca7ee1a416d.webp",
+      "target": "static/catalogue/by-barcode/6001065601113.webp",
+      "blob_sha": "9176f59daef50c6df40d6f55c65adb05f529e283",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/6bfd5e845229cfb352b5bc86103e451fec3ac89d91eb79f37c4e146e8ce86e84.webp",
+      "target": "static/catalogue/by-barcode/900-1304.webp",
+      "blob_sha": "7442d2efcdef955a21eb7dcc4e33d9ebbac3b2e4",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/6d9999369d33e3b2e809994db1575a958bcdc58f44f8bdeb9cff923aa2d6cc7e.webp",
+      "target": "static/catalogue/by-barcode/745760626922.webp",
+      "blob_sha": "afbd7aa71c6f61dcc230cc6550a6765f11d2ec7d",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/713c391f24fef37da52fc1fe55ad2d6bf4b1b54159ee69dab235239f98ee5fd3.webp",
+      "target": "static/catalogue/by-barcode/6161109980069.webp",
+      "blob_sha": "504ee015731e7a1996743cca6a5fd17df6f89eab",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7273f1f04810021e761fc402ba59bb76bdf417c50681741c654d6700edd1b162.webp",
+      "target": "static/catalogue/by-barcode/290114042240.webp",
+      "blob_sha": "63591b764807ac2ff3679e52cec829a2ed2d5cd0",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/73806110a4b613ca18977fd84271f2786ed3f4eab0d3995dbec31ef3f6309445.webp",
+      "target": "static/catalogue/by-barcode/290176897535.webp",
+      "blob_sha": "fede704d867417f79e98809b8fac4876e736826a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/73e1a8e8828fb1d3c0478041a33df81d6db1b8eaa27a801d496e3fd05d5dee83.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0048.webp",
+      "blob_sha": "47bb8703dcfce21b679f780699be71e0b4cc2132",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7b61755d6f4562e09782dfc5299bcca0cefdeab83faa1e417fb590963c6617e0.webp",
+      "target": "static/catalogue/by-barcode/290411564463.webp",
+      "blob_sha": "36e2b3270a1a223c92e0113b834c5b7ed2231cc5",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7bd38590e0417441fcdb60a76f06569b3f120fba0b7d5cfb0b04b4aea578380b.webp",
+      "target": "static/catalogue/by-barcode/900-1350.webp",
+      "blob_sha": "9291b934bf1672138137ca20121cb060474e31c6",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7cf5bad223355a4caca0b7779d22362dd5aaa4bf94bc3b94e44c78326491d4b3.webp",
+      "target": "static/catalogue/by-barcode/6161103941851.webp",
+      "blob_sha": "a85ba18fb6dcc56897da51e18bbab793b9c4cd0b",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7e64460637c313543ee99fc89f56e41529c72b351e3a4dd8c295e291789b080d.webp",
+      "target": "static/catalogue/by-barcode/6164002740860.webp",
+      "blob_sha": "9f5a7421188217ef24793d28e0d57f6ed4a7b7b1",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7e7d985f6ae472c44087d4adbc0f791abedfd928b18785b7360c41d9df643ddb.webp",
+      "target": "static/catalogue/by-barcode/6009635140970.webp",
+      "blob_sha": "03fd3628ca20aa1f166b20a101a3e795564472f3",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7ee24c9405aac8e94ccf47be3043bc94851235ea03a2d8d8a2db5903ede241a1.webp",
+      "target": "static/catalogue/by-barcode/290582158580.webp",
+      "blob_sha": "b72ac392c9fad36230fdeeef7caa1d0881a6d3f4",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/7fe633cf92c4086d0d3a6f1fa43ee7004da6d1ecbc48d221394c45a2fddf108f.webp",
+      "target": "static/catalogue/by-barcode/290626263494.webp",
+      "blob_sha": "29d5ddd6432fc9db54eb103f51a6a7d6ab06b950",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/80edd7563c92c27f2814b375790874fb446dd10a3f96dc19d4136d1638cdcaed.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0029.webp",
+      "blob_sha": "777146cf6c0f83a4133f663f934671e0f3642265",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/816f4d90b35d0c9788b6bd6850d6658bc28ed055a07e6e257d7e4a624b5fd620.webp",
+      "target": "static/catalogue/by-barcode/5664.webp",
+      "blob_sha": "830cc41820e363946bdebf5fa8ad13a14ace70ad",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/83350c663dab9c00035813b2ef6bedca5d9f2d81a56f8eef714b297ee9ad4122.webp",
+      "target": "static/catalogue/by-barcode/290339610443.webp",
+      "blob_sha": "d839b1230bccf4d1abbbe750eb68060fce662916",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/85527973c6aba35e5414667c262b70a99190779a825edbff4310632c3f39cedb.webp",
+      "target": "static/catalogue/by-barcode/6009629720386.webp",
+      "blob_sha": "3f97a0a598c81ff648ef2add4e3bfafe18b62065",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/88caa0550cce4298ed7eee899a1a116b08616b76ea7ef47365faff269c773f12.webp",
+      "target": "static/catalogue/by-barcode/290749829796.webp",
+      "blob_sha": "f0aa3c7532cef8617dc092f038831696d3bb498a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/892b946a8076a9fe39b78324d8dc55604cce8ea152ce1892ff440594ee6b3c0c.webp",
+      "target": "static/catalogue/by-barcode/290344328940.webp",
+      "blob_sha": "1157f810eb86df41a9d6cee25ac351e57e3867a1",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/8a6c0b9e3614c2e7c08792ec6a907b126bc7e2b1b288290d54c385a4877bf315.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0016.webp",
+      "blob_sha": "92ca863ba652e85e09e72477bbb6f9da9aab5c75",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/908b29ef36dbd2bfa3f894ece358bed7c65745cf535e5793c787c77d07d1cff8.webp",
+      "target": "static/catalogue/by-barcode/6161103032412.webp",
+      "blob_sha": "f167354982cffbe9a082abeb3cd56b3d5d615f32",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/914d757d704d075cf1ee99c610e79a3c6cfe276ace549736859bfd8714247b89.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0012.webp",
+      "blob_sha": "9fd124c3e777945db6dc2b5ab057f5ee0b02325c",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/949b34134235bfc68c4ba11c6e9b0215f6f123ddd17318cbea4c4121bdf5f9aa.webp",
+      "target": "static/catalogue/by-barcode/290451662491.webp",
+      "blob_sha": "31a6522d189ca11bb6472bb111c3d686454b9547",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/97b9326088a84aad725bde86682f4e5778c5fe51f0312f921a437aba4fb156e3.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0009.webp",
+      "blob_sha": "98a1d619d5c571523a1b6ef58416764e4b6b629e",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/9a450363d2ef12d104881ac05fe3f5aa500152d8c1cb21fab105a55d02f7ff2a.webp",
+      "target": "static/catalogue/by-barcode/5449000028976.webp",
+      "blob_sha": "d84a62249ed04846dc4f6aba114cfcdbc36a79ab",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/9a90946835b38f4cca19a88f24060cc2fea2b77c1729785be9902f128deef3b2.webp",
+      "target": "static/catalogue/by-barcode/900-1262.webp",
+      "blob_sha": "12c4116c7a2750dc9ae258022e28ef0421ab151a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/a0c124b6d66be9f569fb25da6eb33b73f1d4dbf5ff8c33d62798430e0cf6035e.webp",
+      "target": "static/catalogue/by-barcode/290660261960.webp",
+      "blob_sha": "65da6bddb29141095b23b13c91e0bb8f84caebc4",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/a72c25f9ce0023b814b4a8d7e03b0b602cce527aea10f7059de9f8db05a28091.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0005.webp",
+      "blob_sha": "a4091f37b5a0f5482ec6a4485df72bb4453af2c8",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/a8ed7b9683161202ca2b8c2a36ce3adb2c0695d296e3549c9a5039b72d7be428.webp",
+      "target": "static/catalogue/by-barcode/8690536845132.webp",
+      "blob_sha": "328705867847c5dd59861eddfbfdd53b0f504663",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/bc971c05002323e03d6c1df2f4e6ed516669c289a2d5d5bc0875ecf0735c7ce8.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0027.webp",
+      "blob_sha": "5e7cf4e3fff5f44af8beb4ffb91c164ee09efefb",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/bf3e56e46764a8c9ec5d6a6592bde6b3bef17a096cddd32cae5fd083bc364a71.webp",
+      "target": "static/catalogue/by-barcode/6161101661454.webp",
+      "blob_sha": "33aa020a59da85b4fc0a1e8167144cce3affec9a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/c04d6ec81b8717528e6944e79c968e5332d4e6ea0e9d8d9f20c978135269f8b9.webp",
+      "target": "static/catalogue/by-barcode/290345072629.webp",
+      "blob_sha": "c90f3e4f8109c3302b8642d895bab6d1cdaa1a03",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/c3cea374e1b2a406e60afe619e4ba6b7066f712386e3ba9bc6250fed4a99ed7d.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0047.webp",
+      "blob_sha": "e0f2053f434b77f0267fc09208935f36670b40c8",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/c44c004b006078e9ac8ecedd94b84e0025a9339703300e4d3ee4aea47e238134.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0011.webp",
+      "blob_sha": "1c3c50aaa10bc14a70a1fa762e43564b88a64289",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/c9efe8fdf46506285dc8324d2ce636ff930361773e9f37e5d289ce466940fdcf.webp",
+      "target": "static/catalogue/by-barcode/290955328334.webp",
+      "blob_sha": "67a9da0c13773913377cf9fc746be53b2a6aa300",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/cb9532e26d73e6afd51e4a9092f0e8eda130f637071d1866319d6918afe2ce73.webp",
+      "target": "static/catalogue/by-barcode/6161103375779.webp",
+      "blob_sha": "370390e07a29e7ecf720b23a3c1ee2f737911e67",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/d213fc92d9cfe735f5c6640c400e2a3489b0790e095a8aeeaa1678d8c6bbb5e5.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0010.webp",
+      "blob_sha": "e4ee7ced921389fd846a646310871bb9f24d20fa",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/d3692031b15b5a0fe733dc852f48cede1332951cae50f9eee4fbdaa85f301829.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0050.webp",
+      "blob_sha": "bb10a666946e9127862cd0836ae9ddb8de28d9e0",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/d78b069dc3c5c64a098d4c145a416451fe6af937227aed58a3c3d3b79c897eba.webp",
+      "target": "static/catalogue/by-barcode/290447164353.webp",
+      "blob_sha": "731f69b94a8bc328b7aedba1fb5f1ee7e16015d8",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/d7ba53196e1b08c67d9f7634bee39a8123973c960f2839e8706a0ac93dd995c4.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0008.webp",
+      "blob_sha": "0fad053d777725016ff98380170c96156ac6be24",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/d8cd4fae1d6fd3e7f44a7c685f89aafbe87a779c8d833a2d791ec9f146443911.webp",
+      "target": "static/catalogue/by-barcode/290684257381.webp",
+      "blob_sha": "94c69c70e1b21d0e1c708e051e3a048286497919",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/dc8f6ce86105b50a156fe0fb45f24d48518841d6933cc7a39580a51390281097.webp",
+      "target": "static/catalogue/by-barcode/6009629720447.webp",
+      "blob_sha": "5de610cb016fcbc5fc634f2ab345173a93c4b780",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/ddff7ccea6792171998f85a6ac13696affb3d9f5343b58b3c245ae8d436ce543.webp",
+      "target": "static/catalogue/by-barcode/024000150121.webp",
+      "blob_sha": "5bc7b6681319bd577f1392cfc36a8cb8f7631446",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/de412b22f3cf8c6514c55971201d1218e8fb373756f5e337b636aeb9133f4b80.webp",
+      "target": "static/catalogue/by-barcode/6164004676204.webp",
+      "blob_sha": "5ee9fbdb81c0a519f22e559f200a28a3c767078a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/e3e8c67b9221942f6db5d5c07baf526b7815316bfc4a9f2cc16bd33a930a80ed.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0031.webp",
+      "blob_sha": "e68d8912d58d478e65a2d335d85c4c967843789a",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/fc1042095eea4b3185673707e13988be143875b6e3b90363aa4a73510c8b19d8.webp",
+      "target": "static/catalogue/by-barcode/290192506825.webp",
+      "blob_sha": "9d488fbdb93b5229302a267a9cdd1e3e55c4c815",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/fe2ee16efd88c46f5cbc1a1ea59ccac13c40b58510bde69622eccca7d5b30d9d.webp",
+      "target": "static/catalogue/by-barcode/290624186356.webp",
+      "blob_sha": "a08162b762979c9492a9bb29c2c22c5afdfa17e7",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/fe50f0472599d6b09f42a0e8093bd5db23f3f3848286c846256756b96b0ba262.webp",
+      "target": "static/catalogue/by-barcode/PENDING-BARCODE-NEW-ARRIVAL-IMG-20261107-WA0045.webp",
+      "blob_sha": "b8403daa9a56533f6a719f3dbf05c67881270f13",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/fed3a534b182d6ada6b11bc9a7def35881526898aa25e26ef9d23d058824762c.webp",
+      "target": "static/catalogue/by-barcode/290266796387.webp",
+      "blob_sha": "6be39e46ee3a5256662527bb9b3d183917b96c95",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "static/catalogue/github-vault/ff763457e9661ff76a23b990590c6ba97feabf7451281a00c0eb9d52648933cb.webp",
+      "target": "static/catalogue/by-barcode/6161103941820.webp",
+      "blob_sha": "ccce5c94bf0ab01810cccaf749794e9c2dfacbd2",
+      "reason": "identical_bytes_already_retained"
+    },
+    {
+      "source": "6164004900187.webp",
+      "target": "static/catalogue/by-barcode/6164004900187.webp",
+      "blob_sha": "23a33f4153630f6c5ab66a8db9ff09733aa36cf5",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934021.webp",
+      "target": "static/catalogue/by-barcode/6164004934021.webp",
+      "blob_sha": "613577a4623adf3c032789f83a0ac97e597f8664",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934038.webp",
+      "target": "static/catalogue/by-barcode/6164004934038.webp",
+      "blob_sha": "03f10bba881baf66a49785e0b6bb54468892426c",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934045.webp",
+      "target": "static/catalogue/by-barcode/6164004934045.webp",
+      "blob_sha": "b1af58c62e1c7eff2151b609f9a1cd9b0f378f32",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934052.webp",
+      "target": "static/catalogue/by-barcode/6164004934052.webp",
+      "blob_sha": "e295eaa2126855fd7b4c8abe4b434710a709893c",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934069.webp",
+      "target": "static/catalogue/by-barcode/6164004934069.webp",
+      "blob_sha": "6d43710363278d851a89d76b41c55a9ab485b7d8",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934076.webp",
+      "target": "static/catalogue/by-barcode/6164003275064.webp",
+      "blob_sha": "602807ce1561f0c3d7bd5c5651af9cf6240b0bba",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934175.webp",
+      "target": "static/catalogue/by-barcode/6164004934175.webp",
+      "blob_sha": "6ee39aeef3df30fd906eb6fe2254b201c313eed7",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934519.webp",
+      "target": "static/catalogue/by-barcode/6164004934519.webp",
+      "blob_sha": "8fc8149d8074d6fd3e90dee33d5bf093d820bf77",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934540.webp",
+      "target": "static/catalogue/by-barcode/6164004934540.webp",
+      "blob_sha": "42d33c4aa032f8fe60daf907f22337f82ba29957",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164004934557.webp",
+      "target": "static/catalogue/by-barcode/6164004934557.webp",
+      "blob_sha": "d761edd3b1463d6b3460680bb332d3709939ff73",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164005002019.webp",
+      "target": "static/catalogue/by-barcode/6164005002019.webp",
+      "blob_sha": "ae8930a0c180393247cc681d05e49e73568e7e29",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164005002026.webp",
+      "target": "static/catalogue/by-barcode/6164005002026.webp",
+      "blob_sha": "b33a4e4a3ed233814ff7521a13d9b1e708dff210",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164005002064.webp",
+      "target": "static/catalogue/by-barcode/6164005002064.webp",
+      "blob_sha": "82289872e9c63c3aba7121d3a987315a3470a6da",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6164005002071.webp",
+      "target": "static/catalogue/by-barcode/6164005002071.webp",
+      "blob_sha": "876f5e2102f76936b1c7b06d2e3a65d5771e64d9",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6166000041659.webp",
+      "target": "static/catalogue/by-barcode/6164002871410.webp",
+      "blob_sha": "a8b8130950ce70b6e9b338d73145b094a7f3dbc9",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6166000041666.webp",
+      "target": "static/catalogue/by-barcode/6166000041666.webp",
+      "blob_sha": "caa4221f7978c757bac48061c839f591683bfa22",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6166000041673.webp",
+      "target": "static/catalogue/by-barcode/6166000041673.webp",
+      "blob_sha": "503990fb9839b7965991860962919eef0f3a9d4f",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "6166000041680.webp",
+      "target": "static/catalogue/by-barcode/6166000041680.webp",
+      "blob_sha": "c4b07b47947833ad8bfcd42c5fbb902786b06064",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7171107772114.webp",
+      "target": "static/catalogue/by-barcode/7171107772114.webp",
+      "blob_sha": "9b522d2927b60d56372fb78badc7a355a5408085",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000530126.webp",
+      "target": "static/catalogue/by-barcode/7174000530126.webp",
+      "blob_sha": "55f37f7c67db189055fe369478d86a9915a8c374",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000726123.webp",
+      "target": "static/catalogue/by-barcode/7174000726123.webp",
+      "blob_sha": "178aa726ae2ccd8f69a61af3e89865030d7e40fa",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000909014.webp",
+      "target": "static/catalogue/by-barcode/7174000909014.webp",
+      "blob_sha": "c7a09a6e97ccbfc05b2477e0f9c157d96bd17667",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000909038.webp",
+      "target": "static/catalogue/by-barcode/7174000909038.webp",
+      "blob_sha": "8f3d83ee2e1b43a44bd9d7f050676c390390b612",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000939301.webp",
+      "target": "static/catalogue/by-barcode/7174000939301.webp",
+      "blob_sha": "a0b9dc67bfa8639b5e909da473be87227ce89cd2",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000991026.webp",
+      "target": "static/catalogue/by-barcode/7174000991026.webp",
+      "blob_sha": "c649f70c6203c40e46e3443959d6f5505869301b",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "7174000991101.webp",
+      "target": "static/catalogue/by-barcode/7174000991101.webp",
+      "blob_sha": "597ad5c65eb977812c27d0f86e47e5bc1631eab9",
+      "reason": "root_copy_of_canonical"
+    },
+    {
+      "source": "8000139230271.webp",
+      "target": "static/catalogue/by-barcode/8000139230271.webp",
+      "blob_sha": "1fbe0d1226227e1a7959178dcd0b27056eb8b18d",
+      "reason": "root_copy_of_canonical"
+    }
+  ],
+  "exact_duplicate_groups_already_inside_canonical_folder": [
+    {
+      "blob_sha": "7d633bae1f9a3e4fecd1811c287abed4a7b1eabf",
+      "paths": [
+        "static/catalogue/by-barcode/6161100910966.webp",
+        "static/catalogue/by-barcode/6161100914582.webp"
+      ]
+    },
+    {
+      "blob_sha": "d4e08986abc65e978bd6c934fa370ac7df64afdb",
+      "paths": [
+        "static/catalogue/by-barcode/6161101680431.webp",
+        "static/catalogue/by-barcode/6161107150396.webp"
+      ]
+    },
+    {
+      "blob_sha": "9040e3be9f2d7e9cd3b612629f2b2220118613d1",
+      "paths": [
+        "static/catalogue/by-barcode/6161102050073.webp",
+        "static/catalogue/by-barcode/6161102059946.webp"
+      ]
+    },
+    {
+      "blob_sha": "05430918bcb62426d2c5fc00bed7ad564e980b30",
+      "paths": [
+        "static/catalogue/by-barcode/6161102320060.webp",
+        "static/catalogue/by-barcode/6161102320169.webp",
+        "static/catalogue/by-barcode/6161102320183.webp"
+      ]
+    },
+    {
+      "blob_sha": "f09b9ec0d56f7815e6f31c036218d672daf9b031",
+      "paths": [
+        "static/catalogue/by-barcode/6161102794700.webp",
+        "static/catalogue/by-barcode/6161107150570.webp"
+      ]
+    },
+    {
+      "blob_sha": "988f5b064e7eb5e90fa7bca692a12fcdf137313b",
+      "paths": [
+        "static/catalogue/by-barcode/6161103944807.webp",
+        "static/catalogue/by-barcode/6161103946924.webp"
+      ]
+    },
+    {
+      "blob_sha": "1d7bc0c19b8f274c954b3c8eb52628d56dc6e568",
+      "paths": [
+        "static/catalogue/by-barcode/6161105070238.webp",
+        "static/catalogue/by-barcode/6161105070597.webp"
+      ]
+    },
+    {
+      "blob_sha": "20401c002c1bf46cb28a173595ea4157ae76b8a8",
+      "paths": [
+        "static/catalogue/by-barcode/6161105848950.webp",
+        "static/catalogue/by-barcode/6162005202071.webp"
+      ]
+    },
+    {
+      "blob_sha": "7affea603b7aef1da4a8e05b0a5ff91f8b8dc82b",
+      "paths": [
+        "static/catalogue/by-barcode/6161107150389.webp",
+        "static/catalogue/by-barcode/6161107151133.webp",
+        "static/catalogue/by-barcode/6161107151508.webp"
+      ]
+    },
+    {
+      "blob_sha": "eb6152eadfc4b509eba9c0530213c4a2ddb007f4",
+      "paths": [
+        "static/catalogue/by-barcode/6161107151782.webp",
+        "static/catalogue/by-barcode/6164002871618.webp"
+      ]
+    },
+    {
+      "blob_sha": "395d9102b1008547d8e5992ac1d54cf16459c6b9",
+      "paths": [
+        "static/catalogue/by-barcode/6161109981837.webp",
+        "static/catalogue/by-barcode/6164000552021.webp"
+      ]
+    },
+    {
+      "blob_sha": "7dcdd1948cbd34f1dcb0eba26a89f3ef4c713db1",
+      "paths": [
+        "static/catalogue/by-barcode/6161116241528.webp",
+        "static/catalogue/by-barcode/6161116241566.webp"
+      ]
+    },
+    {
+      "blob_sha": "208efe5a388d53352b4caafb2b3b956e5a5df256",
+      "paths": [
+        "static/catalogue/by-barcode/6161300160086.webp",
+        "static/catalogue/by-barcode/792382646579.webp"
+      ]
+    },
+    {
+      "blob_sha": "cf0a072a7fa2bc03d5b6ee0ff6bae5b1cb88bf29",
+      "paths": [
+        "static/catalogue/by-barcode/6164000644030.webp",
+        "static/catalogue/by-barcode/6164000883101.webp"
+      ]
+    },
+    {
+      "blob_sha": "d4d35554a8d957f43b13b99c9ca056d64b820e42",
+      "paths": [
+        "static/catalogue/by-barcode/6164002871045.webp",
+        "static/catalogue/by-barcode/6164002871458.webp"
+      ]
+    },
+    {
+      "blob_sha": "a8b8130950ce70b6e9b338d73145b094a7f3dbc9",
+      "paths": [
+        "static/catalogue/by-barcode/6164002871410.webp",
+        "static/catalogue/by-barcode/6166000041659.webp"
+      ]
+    },
+    {
+      "blob_sha": "602807ce1561f0c3d7bd5c5651af9cf6240b0bba",
+      "paths": [
+        "static/catalogue/by-barcode/6164003275064.webp",
+        "static/catalogue/by-barcode/6164004934076.webp"
+      ]
+    },
+    {
+      "blob_sha": "c083f1daaedd077dcd1ab023e8c550df2a333de6",
+      "paths": [
+        "static/catalogue/by-barcode/6164003382021.webp",
+        "static/catalogue/by-barcode/6164003382366.webp"
+      ]
+    },
+    {
+      "blob_sha": "c474dda24bf792da2ac044028ba20222f69d3f01",
+      "paths": [
+        "static/catalogue/by-barcode/6164004632910.webp",
+        "static/catalogue/by-barcode/6164004632934.webp"
+      ]
+    },
+    {
+      "blob_sha": "a87a1aabbe26da3e735c3ff58662936c243bb9f3",
+      "paths": [
+        "static/catalogue/by-barcode/721688868484.webp",
+        "static/catalogue/by-barcode/745760337286.webp"
+      ]
+    },
+    {
+      "blob_sha": "09faed7c211b5a35d069325a9febbb0ef1f03d16",
+      "paths": [
+        "static/catalogue/by-barcode/745114158109.webp",
+        "static/catalogue/by-barcode/792382621385.webp"
+      ]
+    },
+    {
+      "blob_sha": "afbd7aa71c6f61dcc230cc6550a6765f11d2ec7d",
+      "paths": [
+        "static/catalogue/by-barcode/745760626922.webp",
+        "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0003.webp"
+      ]
+    },
+    {
+      "blob_sha": "49cd018c1b98205fd560542dba25685a144cfd33",
+      "paths": [
+        "static/catalogue/by-barcode/761742666816.webp",
+        "static/catalogue/by-barcode/761742666854.webp"
+      ]
+    },
+    {
+      "blob_sha": "7442d2efcdef955a21eb7dcc4e33d9ebbac3b2e4",
+      "paths": [
+        "static/catalogue/by-barcode/900-1304.webp",
+        "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0013.webp"
+      ]
+    }
+  ],
+  "manual_review_note": "The exact-byte duplicate groups already inside by-barcode were intentionally retained because each file has a different barcode filename. Verify their product identities visually before deleting any of these canonical barcode files.",
+  "pending_asset_note": "Files named PENDING-BARCODE-* remain in the canonical folder as holding assets. Their filenames are not barcodes, and the storefront resolver will not publish them as verified product photos.",
+  "preserved_non_catalogue_image_assets": [
+    "static/advertising/",
+    "static/brand-denmart-mark.png",
+    "static/pwa/icon.svg"
+  ]
+}

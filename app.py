@@ -2,7 +2,7 @@ import os
 import json
 import re
 from datetime import datetime, timezone
-from flask import Flask, Blueprint, jsonify, redirect, url_for, request, render_template, current_app, session
+from flask import Flask, Blueprint, jsonify, redirect, url_for, request, render_template, current_app, session, send_from_directory
 from flask_login import current_user
 from config import Config
 from extensions import db, migrate, login_manager, csrf
@@ -52,6 +52,35 @@ def create_app():
     app.register_blueprint(feeder_bp)
     app.register_blueprint(advertising_bp)
     app.register_blueprint(find_images_bp)
+
+    @app.get("/static/catalogue/<path:catalogue_path>")
+    def catalogue_legacy_asset(catalogue_path):
+        # Product photos have one canonical home. This redirects saved legacy DB
+        # paths to their canonical files and continues serving existing catalogue
+        # support assets under static/catalogue/.
+        from pathlib import Path
+        catalogue_root = (Path(app.static_folder or (Path(app.root_path) / "static")) / "catalogue").resolve()
+        map_path = Path(app.root_path) / "data" / "catalogue_image_legacy_path_map.json"
+        try:
+            aliases = json.loads(map_path.read_text(encoding="utf-8")).get("mappings", {})
+        except Exception:
+            aliases = {}
+        target = aliases.get(catalogue_path)
+        if not target and catalogue_path.startswith("products/by-barcode/"):
+            target = "by-barcode/" + catalogue_path.removeprefix("products/by-barcode/")
+        if not target and catalogue_path.startswith("products/"):
+            target = "by-barcode/" + catalogue_path.rsplit("/", 1)[-1]
+        relative = target or catalogue_path
+        target_path = (catalogue_root / relative).resolve()
+        try:
+            target_path.relative_to(catalogue_root)
+        except ValueError:
+            return "", 404
+        if not target_path.is_file():
+            return "", 404
+        if target:
+            return redirect(url_for("static", filename="catalogue/" + relative), code=301)
+        return send_from_directory(str(catalogue_root), relative)
 
     def configured_public_brand():
         business = Business.query.order_by(Business.created_at).first()

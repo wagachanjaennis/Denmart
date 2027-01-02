@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-16-real-all-products-v4",
-  "image_prefix": "/static/catalogue/products/",
+  "version": "2026-12-16-real-all-products-v4-canonical-barcode",
+  "image_prefix": "/static/catalogue/",
   "batch_size": 100,
   "priority_count": 1298,
   "photo_target": 1298,

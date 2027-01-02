@@ -383,8 +383,11 @@ def product_image_sources(product) -> list[str]:
     barcode = str(getattr(product, "barcode", "") or "").strip()
     add(_static_manifest_photo_url(product))
     if re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode):
-        fallback_barcode_url = f"/static/catalogue/by-barcode/{barcode}.webp"
-        add(fallback_barcode_url)
+        for extension in (".webp", ".png", ".jpg", ".jpeg", ".avif"):
+            fallback_barcode_url = f"/static/catalogue/by-barcode/{barcode}{extension}"
+            if _local_static_image(fallback_barcode_url):
+                add(fallback_barcode_url)
+                break
     add(_manifest_photo_url(product))
 
     # 3) Live feeder/supplier sources are last-resort candidates.

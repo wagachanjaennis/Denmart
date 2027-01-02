@@ -1,6 +1,6 @@
 {
-  "version": "2026-11-11-denmart-neutral-v2",
-  "image_prefix": "/static/catalogue/products/",
+  "version": "2026-11-11-denmart-neutral-v2-canonical-barcode",
+  "image_prefix": "/static/catalogue/",
   "products": {
     "25596c5d-1a4c-4cf8-bdf8-966ff0f8b834": {
       "name": "7 Up Soft Drink 1.25L",
