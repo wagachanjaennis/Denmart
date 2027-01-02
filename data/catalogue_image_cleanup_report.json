@@ -2,7 +2,7 @@
   "version": "2027-01-02-catalogue-image-consolidation-v1",
   "canonical_directory": "static/catalogue/by-barcode/",
   "initial_canonical_images": 645,
-  "final_canonical_images": 776,
+  "final_canonical_images": 774,
   "moved_count": 131,
   "moved_by_kind": {
     "recovered_manifest_match": 39,
@@ -11,8 +11,8 @@
     "price_update_pending": 66,
     "github_vault_unmapped": 7
   },
-  "deleted_or_deduplicated_source_count": 384,
-  "duplicate_or_placeholder_count": 253,
+  "deleted_or_deduplicated_source_count": 387,
+  "duplicate_or_placeholder_count": 255,
   "legacy_alias_count": 278,
   "moved": [
     {
@@ -2696,32 +2696,23 @@
       ]
     },
     {
-      "blob_sha": "afbd7aa71c6f61dcc230cc6550a6765f11d2ec7d",
-      "paths": [
-        "static/catalogue/by-barcode/745760626922.webp",
-        "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0003.webp"
-      ]
-    },
-    {
       "blob_sha": "49cd018c1b98205fd560542dba25685a144cfd33",
       "paths": [
         "static/catalogue/by-barcode/761742666816.webp",
         "static/catalogue/by-barcode/761742666854.webp"
       ]
-    },
-    {
-      "blob_sha": "7442d2efcdef955a21eb7dcc4e33d9ebbac3b2e4",
-      "paths": [
-        "static/catalogue/by-barcode/900-1304.webp",
-        "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0013.webp"
-      ]
     }
   ],
-  "manual_review_note": "The exact-byte duplicate groups already inside by-barcode were intentionally retained because each file has a different barcode filename. Verify their product identities visually before deleting any of these canonical barcode files.",
+  "manual_review_note": "The exact-byte duplicate groups already inside by-barcode were retained when multiple barcode-named files remained. Two PENDING-BARCODE copies were subsequently removed because their byte-identical barcode-named copies remained. The remaining groups require product/barcode identity review before any further deletion.",
   "pending_asset_note": "Files named PENDING-BARCODE-* remain in the canonical folder as holding assets. Their filenames are not barcodes, and the storefront resolver will not publish them as verified product photos.",
   "preserved_non_catalogue_image_assets": [
     "static/advertising/",
     "static/brand-denmart-mark.png",
     "static/pwa/icon.svg"
+  ],
+  "additional_files_removed_after_initial_consolidation": [
+    "catalogue/PLACEHOLDER.webp",
+    "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0003.webp",
+    "static/catalogue/by-barcode/PENDING-BARCODE-IMG-20261107-WA0013.webp"
   ]
 }
