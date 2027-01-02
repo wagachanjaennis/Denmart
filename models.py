@@ -126,6 +126,24 @@ class Category(db.Model):
     parent = db.relationship("Category", remote_side=[id])
 
 
+class VisitorSession(db.Model):
+    """Anonymous browser-session traffic record; no IP address or full user-agent is stored."""
+    __tablename__ = "visitor_sessions"
+    id = db.Column(db.String(36), primary_key=True, default=uid)
+    business_id = db.Column(db.String(36), db.ForeignKey("businesses.id"), nullable=False, index=True)
+    visitor_key = db.Column(db.String(64), nullable=False)
+    first_seen = db.Column(db.DateTime(timezone=True), default=now, nullable=False, index=True)
+    last_seen = db.Column(db.DateTime(timezone=True), default=now, onupdate=now, nullable=False, index=True)
+    first_path = db.Column(db.String(500), default="/")
+    last_path = db.Column(db.String(500), default="/")
+    source_host = db.Column(db.String(180))
+    device_type = db.Column(db.String(24), default="desktop")
+    pageviews = db.Column(db.Integer, default=1, nullable=False)
+    __table_args__ = (
+        db.UniqueConstraint("business_id", "visitor_key", name="uq_visitor_business_key"),
+    )
+
+
 class Product(db.Model):
     __tablename__ = "products"
     id = db.Column(db.String(36), primary_key=True, default=uid)

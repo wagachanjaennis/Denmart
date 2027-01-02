@@ -19,7 +19,7 @@ from services.branding import brand_display_name, brand_display_copy
 from models import (Product, StoreProduct, PricingRule, PriceHistory, InventoryTransaction, User,
                     AuditLog, Sale, SaleItem, Store, Business, Category, SystemError,
                     Expense, Role, SystemSetting, Permission, Customer, ProductAlias, ProductImage,
-                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, now)
+                    Supplier, PurchaseOrder, PurchaseOrderItem, GatewaySmsMessage, LoyaltyAccount, LoyaltyTransaction, Shift, PayOrder, VisitorSession, now)
 from services.audit import audit
 from services.backup_restore import export_database_json_file, create_sqlite_snapshot, restore_database_json, restore_sqlite_snapshot
 from services.search import forgiving_rank
@@ -41,6 +41,15 @@ def admin_required(permission=None):
             return fn(*args, **kwargs)
         return wrapped
     return decorator
+
+
+def _ensure_product_category(product, business_id):
+    """Assign a valid department only when the operator has not selected one."""
+    if not product.category_id or not Category.query.filter_by(
+        id=product.category_id, business_id=business_id
+    ).first():
+        from services.catalogue_categories import categorize_product
+        categorize_product(product, business_id)
 
 
 
@@ -119,22 +128,25 @@ def _set_product_image(product, data_url, source_type="ADMIN_UPLOAD"):
         decoded = data_url_to_bytes(raw)
         source_bytes = decoded[0] if decoded else None
     elif raw.startswith(("http://", "https://")):
-        cached = _remote_product_image_data_url(raw)
-        decoded = data_url_to_bytes(cached)
-        source_bytes = decoded[0] if decoded else None
+        raise ValueError("External image URLs are disabled. Upload the product photo so it is saved in the barcode image catalogue.")
     elif raw.startswith("/static/"):
         project_root = Path(__file__).resolve().parents[1]
-        static_root = (project_root / "static").resolve()
-        candidate = (project_root / raw.split("?", 1)[0].lstrip("/")).resolve()
+        clean_path = raw.split("?", 1)[0]
+        barcode_value = str(getattr(product, "barcode", "") or "").strip()
+        allowed = {f"/static/catalogue/by-barcode/{barcode_value}.{ext}" for ext in ("webp", "png", "jpg", "jpeg", "avif")}
+        if clean_path not in allowed or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", barcode_value):
+            raise ValueError("Product photos must come from this item's exact barcode file in the approved catalogue folder.")
+        candidate = (project_root / clean_path.lstrip("/")).resolve()
+        approved_root = (project_root / "static" / "catalogue" / "by-barcode").resolve()
         try:
-            candidate.relative_to(static_root)
+            candidate.relative_to(approved_root)
         except ValueError as exc:
-            raise ValueError("Choose an image inside the app's static image folder.") from exc
+            raise ValueError("Choose a product image from the approved barcode folder.") from exc
         if not candidate.is_file() or candidate.stat().st_size <= 0:
-            raise ValueError("That local image file is no longer available.")
+            raise ValueError("That barcode image file is no longer available.")
         source_bytes = candidate.read_bytes()
     else:
-        raise ValueError("Use an uploaded image, a valid image URL, or a local app image.")
+        raise ValueError("Upload a product photo. It will be saved under the exact product barcode.")
 
     if not source_bytes:
         raise ValueError("The selected image could not be read. Upload the exact product photo instead.")
@@ -167,12 +179,6 @@ def _set_product_image(product, data_url, source_type="ADMIN_UPLOAD"):
     image_url = f"/static/catalogue/by-barcode/{filename}"
     product.image_url = image_url
     ProductImage.query.filter_by(product_id=product.id).delete(synchronize_session=False)
-    db.session.add(ProductImage(
-        product_id=product.id, image_url=image_url, thumbnail_url=image_url,
-        alt_text=product.name, source_type=saved_source,
-        license_info="Saved to the central barcode image catalogue by an administrator.",
-        sort_order=0, is_primary=True,
-    ))
 
 
 
@@ -305,8 +311,46 @@ def dashboard():
     reserved_units=db.session.query(db.func.coalesce(db.func.sum(StoreProduct.reserved_quantity),0)).join(Store,Store.id==StoreProduct.store_id).filter(Store.business_id==business_id).scalar() or 0
     inventory_cost_value=db.session.query(db.func.coalesce(db.func.sum(StoreProduct.stock_quantity*StoreProduct.cost_price),0)).join(Store,Store.id==StoreProduct.store_id).filter(Store.business_id==business_id).scalar() or 0
     recent=Sale.query.filter_by(business_id=business_id).order_by(Sale.created_at.desc()).limit(10).all()
+    visitor_count=VisitorSession.query.filter_by(business_id=business_id).count()
+    visitor_views=db.session.query(db.func.coalesce(db.func.sum(VisitorSession.pageviews),0)).filter_by(business_id=business_id).scalar() or 0
     gross_profit_today=Decimal(str(sales_today))-Decimal(str(cogs_today))
-    return render_template("admin/dashboard.html",sales_total=Decimal(str(sales_total)),today_sales=Decimal(str(sales_today)),expenses_today=Decimal(str(expenses_today)),gross_profit_today=gross_profit_today,net_result_today=gross_profit_today-Decimal(str(expenses_today)),low_stock=low_stock,products_online=products_online,unresolved_errors=unresolved_errors,customers_count=customers_count,staff_count=staff_count,supplier_count=supplier_count,purchase_open=purchase_open,reserved_units=reserved_units,inventory_cost_value=inventory_cost_value,recent=recent)
+    return render_template("admin/dashboard.html",sales_total=Decimal(str(sales_total)),today_sales=Decimal(str(sales_today)),expenses_today=Decimal(str(expenses_today)),gross_profit_today=gross_profit_today,net_result_today=gross_profit_today-Decimal(str(expenses_today)),low_stock=low_stock,products_online=products_online,unresolved_errors=unresolved_errors,customers_count=customers_count,staff_count=staff_count,supplier_count=supplier_count,purchase_open=purchase_open,reserved_units=reserved_units,inventory_cost_value=inventory_cost_value,recent=recent,visitor_count=visitor_count,visitor_views=visitor_views)
+
+@bp.get(f"{ADMIN_BASE}/visitors")
+@admin_required()
+def visitors():
+    business_id = current_user.business_id
+    q = " ".join(str(request.args.get("q") or "").split())[:120]
+    try:
+        page = max(1, int(request.args.get("page") or 1))
+    except (TypeError, ValueError):
+        page = 1
+    page_size = 50
+    query = VisitorSession.query.filter_by(business_id=business_id)
+    if q:
+        pattern = "%" + q.replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.filter(or_(
+            VisitorSession.first_path.ilike(pattern),
+            VisitorSession.last_path.ilike(pattern),
+            VisitorSession.source_host.ilike(pattern),
+            VisitorSession.device_type.ilike(pattern),
+        ))
+    total_visitors = query.count()
+    total_views = db.session.query(db.func.coalesce(db.func.sum(VisitorSession.pageviews), 0)).filter(
+        VisitorSession.business_id == business_id
+    ).scalar() or 0
+    today_visitors = VisitorSession.query.filter(
+        VisitorSession.business_id == business_id,
+        db.func.date(VisitorSession.first_seen) == db.func.current_date(),
+    ).count()
+    rows = query.order_by(VisitorSession.last_seen.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    return render_template(
+        "admin/visitors.html", rows=rows, q=q, page=page, page_size=page_size,
+        total_visitors=total_visitors, total_views=int(total_views or 0),
+        today_visitors=today_visitors,
+        total_pages=max(1, (total_visitors + page_size - 1) // page_size),
+    )
+
 
 @bp.get(f"{ADMIN_BASE}/android-gateway")
 @bp.get(f"{ADMIN_BASE}/payment-monitoring")
@@ -770,7 +814,7 @@ def resolve_product_images():
     products = Product.query.filter_by(status="ACTIVE").order_by(Product.name).all()
     ready = sum(1 for product in products if has_public_product_image(product))
     missing = len(products) - ready
-    flash(f"Real-image audit: {ready}/{len(products)} active products have a curated real image or an administrator upload. {missing} remain without a real image and will stay as neutral placeholders.", "success" if missing == 0 else "error")
+    flash(f"Barcode-image audit: {ready}/{len(products)} active products have an exact barcode photo in the approved folder. {missing} have no matching file and will use the neutral product placeholder.", "success" if missing == 0 else "error")
     return redirect(url_for("admin.products"))
 
 
@@ -838,6 +882,7 @@ def create_product():
     # from this add form; a positive entered quantity is treated as a receipt/addition.
     if existing_by_barcode:
         product = existing_by_barcode
+        _ensure_product_category(product, current_user.business_id)
         changed_store_ids = []
         added_store_ids = []
         updated_store_ids = []
@@ -926,6 +971,7 @@ def create_product():
                       sku=sku, barcode=barcode, description=description, image_url=image_url, status="ACTIVE",
                       search_keywords=" ".join(x for x in [name.lower(), brand.lower() if brand else "", description.lower() if description else ""] if x))
     db.session.add(product); db.session.flush()
+    _ensure_product_category(product, current_user.business_id)
     if image_url:
         try:
             _set_product_image(product, image_url)
@@ -1044,6 +1090,7 @@ def quick_create_product():
             if not product.unit: product.unit = unit
             if not product.pack_size: product.pack_size = pack_size
             if weight is not None: product.weight = weight
+        _ensure_product_category(product, current_user.business_id)
         sp = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).with_for_update().first()
         existing_selling = Decimal(str(sp.selling_price or 0)) if sp else Decimal("0")
         existing_cost = Decimal(str(sp.cost_price or 0)) if sp else Decimal("0")
@@ -1225,6 +1272,7 @@ def bulk_create_products_with_images():
             )
             db.session.add(product)
             db.session.flush()
+            _ensure_product_category(product, current_user.business_id)
             db.session.add(ProductAlias(product_id=product.id, alias=name, alias_type="SEARCH"))
             _set_product_image(product, row["image_data"], source_type="ADMIN_BULK_UPLOAD")
 
@@ -1335,7 +1383,7 @@ def import_products():
         if product:
             product.name = name; product.brand = row.get("brand") or product.brand; product.category_id = category.id if category else product.category_id
             product.unit = row.get("unit") or product.unit; product.pack_size = row.get("pack_size") or product.pack_size
-            product.description = row.get("description") or product.description; product.image_url = row.get("image_url") or product.image_url
+            product.description = row.get("description") or product.description
             if sku: product.sku = sku
             if barcode: product.barcode = barcode
             updated += 1
@@ -1344,13 +1392,14 @@ def import_products():
             while Product.query.filter_by(slug=slug).first(): slug = f"{base}-{n}"; n += 1
             product = Product(name=name, slug=slug, brand=row.get("brand") or None, category_id=category.id if category else None,
                               unit=row.get("unit") or "unit", pack_size=row.get("pack_size") or row.get("unit") or "unit",
-                              sku=sku, barcode=barcode, description=row.get("description") or None, image_url=row.get("image_url") or None,
+                              sku=sku, barcode=barcode, description=row.get("description") or None, image_url=None,
                               search_keywords=f"{name.lower()} {(row.get('brand') or '').lower()} {(category_name or '').lower()}".strip())
             db.session.add(product); db.session.flush(); db.session.add(ProductAlias(product_id=product.id, alias=name, alias_type="SEARCH")); created += 1
+        _ensure_product_category(product, current_user.business_id)
         # New CSV rows are administrator-created local products. For existing
         # products, a price-only/stock-only import must not silently turn off the
         # online feeder; explicit barcode/image values do establish local ownership.
-        if product_is_new or bool(row.get("barcode")) or bool(row.get("image_url")):
+        if product_is_new or bool(row.get("barcode")):
             local_override_ids.add(product.id)
         for store in stores:
             sp = StoreProduct.query.filter_by(store_id=store.id, product_id=product.id).first()
@@ -1478,6 +1527,7 @@ def save_product(product_id):
     product.name = request.form.get("name", product.name).strip() or product.name
     product.brand = request.form.get("brand", "").strip() or None
     product.category_id = request.form.get("category_id", "").strip() or None
+    _ensure_product_category(product, current_user.business_id)
     product.unit = request.form.get("unit", "unit").strip() or "unit"
     product.pack_size = request.form.get("pack_size", "").strip() or product.unit
     product.sku = request.form.get("sku", "").strip() or None

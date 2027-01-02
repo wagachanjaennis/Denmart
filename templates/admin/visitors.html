@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block body_class %}admin-page{% endblock %}
+{% block chrome %}{% endblock %}
+{% block content %}
+<div class="control-shell">
+  {% set admin_sidebar_class='control-sidebar' %}
+  {% include 'admin/_nav.html' %}
+  <main class="control-main">
+    <header class="control-header">
+      <div><span class="eyebrow">{{business_name|upper}} ADMIN</span><h1>Visitors & traffic</h1><p>Anonymous storefront visits, page views and recent activity.</p></div>
+      <div class="control-user"><a class="admin-action secondary-action" href="/control">Back to dashboard</a></div>
+    </header>
+    <div class="control-grid">
+      <div class="control-card emphasis"><span>Unique browser sessions</span><strong>{{'{:,}'.format(total_visitors)}}</strong><small>One anonymous record per browser session key</small></div>
+      <div class="control-card"><span>Page views</span><strong>{{'{:,}'.format(total_views)}}</strong><small>Public storefront HTML page loads</small></div>
+      <div class="control-card"><span>New visitors today</span><strong>{{'{:,}'.format(today_visitors)}}</strong><small>First visits recorded today</small></div>
+    </div>
+    <section class="admin-panel" style="margin-top:22px">
+      <div class="panel-title"><div><span class="eyebrow">STOREFRONT ACTIVITY</span><h2>All recorded visitors</h2></div><span>{{'{:,}'.format(total_visitors)}} total</span></div>
+      <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px">
+        <input name="q" value="{{q}}" placeholder="Search page, referrer or device" aria-label="Search visitors">
+        <button class="admin-action" type="submit">Search</button>
+        {% if q %}<a class="admin-action secondary-action" href="/control/visitors">Clear</a>{% endif %}
+      </form>
+      <div style="overflow-x:auto">
+        <table class="admin-table">
+          <thead><tr><th>Last seen</th><th>First seen</th><th>Device</th><th>First page</th><th>Last page</th><th>Referrer domain</th><th>Views</th></tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{row.last_seen.strftime('%d %b %Y · %H:%M') if row.last_seen else '—'}}</td>
+              <td>{{row.first_seen.strftime('%d %b %Y · %H:%M') if row.first_seen else '—'}}</td>
+              <td>{{row.device_type|title}}</td>
+              <td><code>{{row.first_path}}</code></td>
+              <td><code>{{row.last_path}}</code></td>
+              <td>{{row.source_host or 'Direct / unknown'}}</td>
+              <td>{{row.pageviews}}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7">No public visitors have been recorded yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if total_pages > 1 %}
+      <div class="admin-dashboard-shortcuts" style="margin-top:18px">
+        {% if page > 1 %}<a class="admin-action secondary-action" href="{{url_for('admin.visitors',page=page-1,q=q)}}">Previous</a>{% endif %}
+        <span class="muted">Page {{page}} of {{total_pages}}</span>
+        {% if page < total_pages %}<a class="admin-action" href="{{url_for('admin.visitors',page=page+1,q=q)}}">Next</a>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+    <p class="muted" style="margin-top:14px">Privacy: this report does not store visitor IP addresses or full browser user-agent strings. Visitor keys are random and stored in the browser session cookie.</p>
+  </main>
+</div>
+{% endblock %}

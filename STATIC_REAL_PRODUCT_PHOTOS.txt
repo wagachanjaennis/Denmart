@@ -1,5 +1,0 @@
-Only product images marked type=photo in catalogue/catalogue-image-manifest.json may be bundled in the public catalogue image directory.
-
-Current verified static product-photo bundle: none.
-
-The previous nine UUID-named WEBP assets were illustrated placeholders, not real product photographs. They have been removed from both the legacy catalogue directory and public static directory. Owner-uploaded and barcode-matched photographs stored in the database remain available through the normal product-image resolver.

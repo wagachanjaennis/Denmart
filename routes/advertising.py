@@ -38,34 +38,8 @@ THEMES = {"emerald", "midnight", "sunrise", "christmas", "school", "ocean", "plu
 
 def default_campaign(brand_name="Store"):
     brand = brand_display_name(brand_name, "Store")
-    return {
-        "id": "welcome-default",
-        "name": f"Welcome to {brand}",
-        "theme": "midnight",
-        "ticker": f"{brand.upper()}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE",
-        "website": "",
-        "show_qr": True,
-        "duration": 6,
-        "schedule_enabled": False,
-        "start_date": "",
-        "end_date": "",
-        "daily_start_time": "",
-        "daily_end_time": "",
-        "schedule_days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
-        "priority": 0,
-        "darken_screen": False,
-        "overlay_opacity": 0.52,
-        "flow_text_enabled": False,
-        "flow_text": "",
-        "media_asset_id": "",
-        "media_name": "",
-        "media_mime": "",
-        "slides": [
-            {"headline": f"WELCOME TO {brand.upper()}", "body": "Everyday essentials, beautifully simple. Discover your daily favourites in one convenient place.", "cta": "SHOP ONLINE", "image_url": "/static/advertising/product-ads/golden-fry-cooking-oil-5l.webp", "image_urls": [], "show_qr": True, "duration": 7},
-            {"headline": "FAVOURITES FOR EVERY HOME", "body": "Food cupboard essentials, drinks and household favourites selected for everyday living.", "cta": "EXPLORE THE SHELVES", "image_url": "/static/advertising/product-ads/daawat-basmati-rice-1kg.webp", "image_urls": [], "show_qr": False, "duration": 7},
-        ],
-        "updated_at": "built-in-barcode-catalogue-v1",
-    }
+    from services.denmart_text_ads import _campaign
+    return _campaign("main", brand)
 
 
 def _brand_for_business(business):
@@ -75,33 +49,11 @@ def _brand_for_business(business):
 
 def _zone_default_campaign(zone, brand_name="Store"):
     brand = brand_display_name(brand_name, "Store")
-    creatives = {
-        "main": [
-            ("EVERYDAY COOKING, MADE EASY", "Stock up on kitchen essentials for meals the whole family loves.", "SHOP COOKING ESSENTIALS", "golden-fry-cooking-oil-5l.webp"),
-            ("GOOD FOOD STARTS HERE", "Discover pantry staples and everyday favourites in one place.", "BROWSE THE PANTRY", "daawat-basmati-rice-1kg.webp"),
-        ],
-        "left": [
-            ("MAKE MORNINGS MATTER", "A rich, smooth coffee moment to start your day just right.", "DISCOVER COFFEE", "nescafe-gold-100g.webp"),
-            ("A LITTLE SOMETHING SWEET", "Celebrate everyday moments with a freshly baked treat.", "EXPLORE BAKERY FAVOURITES", "cake-hero.webp"),
-        ],
-        "right": [
-            ("REFRESH YOUR MOMENT", "Chilled favourites and bright flavours for every occasion.", "EXPLORE DRINKS", "coca-cola-2l.webp"),
-            ("A BRIGHTER KIND OF BREAK", "Enjoy refreshing flavours and a little treat for yourself.", "SHOP EVERYDAY FAVOURITES", "fanta-orange-300ml.webp"),
-            ("A MOMENT OF CHOCOLATE", "A familiar favourite for sharing, gifting or a well-earned treat.", "DISCOVER CHOCOLATE", "cadbury-dairy-milk-180g.webp"),
-        ],
-    }
-    slides = [{
-        "headline": headline, "body": body, "cta": cta,
-        "image_url": "/static/advertising/product-ads/" + image,
-        "image_urls": [], "show_qr": index == 0, "duration": 7,
-    } for index, (headline, body, cta, image) in enumerate(creatives.get(zone, creatives["main"]))]
-    return {
-        "id": f"default-{zone}-barcode-ads", "name": f"{brand} · {zone.title()} screen",
-        "theme": "midnight" if zone != "left" else "emerald", "ticker": f"{brand.upper()}  •  EVERYDAY ESSENTIALS  •  SHOP ONLINE",
-        "website": "", "show_qr": True, "duration": 7, "slides": slides,
-        "schedule_enabled": False, "priority": 0, "darken_screen": False,
-        "updated_at": "zone-specific-default-ads-v1",
-    }
+    zone = str(zone or "main").strip().lower()
+    if zone not in {"main", "left", "right"}:
+        zone = "main"
+    from services.denmart_text_ads import _campaign
+    return _campaign(zone, brand)
 
 
 def _replace_brand_copy(value, brand):
@@ -117,15 +69,27 @@ def _replace_brand_copy(value, brand):
 def _sanitize_public_campaign(campaign, zone, brand):
     if not isinstance(campaign, dict):
         campaign = _zone_default_campaign(zone, brand)
-    encoded = json.dumps(campaign, ensure_ascii=False)
-    if "/catalogue/new-arrivals/" in encoded or "/static/catalogue/new-arrivals/" in encoded:
+
+    def has_media(value):
+        if isinstance(value, dict):
+            if str(value.get("image_url") or "").strip():
+                return True
+            if any(str(item or "").strip() for item in (value.get("image_urls") or []) if isinstance(item, (str, int))):
+                return True
+            if str(value.get("media_asset_id") or "").strip() or bool(value.get("show_qr")):
+                return True
+            if str(value.get("type") or "").lower() in {"image", "qr"}:
+                return True
+            return any(has_media(item) for item in value.values())
+        if isinstance(value, list):
+            return any(has_media(item) for item in value)
+        return False
+
+    if has_media(campaign):
         campaign = _zone_default_campaign(zone, brand)
     campaign = _replace_brand_copy(campaign, brand)
-    # The store's display name is configurable; do not leave the retired label
-    # as a floating website caption in the public player. The actual domain is
-    # still controlled by DNS and is not renamed by this setting.
     if isinstance(campaign, dict) and str(campaign.get("website") or "").strip().casefold() in {"denmart.co.ke", "www.denmart.co.ke"}:
-        campaign["website"] = ""
+        campaign["website"] = "denmart.co.ke"
     return campaign
 
 
@@ -223,7 +187,7 @@ def _valid_campaign(raw):
     slides = []
     def allowed_image(value):
         value = str(value or "").strip()
-        return (not value or value.startswith(("data:image/", "https://", "http://", "/static/", "/product-photo/", "/advertisement/product-photo/", "/advertisement/image/")))
+        return not value
     for item in slides_in:
         if not isinstance(item, dict):
             continue
@@ -248,14 +212,14 @@ def _valid_campaign(raw):
             "headline": re.sub(r"\s+", " ", str(item.get("headline") or "Your everyday essentials")).strip()[:120],
             "body": re.sub(r"\s+", " ", str(item.get("body") or "")).strip()[:280],
             "cta": re.sub(r"\s+", " ", str(item.get("cta") or "SHOP ONLINE")).strip()[:100],
-            "image_url": image_urls[0] if image_urls else image_url[:620_000],
-            "image_urls": image_urls,
+            "image_url": "",
+            "image_urls": [],
             "product_id": re.sub(r"[^A-Za-z0-9_-]", "", str(item.get("product_id") or ""))[:100],
             "product_name": re.sub(r"\s+", " ", str(item.get("product_name") or "")).strip()[:180],
-            "media_asset_id": slide_media_id,
-            "media_name": re.sub(r"[\\/\x00-\x1f]", "", str(item.get("media_name") or ""))[:160],
-            "media_mime": "video/mp4" if slide_media_id else "",
-            "show_qr": bool(item.get("show_qr", False)),
+            "media_asset_id": "",
+            "media_name": "",
+            "media_mime": "",
+            "show_qr": False,
             "duration": max(3, min(15, int(item.get("duration") or 6))),
         }
         # The visual editor stores layers inside the existing campaign JSON setting.
@@ -357,7 +321,7 @@ def _valid_campaign(raw):
     media_asset_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(raw.get("media_asset_id") or ""))[:80]
     campaign = {
         "id": campaign_id, "name": title or "Denmart advert", "theme": theme, "ticker": ticker,
-        "website": website or "denmart.co.ke", "show_qr": bool(raw.get("show_qr", True)),
+        "website": website or "denmart.co.ke", "show_qr": False,
         "duration": max(3, min(15, int(raw.get("duration") or 6))),
         "schedule_enabled": bool(raw.get("schedule_enabled", False)),
         "start_date": str(raw.get("start_date") or "")[:10],
@@ -368,9 +332,9 @@ def _valid_campaign(raw):
         "overlay_opacity": overlay_opacity,
         "flow_text_enabled": bool(raw.get("flow_text_enabled", False)),
         "flow_text": re.sub(r"\s+", " ", str(raw.get("flow_text") or "")).strip()[:220],
-        "media_asset_id": media_asset_id,
-        "media_name": re.sub(r"[\\/\x00-\x1f]", "", str(raw.get("media_name") or ""))[:160],
-        "media_mime": "video/mp4" if media_asset_id else "",
+        "media_asset_id": "",
+        "media_name": "",
+        "media_mime": "",
         "slides": slides, "updated_at": datetime.now(timezone.utc).isoformat()
     }
     for date_key in ("start_date", "end_date"):
@@ -444,35 +408,11 @@ def search_ad_products():
                 like = "%" + word + "%"
                 query = query.filter(db.or_(Product.name.ilike(like), Product.brand.ilike(like)))
             products = query.order_by(Product.name.asc()).limit(40).all()
-    product_ids = [p.id for p in products]
-    gallery_rows = (ProductImage.query.filter(ProductImage.product_id.in_(product_ids))
-                    .order_by(ProductImage.is_primary.desc(), ProductImage.sort_order, ProductImage.created_at).all()) if product_ids else []
-    gallery = {}
-    durable = {}
-    for row in gallery_rows:
-        if not row.image_url:
-            continue
-        target = durable if getattr(row, "source_type", "") == "denmart-offline-cache" else gallery
-        target.setdefault(str(row.product_id), []).append(str(row.image_url).strip())
-    # Let the saved feeder enrich selected product images when active. The saved local
-    # product remains the source of names, SKUs, stock and price.
-    store_rows = StoreProduct.query.filter(StoreProduct.product_id.in_(product_ids)).all() if product_ids else []
-    if store_rows:
-        business_id = getattr(getattr(store_rows[0], "store", None), "business_id", None)
-        try:
-            from services.catalogue_feeder import apply_online_feeder_overlay
-            apply_online_feeder_overlay(store_rows, business_id)
-        except Exception:
-            current_app.logger.exception("Could not resolve product photos from the feeder for advert search")
     result = []
     for product in products:
-        product._denmart_gallery_image_urls = gallery.get(str(product.id), [])
-        product._denmart_durable_image_urls = durable.get(str(product.id), [])
         candidates = product_image_sources(product)
-        image_urls = [f"/advertisement/product-photo/{quote(str(product.id), safe='')}/{i}.webp" for i in range(min(8, len(candidates)))]
+        image_urls = [f"/advertisement/product-photo/{quote(str(product.id), safe='')}/{i}.webp" for i in range(min(1, len(candidates)))]
         if not image_urls and str(product.barcode or "").strip():
-            # The endpoint performs an exact-barcode image lookup on demand; do not
-            # call an external API for every item on the search-results page.
             image_urls = [f"/advertisement/product-photo/{quote(str(product.id), safe='')}/0.webp"]
         result.append({"id": str(product.id), "name": product.name, "brand": product.brand or "",
                        "barcode": product.barcode or "", "sku": product.sku or "",
@@ -501,82 +441,19 @@ def _ad_product_with_gallery(product_id):
     product = db.session.get(Product, product_id)
     if not product or product.status != "ACTIVE":
         return None
-    try:
-        rows = ProductImage.query.filter_by(product_id=product.id).order_by(
-            ProductImage.is_primary.desc(), ProductImage.sort_order, ProductImage.created_at).all()
-        product._denmart_durable_image_urls = [str(row.image_url or "").strip() for row in rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") == "denmart-offline-cache"]
-        gallery = [str(row.image_url or "").strip() for row in rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") != "denmart-offline-cache"]
-        if gallery:
-            product._denmart_saved_image_url = gallery[0]
-            product._denmart_gallery_image_urls = gallery
-    except Exception:
-        current_app.logger.exception("Could not read product gallery for advertising")
-    try:
-        store_rows = StoreProduct.query.filter_by(product_id=product.id).all()
-        if store_rows:
-            from services.catalogue_feeder import apply_online_feeder_overlay
-            business_id = getattr(getattr(store_rows[0], "store", None), "business_id", None)
-            apply_online_feeder_overlay(store_rows, business_id)
-    except Exception:
-        current_app.logger.exception("Could not add supplier image to advertising gallery")
     return product
 
 
 @bp.post("/advertcontrol/api/upload-video")
 @_require_developer
 def upload_ad_video():
-    business = _business()
-    if not business:
-        return jsonify(ok=False, error="No Denmart database is configured."), 503
-    upload = request.files.get("file")
-    if not upload or not upload.filename:
-        return jsonify(ok=False, error="Choose an MP4 video file first."), 400
-    filename = re.sub(r"[^A-Za-z0-9._ -]", "", Path(upload.filename).name).strip()[:150] or "denmart-ad.mp4"
-    if not filename.lower().endswith(".mp4"):
-        return jsonify(ok=False, error="Upload a real MP4 video. The original file is preserved without re-encoding."), 400
-    binary = upload.stream.read(20 * 1024 * 1024 + 1)
-    if len(binary) > 20 * 1024 * 1024:
-        return jsonify(ok=False, error="Keep the uploaded MP4 at 20 MB or smaller so publishing stays lightweight."), 413
-    if len(binary) < 12 or binary[4:8] != b"ftyp":
-        return jsonify(ok=False, error="This file does not look like a valid MP4. Choose an exported .mp4 video."), 400
-    asset_id = secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:32]
-    value = json.dumps({"mime": "video/mp4", "filename": filename, "data": base64.b64encode(binary).decode("ascii")}, separators=(",", ":"))
-    _put_setting(business.id, "advert_asset_" + asset_id, value)
-    db.session.commit()
-    return jsonify(ok=True, asset_id=asset_id, media_name=filename,
-                   media_mime="video/mp4", media_url=f"/advertisement/media/{asset_id}",
-                   message="MP4 uploaded. Denmart will play and download the original bytes without changing the video.")
+    return jsonify(ok=False, error="Denmart's public advertising is now text-first. Video uploads are disabled."), 410
 
 
 @bp.post("/advertcontrol/api/upload-image")
 @_require_developer
 def upload_ad_image():
-    business = _business()
-    if not business:
-        return jsonify(ok=False, error="No Denmart database is configured."), 503
-    upload = request.files.get("file")
-    if not upload or not upload.filename:
-        return jsonify(ok=False, error="Choose an image file first."), 400
-    filename = re.sub(r"[^A-Za-z0-9._ -]", "", Path(upload.filename).name).strip()[:150] or "denmart-ad-image"
-    binary = upload.stream.read(8 * 1024 * 1024 + 1)
-    if len(binary) > 8 * 1024 * 1024:
-        return jsonify(ok=False, error="Keep each uploaded image at 8 MB or smaller."), 413
-    mime = str(upload.mimetype or "").lower().split(";", 1)[0].strip()
-    signatures = {
-        "image/jpeg": binary.startswith(b"\xff\xd8\xff"),
-        "image/png": binary.startswith(b"\x89PNG\r\n\x1a\n"),
-        "image/gif": binary.startswith((b"GIF87a", b"GIF89a")),
-        "image/webp": len(binary) >= 12 and binary[:4] == b"RIFF" and binary[8:12] == b"WEBP",
-        "image/avif": len(binary) >= 12 and binary[4:8] == b"ftyp" and b"avif" in binary[8:32],
-    }
-    if mime not in signatures or not signatures[mime] or len(binary) < 12:
-        return jsonify(ok=False, error="This file is not a supported, readable JPG, PNG, GIF, WebP or AVIF image."), 400
-    asset_id = secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:32]
-    value = json.dumps({"mime": mime, "filename": filename, "data": base64.b64encode(binary).decode("ascii")}, separators=(",", ":"))
-    _put_setting(business.id, "advert_image_asset_" + asset_id, value)
-    db.session.commit()
-    return jsonify(ok=True, asset_id=asset_id, media_name=filename,
-                   media_mime=mime, media_url=f"/advertisement/image/{asset_id}")
+    return jsonify(ok=False, error="Denmart's public advertising is now text-first. Image uploads are disabled."), 410
 
 
 @bp.get("/advertisement/image/<asset_id>")

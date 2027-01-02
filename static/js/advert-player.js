@@ -9,7 +9,7 @@
   const brandName=String(document.body?.dataset.brandName||'Store').trim()||'Store';
   const brandUpper=brandName.toUpperCase();
   const imageCache=new Map();
-  const qrImage=new Image();qrImage.src='/advertisement/qr.png';
+  const qrImage={complete:false,naturalWidth:0};
   const palettes={
     emerald:{bg1:'#10243a',bg2:'#45264f',accent:'#a4f4c0',accent2:'#d5ff72',warm:'#ffce88'},
     midnight:{bg1:'#10243a',bg2:'#45264f',accent:'#9ee7ff',accent2:'#d5c3ff',warm:'#ffda9e'},

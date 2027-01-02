@@ -28,7 +28,7 @@ def slugify(value: str) -> str:
 
 def image_for(name: str, category: str, brand: str) -> str:
     """Return only an exact curated real-product image URL."""
-    return real_product_image_url(name)
+    return ""
 
 
 def seed_defaults():

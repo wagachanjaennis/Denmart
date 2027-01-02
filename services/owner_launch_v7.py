@@ -112,48 +112,6 @@ def apply_prices():
         db.session.commit()
 
 def publish_ads():
-    pool = _photo_pool()
-    if not pool: raise RuntimeError('Dedicated advertising creatives are missing; adverts unchanged')
-    # Five distinct commercial concepts, no orange, diagrams, filler paragraphs or external brands.
-    concepts = [
-      ('Pantry spotlight', '#102B46', 'Stock the pantry', 'SHOP GROCERIES', ('rice','oil','chocolate'), 0),
-      ('Coffee moment', '#163E36', 'Make mornings matter', 'DISCOVER COFFEE', ('coffee','nescafe'), 1),
-      ('Refreshment break', '#342451', 'Refresh your moment', 'EXPLORE DRINKS', ('coca-cola','fanta'), 2),
-      ('Sweet moments', '#214557', 'A little something sweet', 'DISCOVER TREATS', ('cake','chocolate'), 3),
-      ('Everyday favourites', '#242D50', 'Good things for every day', 'SHOP ONLINE', ('oil','rice','coffee','coca-cola'), 4),
-    ]
-    for b in businesses():
-        if marked(b, ADMARK): continue
-        for zi, zone in enumerate(('main','left','right')):
-            slides = []
-            for i in range(5):
-                title, bg, headline, cta, terms, style = concepts[(i+zi*2)%5]
-                matches = [p for p in pool if any(t in p['keywords'] for t in terms)]
-                if not matches: continue
-                hero = matches[(zi+i)%len(matches)]
-                # A single large product photograph, different cinematic framing per concept.
-                positions = [(925,85,900,910),(65,75,920,930),(820,30,1050,1020),(920,65,900,950),(110,50,920,980)]
-                x,y,w,h = positions[style]
-                left = x > 500
-                tx = 95 if left else 1060
-                tw = 760 if left else 760
-                elements = [_image(hero,x,y,w,h,'immersive3d',.05),
-                    _text(tx,125,tw,60,'SHOP ONLINE',36,effect='fade',weight=800),
-                    _text(tx,330,tw,360,headline,100,effect='rise',delay=.15),
-                    _text(tx,865,tw,70,cta,34,effect='slide-left',delay=.65),
-                    _text(tx,945,tw,60,'EVERYDAY ESSENTIALS',27,effect='fade',delay=.9)]
-                slides.append(_slide(bg,elements,headline,'',cta))
-            if len(slides) < 5: raise RuntimeError('Not enough matching existing photos for five ad concepts')
-            campaign = _campaign(zone,'Five spot rotation · '+zone,'#102B46',slides)
-            campaign['id'] = 'barcode-product-ads-v7-'+zone
-            def put(key,value):
-                s = SystemSetting.query.filter_by(business_id=b.id,key=key).first()
-                if s: s.value=value
-                else: mark(b,key,value)
-            prefix = 'advert_' if zone=='main' else 'advert_zone_'+zone+'_'
-            put(prefix+'published_campaign',json.dumps(campaign))
-            put(prefix+'campaigns',json.dumps([campaign]))
-            put(prefix+'scheduled_campaigns','[]')
-            if zone!='main': put('advert_zone_'+zone+'_mode','independent')
-        mark(b,ADMARK,'Five distinct product-led spots per screen, using existing photo URLs.')
-        db.session.commit()
+    """Compatibility entry point: all public advertising is text-first."""
+    from services.denmart_text_ads import publish_text_ads
+    return publish_text_ads()

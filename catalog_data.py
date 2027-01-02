@@ -190,6 +190,9 @@ CATALOG = {
         ("Cat Litter 5L", "Various", "bag"), ("Pet Shampoo 250ml", "Various", "bottle"),
         ("Pet Food Bowl", "Various", "piece"), ("Dog Lead", "Various", "piece"),
     ],
+    "Stationery & General Merchandise": [],
+    "Electronics & Small Appliances": [],
+    "Health & Wellness": [],
 }
 
 

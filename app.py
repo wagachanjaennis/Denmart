@@ -1,12 +1,14 @@
 import os
 import json
 import re
+import uuid
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from flask import Flask, Blueprint, jsonify, redirect, url_for, request, render_template, current_app, session, send_from_directory
 from flask_login import current_user
 from config import Config
 from extensions import db, migrate, login_manager, csrf
-from models import User, Business, SystemError, SystemSetting, Sale, PayOrder
+from models import User, Business, SystemError, SystemSetting, Sale, PayOrder, VisitorSession
 from services.branding import brand_display_name, brand_display_copy
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -55,32 +57,26 @@ def create_app():
 
     @app.get("/static/catalogue/<path:catalogue_path>")
     def catalogue_legacy_asset(catalogue_path):
-        # Product photos have one canonical home. This redirects saved legacy DB
-        # paths to their canonical files and continues serving existing catalogue
-        # support assets under static/catalogue/.
+        """Only expose barcode-named product photos from the approved folder."""
         from pathlib import Path
+        if not catalogue_path.startswith("by-barcode/"):
+            return ("", 404)
+        filename = Path(catalogue_path).name
+        if filename.upper().startswith("PENDING-") or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}\.(?:webp|png|jpe?g|avif)", filename, re.IGNORECASE):
+            return ("", 404)
         catalogue_root = (Path(app.static_folder or (Path(app.root_path) / "static")) / "catalogue").resolve()
-        map_path = Path(app.root_path) / "data" / "catalogue_image_legacy_path_map.json"
+        approved_root = (catalogue_root / "by-barcode").resolve()
+        target_path = (catalogue_root / catalogue_path).resolve()
         try:
-            aliases = json.loads(map_path.read_text(encoding="utf-8")).get("mappings", {})
-        except Exception:
-            aliases = {}
-        target = aliases.get(catalogue_path)
-        if not target and catalogue_path.startswith("products/by-barcode/"):
-            target = "by-barcode/" + catalogue_path.removeprefix("products/by-barcode/")
-        if not target and catalogue_path.startswith("products/"):
-            target = "by-barcode/" + catalogue_path.rsplit("/", 1)[-1]
-        relative = target or catalogue_path
-        target_path = (catalogue_root / relative).resolve()
-        try:
-            target_path.relative_to(catalogue_root)
+            target_path.relative_to(approved_root)
         except ValueError:
-            return "", 404
-        if not target_path.is_file():
-            return "", 404
-        if target:
-            return redirect(url_for("static", filename="catalogue/" + relative), code=301)
-        return send_from_directory(str(catalogue_root), relative)
+            return ("", 404)
+        if not target_path.is_file() or target_path.stat().st_size <= 0:
+            return ("", 404)
+        response = send_from_directory(str(catalogue_root), catalogue_path, conditional=True, max_age=604800)
+        response.headers["Cache-Control"] = "public, max-age=604800, stale-while-revalidate=2592000"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     def configured_public_brand():
         business = Business.query.order_by(Business.created_at).first()
@@ -177,6 +173,61 @@ def create_app():
         if request.path.startswith("/control") or request.path.startswith("/scan"):
             return redirect(f"/control?next={request.path}")
         return redirect(f"/merchant?next={request.path}")
+
+    @app.before_request
+    def record_public_visitor():
+        """Count anonymous HTML visits without storing IP addresses or full user agents."""
+        if request.method != "GET" or not request.accept_mimetypes.accept_html:
+            return None
+        path = request.path or "/"
+        excluded = (
+            "/static/", "/control", "/control2", "/merchant", "/advertcontrol",
+            "/advertisement", "/api/", "/scan", "/pay", "/healthz",
+            "/pulse_receiver", "/robots.txt", "/sitemap.xml", "/favicon.ico",
+        )
+        if path.startswith(excluded) or path.startswith("/product-photo/"):
+            return None
+        try:
+            agent = (request.headers.get("User-Agent") or "").lower()
+            if any(token in agent for token in ("bot", "crawler", "spider", "preview")):
+                return None
+            business = Business.query.order_by(Business.created_at).first()
+            if not business:
+                return None
+            visitor_key = session.get("_denmart_visitor_key")
+            if not isinstance(visitor_key, str) or not re.fullmatch(r"[a-f0-9]{32}", visitor_key):
+                visitor_key = uuid.uuid4().hex
+                session["_denmart_visitor_key"] = visitor_key
+            device = "tablet" if any(x in agent for x in ("ipad", "tablet")) else (
+                "mobile" if any(x in agent for x in ("mobile", "android", "iphone")) else "desktop"
+            )
+            referrer = request.headers.get("Referer", "")
+            source_host = (urlsplit(referrer).hostname or "")[:180] if referrer else ""
+            visit = VisitorSession.query.filter_by(
+                business_id=business.id, visitor_key=visitor_key
+            ).first()
+            from datetime import datetime, timezone
+            current_time = datetime.now(timezone.utc)
+            if visit is None:
+                visit = VisitorSession(
+                    business_id=business.id, visitor_key=visitor_key,
+                    first_path=path[:500], last_path=path[:500],
+                    source_host=source_host, device_type=device,
+                    first_seen=current_time, last_seen=current_time, pageviews=1,
+                )
+                db.session.add(visit)
+            else:
+                visit.last_seen = current_time
+                visit.last_path = path[:500]
+                visit.pageviews = int(visit.pageviews or 0) + 1
+                if source_host and not visit.source_host:
+                    visit.source_host = source_host
+                visit.device_type = device
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.debug("Anonymous visitor tracking was skipped", exc_info=True)
+        return None
 
     @app.context_processor
     def inject_globals():

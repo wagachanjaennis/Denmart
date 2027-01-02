@@ -17,7 +17,7 @@ from extensions import db
 from models import Product, Store, StoreProduct, Category, ProductAlias, ProductImage, Business, SystemSetting
 from services.search import forgiving_rank
 from services.branding import brand_display_name
-from services.product_images import (public_product_image, has_public_product_image, data_url_to_bytes, is_data_image_url, product_image_source, product_image_sources, REAL_PRODUCT_IMAGES, real_product_image_url)
+from services.product_images import (public_product_image, has_public_product_image, data_url_to_bytes, is_data_image_url, product_image_source, product_image_sources)
 
 bp = Blueprint("shop", __name__)
 
@@ -118,11 +118,6 @@ def catalogue_query(store=None, q="", category="", max_rows=2000):
     # Keep storefront requests bounded: rendering thousands of product cards makes
     # the first page slow, especially on mobile connections and free hosting.
     rows = query.order_by(Product.name).limit(max(1, min(int(max_rows), 2000))).all()
-    rows = _attach_saved_product_images(rows)
-    # Only the public online catalogue consumes this overlay. POS and offline sync
-    # endpoints remain tied to local database barcodes, stock and prices.
-    from services.catalogue_feeder import apply_online_feeder_overlay
-    rows = apply_online_feeder_overlay(rows, store.business_id if store else None)
     if not q:
         has_manual_order = _has_custom_storefront_order(store)
         priority_ranks = _catalogue_priority_ranks()
@@ -329,9 +324,6 @@ def _storefront_catalogue_order(query, store=None, q="", category=""):
 
     has_manual_order = _has_custom_storefront_order(store)
     # A saved ProductImage gallery is a real photo even when Product.image_url is blank.
-    gallery_image_exists = db.session.query(ProductImage.id).filter(
-        ProductImage.product_id == Product.id
-    ).exists()
 
     # Include barcode-named assets uploaded to static/catalogue/by-barcode.
     # The source helper already serves these files by barcode, but a SQL ordering
@@ -343,14 +335,9 @@ def _storefront_catalogue_order(query, store=None, q="", category=""):
     # Also account for exact-name photos and the existing image manifest. New Arrival
     # photos are attached to Product.image_url and/or ProductImage and naturally join
     # this same photographed group rather than being placed in a separate lower band.
-    curated_photo_names = tuple(name for name in REAL_PRODUCT_IMAGES if real_product_image_url(name))
     manifest_photo_ids = _manifest_real_photo_product_ids()
     photo_sources_exist = or_(
-        Product.image_url.like("/static/%"), Product.image_url.like("data:image/%"),
-        Product.image_url.like("http://%"), Product.image_url.like("https://%"),
-        gallery_image_exists, barcode_photo_exists,
-        Product.name.in_(curated_photo_names) if curated_photo_names else False,
-        Product.id.in_(manifest_photo_ids) if manifest_photo_ids else False,
+        barcode_photo_exists,
     )
     image_rank = case((photo_sources_exist, 0), else_=1)
 
@@ -602,27 +589,6 @@ def _product_for_image(product_id):
     from services.storefront_barcode_scope import visible_storefront_barcodes
     if str(product.barcode or "").strip() not in set(visible_storefront_barcodes()):
         return None
-    try:
-        image_rows = (ProductImage.query.filter_by(product_id=product.id)
-                      .order_by(ProductImage.is_primary.desc(), ProductImage.sort_order, ProductImage.created_at).all())
-        durable = [str(row.image_url or "").strip() for row in image_rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") == "denmart-offline-cache"]
-        gallery = [str(row.image_url or "").strip() for row in image_rows if str(row.image_url or "").strip() and getattr(row, "source_type", "") != "denmart-offline-cache"]
-        product._denmart_durable_image_urls = durable
-        if gallery:
-            product._denmart_saved_image_url = gallery[0]
-            product._denmart_gallery_image_urls = gallery
-    except Exception:
-        current_app.logger.exception("Could not load product image gallery")
-    # API images may enrich the photo choices, but an empty/unavailable API image
-    # never suppresses the saved local image or the curated exact-product source.
-    try:
-        rows = StoreProduct.query.filter_by(product_id=product.id).all()
-        if rows:
-            business_id = getattr(getattr(rows[0], "store", None), "business_id", None)
-            from services.catalogue_feeder import apply_online_feeder_overlay
-            apply_online_feeder_overlay(rows, business_id)
-    except Exception:
-        current_app.logger.exception("Could not apply product image feeder overlay")
     return product
 
 

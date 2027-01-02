@@ -1035,22 +1035,27 @@ def bootstrap_database():
     # Seed first so that a new database has its business and store before import.
     seed_defaults()
     # Fail startup visibly rather than silently serve an unpriced catalogue.
-    from services.owner_launch_v7 import apply_prices, publish_ads
+    from services.owner_launch_v7 import apply_prices
     apply_prices()
-    publish_ads()
+    from services.denmart_text_ads import publish_text_ads
+    publish_text_ads()
     # Restore existing repository photo associations after catalogue bootstrap.
     # Image-only: does not modify prices, stock or campaigns.
-    from catalogue_feeder import apply_github_image_manifest
-    apply_github_image_manifest()
-    from services.recovered_photo_merge import restore_recovered_product_photos
-    restore_recovered_product_photos()
     # Keep public web availability strictly tied to the supplied barcode catalogue.
     # This is applied last because the legacy one-time owner price importer enables
     # online flags while reconciling branch records. POS flags and stock are untouched.
     from services.storefront_barcode_scope import synchronize_storefront_online_availability
     sync_counts = synchronize_storefront_online_availability()
+    from services.catalogue_categories import categorize_business_products
+    category_summary = {}
+    for business in Business.query.order_by(Business.created_at).all():
+        category_summary[business.id] = categorize_business_products(business.id)
+    from services.catalogue_image_policy import enforce_barcode_image_policy
+    image_summary = enforce_barcode_image_policy()
     db.session.commit()
     print("Storefront barcode scope applied:", sync_counts)
+    print("Catalogue categories applied:", category_summary)
+    print("Barcode-only image policy applied:", image_summary)
 
 
 def database_summary():
